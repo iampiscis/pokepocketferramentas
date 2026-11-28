@@ -71,13 +71,21 @@ const indicador = (icone, texto, titulo) => el('li', { class: `ind ind-${icone}`
 let dados = null
 let ordem = 'xph'
 
+const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocket/contents/farm.json?ref=farm'
+async function lerJson(url, headers = {}) {
+  const r = await fetch(url, { cache: 'no-cache', headers })
+  if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  return r.json()
+}
+
 async function carregar() {
   const corpo = $('farm-corpo')
   corpo.replaceChildren(el('div', { class: 'carga vao' }, [el('img', { class: 'carga-bola', src: BOLA, alt: '' }), el('b', { text: 'Carregando o top farm' })]))
   try {
-    const r = await fetch(`farm.json?t=${Math.floor(Date.now() / 300000)}`, { cache: 'no-cache' })
-    if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    dados = await r.json()
+    const [vivo, estatico] = await Promise.allSettled([lerJson(AO_VIVO, { accept: 'application/vnd.github.raw' }), lerJson(`farm.json?t=${Math.floor(Date.now() / 300000)}`)])
+    const op = [vivo, estatico].filter((x) => x.status === 'fulfilled' && Array.isArray(x.value?.jogadores)).map((x) => x.value)
+    if (!op.length) throw new Error('sem dados')
+    dados = op.sort((p, q) => (Number(q.geradoEm) || 0) - (Number(p.geradoEm) || 0))[0]
     pintar()
   } catch {
     const tentar = el('button', { type: 'button', class: 'botao pequeno', text: 'Tentar de novo' })
@@ -116,7 +124,7 @@ function podio(ord) {
     const pk = j.pk
     const mini = [m !== 'xph' ? `${curto(j.xph)} XP/h` : null, m !== 'coinsh' && ehNum(j.coinsh) ? `≈${curto(j.coinsh)} coins/h` : null, m !== 'kph' ? `${fmt.format(Math.round(j.kph))} abates/h` : null].filter(Boolean)
     return el('div', { class: `farm-pod p${i + 1}` }, [
-      i === 0 ? el('i', { class: 'pod-brilho', 'aria-hidden': 'true' }, [el('i')]) : null,
+      i === 0 ? el('i', { class: 'pod-brilho', 'aria-hidden': 'true' }) : null,
       el('span', { class: 'pod-lugar', text: `${i + 1}º` }),
       el('span', { class: 'pod-pk' }, [el('i', { class: 'pod-luz', 'aria-hidden': 'true' }), pk ? sprite(pk) : el('img', { class: 'bola', src: BOLA, alt: '' }), pk?.shiny ? el('i', { class: 'farm-shiny', 'aria-hidden': 'true', text: '✦' }) : null]),
       el('span', { class: 'pod-nome' }, [el('strong', { class: 'pos-nick' }, [el('span', { text: j.nick })]), guildTag(j.guild)]),

@@ -73,14 +73,18 @@
 .farm-pod.p1 .farm-shiny { animation: pod-estrela 1.8s ease-in-out infinite; }
 @keyframes pod-estrela { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
 .pod-brilho { position: absolute; inset: -1px; z-index: 2; padding: 3px; border-radius: inherit; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.pod-brilho i { position: absolute; top: -50%; left: 0; width: 30%; height: 200%; background: linear-gradient(90deg, transparent, rgba(255, 214, 110, 0.6) 30%, #fff3c4 50%, rgba(255, 214, 110, 0.6) 70%, transparent); transform: translateX(-120%) rotate(18deg); animation: pod-brilho 4s ease-in-out infinite; }
-@keyframes pod-brilho { 0% { transform: translateX(-120%) rotate(18deg); } 35%, 100% { transform: translateX(320%) rotate(18deg); } }
+@property --pod-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.pod-brilho { background: conic-gradient(from var(--pod-ang), transparent 0deg 250deg, rgba(255, 214, 110, 0.55) 300deg, #fff3c4 336deg, rgba(255, 214, 110, 0.55) 350deg, transparent 360deg); animation: pod-brilho 4.5s linear infinite; }
+@keyframes pod-brilho { to { --pod-ang: 360deg; } }
+#farm-explica { width: min(560px, calc(100vw - 32px)); }
+#farm-explica .ex-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { #farm-explica .ex-grade { grid-template-columns: minmax(0, 1fr); } }
 .farm-podio.entra .farm-pod { animation: pod-entra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .farm-podio.entra .farm-pod.p2 { animation-delay: 0.15s; }
 .farm-podio.entra .farm-pod.p1 { animation-delay: 0.3s; }
 @keyframes pod-entra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .farm-podio .farm-pod, .pod-pk img, .pod-brilho i, .farm-pod .farm-shiny { animation: none !important; }
+  .farm-podio .farm-pod, .pod-pk img, .pod-brilho, .farm-pod .farm-shiny { animation: none !important; }
   .pod-brilho { display: none; }
 }
 html.embed .farm-podio .farm-pod, html.embed .pod-pk img, html.embed .farm-pod .farm-shiny { animation: none !important; }
