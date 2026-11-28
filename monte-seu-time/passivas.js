@@ -1108,7 +1108,9 @@ function adicionarAoTime(sp, sh = false) {
   if (!livre) return
   lista.push({ sp, ...livre, sh: sh && temShiny(especie(sp)) })
   som('clique', { forca: 0.6 })
+  const k = `${estado.lado}:${lista.length - 1}`
   atualizarTime(true)
+  document.querySelector(`#pt-lista .pt-membro[data-k="${k}"]`)?.animate(reduzido.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.23, 1, .32, 1)' })
 }
 const parteK = (k) => { const [lado, i] = k.split(':'); return { lado, i: Number(i) } }
 function alternarShiny(k) {
@@ -1141,6 +1143,8 @@ function trocarLado(lado) {
   montarTimeLado()
   montarTimeInfo()
 }
+let tirando = false
+const trocaTexto = (n) => n.animate(reduzido.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(2px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'cubic-bezier(.23, 1, .32, 1)' })
 function ligarTime() {
   document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.modo === 'time') irParaTime(); else escolher(estado.sel) }))
   document.querySelectorAll('[data-lado]').forEach((b) => b.addEventListener('click', () => trocarLado(b.dataset.lado)))
@@ -1149,7 +1153,17 @@ function ligarTime() {
     const s = e.target.closest('[data-shiny]')
     if (s) { if (!s.disabled) alternarShiny(s.dataset.shiny); return }
     const t = e.target.closest('[data-tirar]')
-    if (t) { const { lado, i } = parteK(t.dataset.tirar); listaDe(lado).splice(i, 1); estado.timeSel = null; return atualizarTime(true) }
+    if (t) {
+      if (tirando) return
+      tirando = true
+      const k = t.dataset.tirar
+      const fim = () => { tirando = false; const { lado, i } = parteK(k); listaDe(lado).splice(i, 1); estado.timeSel = null; atualizarTime(true) }
+      const linha = t.closest('.pt-membro')
+      if (!linha) return fim()
+      linha.style.pointerEvents = 'none'
+      linha.animate(reduzido.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 150, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' }).finished.then(fim, fim)
+      return
+    }
     const m = e.target.closest('.pt-membro[data-k]')
     if (m) { estado.timeSel = estado.timeSel === m.dataset.k ? null : m.dataset.k; montarTimeLado(); marcarSel() }
   })
@@ -1166,8 +1180,8 @@ function ligarTime() {
     som('clique', { forca: 0.6 })
     const promessa = previaMod.then((m) => m.linkCurto(`M${m.origem()}_${codigoTime(estado.time)}_${codigoTime(estado.ini)}`, () => desenharTime(m), linkDoTime())).catch(() => linkDoTime())
     previaMod.then((m) => m.copiarTexto(promessa)).catch(() => promessa).finally(() => {
-      bt.classList.remove('gerando'); bt.classList.add('ok'); rot.textContent = 'Link copiado'
-      setTimeout(() => { bt.classList.remove('ok'); rot.textContent = 'Copiar link' }, 2200)
+      bt.classList.remove('gerando'); bt.classList.add('ok'); rot.textContent = 'Link copiado'; trocaTexto(rot)
+      setTimeout(() => { bt.classList.remove('ok'); rot.textContent = 'Copiar link'; trocaTexto(rot) }, 2200)
     })
   })
   $('pt-limpar').addEventListener('click', () => { listaDe(estado.lado).length = 0; estado.timeSel = null; atualizarTime(true) })

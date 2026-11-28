@@ -511,3 +511,15 @@ html.embed .envolve.largo { padding: 0; }
 #pt-achados .pas-achado { grid-template-columns: 30px 22px minmax(0, 1fr) auto; }
 @media (min-width: 901px) { html:not(.embed) .pas { grid-template-columns: 316px minmax(0, 1fr); } }
 .pt-cab .pt-copiar.gerando { opacity: .75; cursor: progress; }
+.pt-lado button, .pas-filtros button, .pt-cab button, .pt-vaga, .pt-tirar, .pas-bt, .pas-como { transition: scale .16s cubic-bezier(.23, 1, .32, 1); }
+.pas-modos button { transition: background .2s, color .2s, scale .16s cubic-bezier(.23, 1, .32, 1); }
+.pt-shiny { transition: color .15s, background .15s, box-shadow .15s, scale .16s cubic-bezier(.23, 1, .32, 1); }
+.pas-linha { transition: transform .12s, box-shadow .15s, background .15s, scale .16s cubic-bezier(.23, 1, .32, 1); }
+.pas-pk { transition: background .15s, box-shadow .15s, scale .16s cubic-bezier(.23, 1, .32, 1); }
+:is(.pas-modos button, .pt-lado button, .pas-filtros button, .pt-cab button, .pt-vaga, .pt-tirar, .pt-shiny, .pas-bt, .pas-como, .pas-linha, .pas-pk):active:not(:disabled) { scale: .97; }
+.pas-achados { transform-origin: top left; transition: opacity .16s cubic-bezier(.23, 1, .32, 1), transform .16s cubic-bezier(.23, 1, .32, 1); }
+@starting-style { .pas-achados:not([hidden]) { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.pas-modos button, .pt-lado button, .pas-filtros button, .pt-cab button, .pt-vaga, .pt-tirar, .pt-shiny, .pas-bt, .pas-como, .pas-linha, .pas-pk):active:not(:disabled) { scale: 1; }
+  @starting-style { .pas-achados:not([hidden]) { transform: none; } }
+}
