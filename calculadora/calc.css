@@ -731,3 +731,28 @@ details[open] .det-seta { transform: rotate(180deg); }
 .botao-leve:hover { border-color: rgba(255, 211, 77, 0.45); }
 .carga-trilho { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.14); }
 .aviso-ia { display: block; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--apagado); }
+
+.ceu::before, .ceu::after { animation: none; }
+.botao { font-weight: 800; letter-spacing: 0; text-transform: none; box-shadow: 0 4px 0 var(--ouro-esc); transition: transform 0.15s ease-out, background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
+.botao:hover { transform: none; box-shadow: 0 4px 0 var(--ouro-esc); filter: brightness(1.06); }
+.botao:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ouro-esc); }
+.botao.vazado, .botao.vazado:hover, .botao.vazado:active { box-shadow: none; }
+.botao.vazado:hover { filter: none; border-color: rgba(255, 211, 77, 0.55); }
+.botao::before, .final .botao:not(.vazado)::after, .compartilhar .botao:not(.vazado)::after { display: none; animation: none; }
+.botao svg, .botao:hover svg { transition: none; transform: none; }
+.chip:hover, .forma:hover, .botao-leve:hover, .credito:hover, .seg button:hover, .abas button:hover, .info:hover { transform: none; }
+.chip, .seg button, .abas button, .forma, .passo, .info, .botao-leve, .resultados button, .credito { transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out, transform 0.1s ease-out; }
+.chip[aria-pressed="true"], .forma[aria-pressed="true"], .seg button[aria-pressed="true"], .abas button[aria-selected="true"] { animation: none; }
+.seg.pot button[aria-pressed="true"] { box-shadow: 0 2px 0 color-mix(in srgb, var(--pc) 50%, #000); }
+.selo-novo { font-family: var(--texto); font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.v-val.rosa, .v-val-coin { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+.pc.pc-justo { box-shadow: none; }
+.v-rot, .id-sub, .sub, .luta-rot, .golpe-num small, .pr-hoje span { letter-spacing: 0; text-transform: none; font-weight: 800; }
+.v-rot { font-size: 12px; }
+.id-dados small, .id-ivs small { font-size: 11px; letter-spacing: 0; text-transform: none; }
+.pr-hoje span, .v-cel .delta { font-size: 11px; }
+.secao-rot, .novo-rot, .visor-id .tag, .id-hoje, .rotulo { font-family: var(--texto); font-weight: 800; letter-spacing: 0; text-transform: none; }
+.secao-rot, .novo-rot { font-size: 13px; }
+.visor-id .tag, .id-hoje { font-size: 12px; }
+.marcador, .destino.ativo, .destino.ativo::before, a.estrela::after { box-shadow: none; }
+.destino .selo-novo { box-shadow: 0 0 0 2px var(--fundo); }

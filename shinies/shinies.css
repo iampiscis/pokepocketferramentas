@@ -139,3 +139,7 @@ html.embed .sh-rodape { display: none; }
 @keyframes sh-chega { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sh-vivo-ponto::after, .sh-cartao.sh-chegou, .sh-aviso { animation: none; }
   .sh-cartao.sh-chegou::after { display: none; } }
+
+.sh-pilula-txt small, .sh-score small, .sh-d small, .sh-novo { font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.sh-score b { text-shadow: none; }
+.sh-cartao.sh-recente { box-shadow: inset 0 0 0 1.5px rgba(94, 230, 154, 0.55), 0 10px 26px rgba(0, 0, 0, 0.5); }

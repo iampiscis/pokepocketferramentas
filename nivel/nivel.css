@@ -212,3 +212,7 @@ html.embed .ceu, html.embed .topo, html.embed .abre, html.embed .final { display
 .nv-da-hunt-cab small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--apagado); }
 .nv-da-hunt .campo { height: 38px; padding: 4px 10px; font-size: 14px; }
 .nv-da-hunt .chip-nv { justify-self: start; height: 32px; white-space: nowrap; }
+
+.nl-rt-rot { font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.nv-rot, .nv-campos label > span:first-child { font-family: var(--texto); font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.chip-nv:hover { transform: none; }
