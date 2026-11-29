@@ -1245,10 +1245,9 @@ export function completarPelosStats(ficha, motor) {
     try { r = completarUma({ ...ficha, speciesId: id }, motor) } catch {}
     if (!r) continue
     r.speciesId = id
-    const pior = (x) => [x.batem ? 0 : 1, x.erroNota ?? 9]
     if (!melhor) { melhor = r; continue }
-    const [a1, a2] = pior(r), [b1, b2] = pior(melhor)
-    if (a1 < b1 || (a1 === b1 && a2 < b2 - 1e-6)) melhor = r
+    const exata = (x) => x.erroNota != null && x.erroNota < 0.0015
+    if ((r.batem && !melhor.batem) || (r.batem === melhor.batem && exata(r) && !exata(melhor))) melhor = r
   }
   return melhor
 }
