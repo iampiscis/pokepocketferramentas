@@ -1038,7 +1038,7 @@ async function lerColado() {
 
 let leitorMod = null
 function leitor() {
-  leitorMod ??= import('./leitor.js?v=20261129c').catch((err) => {
+  leitorMod ??= import('./leitor.js?v=20261129d').catch((err) => {
     leitorMod = null
     throw err
   })
@@ -1062,7 +1062,7 @@ function limparConferir() {
 
 const NOMES_FALTA = { especie: 'a espécie', level: 'o nível', potencia: 'a potência', quality: 'a qualidade', nota: 'a nota' }
 
-function conferirLeitura(r, { refino = false, ivsEstimados = false } = {}) {
+function conferirLeitura(r, { refino = false, ivsEstimados = false, notaPrint = null, notaCalc = null } = {}) {
   const faltas = (r?.faltando || []).filter((k) => k !== 'nota')
   const avisos = r?.avisos || []
   const somaErrada = avisos.some((a) => /soma/i.test(a))
@@ -1070,6 +1070,12 @@ function conferirLeitura(r, { refino = false, ivsEstimados = false } = {}) {
   const itens = [...new Set(faltas.filter((k) => !k.startsWith('ivs.')).map((k) => NOMES_FALTA[k]).filter(Boolean))]
   if (ivs) itens.unshift('os IVs')
   if (refino) itens.push('o refino')
+  if (!itens.length && notaPrint != null) {
+    $('conferir-txt').textContent = `A nota calculada (${fmt3.format(notaCalc)}) não bateu com a do print (${fmt3.format(notaPrint)}). Confira qualidade, refino e IVs, ou cole a ficha pelo Copiar p/ ChatGPT.`
+    $('conferir').hidden = false
+    document.body.classList.add('calc-incerto')
+    return true
+  }
   if (!itens.length) return false
   const lista = itens.join(', ').replace(/, ([^,]*)$/, ' e $1')
   $('conferir-txt').textContent = `${somaErrada ? 'A soma dos IVs não bateu' : `Faltou ${lista} no print`}. O cálculo pode não ser fiel: ${somaErrada ? `confira ${lista}` : 'complete à mão'}, ou use um print da ficha inteira.`
@@ -1139,7 +1145,7 @@ async function lerImagem(arquivo) {
   }
   $('leitura').hidden = true
   const f = r?.ficha
-  const sid = Number(f?.speciesId) || null
+  let sid = Number(f?.speciesId) || null
   if (!sid || !especie(sid)) {
     statusFicha('Não reconheci o pokémon nesse print. Use um print da ficha inteira ou monte à mão.', 'erro')
     return
@@ -1148,6 +1154,7 @@ async function lerImagem(arquivo) {
   let refinoAviso = ''
   let completo = null
   try { completo = (await leitor()).completarPelosStats?.({ ...f, speciesId: sid }, motor) } catch {}
+  if (completo?.speciesId && especie(completo.speciesId)) sid = completo.speciesId
   if (completo?.quality) {
     f.quality = completo.quality
     if (r.faltando) r.faltando = r.faltando.filter((k) => k !== 'quality')
@@ -1158,7 +1165,11 @@ async function lerImagem(arquivo) {
   let ivsEstimados = null
   try { ivsEstimados = estimarIvs({ ...f, speciesId: sid, refino }) } catch {}
   trocarPokemon({ ...f, speciesId: sid, refino, ...(ivsEstimados ? { ivs: ivsEstimados } : {}) })
-  const incompleto = conferirLeitura(r, { refino: !!refinoAviso, ivsEstimados: !!ivsEstimados })
+  const notaPrint = Number(f.nota) > 0 && Number(f.nota) <= 10 ? Number(f.nota) : null
+  let notaCalc = null
+  try { notaCalc = motor.simular({ ...f, speciesId: sid, refino, ...(ivsEstimados ? { ivs: ivsEstimados } : {}) })?.nota ?? null } catch {}
+  const notaErrada = notaPrint != null && notaCalc != null && Math.abs(notaCalc - notaPrint) > 0.0105
+  const incompleto = conferirLeitura(r, { refino: !!refinoAviso, ivsEstimados: !!ivsEstimados, ...(notaErrada ? { notaPrint, notaCalc } : {}) })
   statusFicha(incompleto ? '' : `Lido do print: ${st.nomeHoje}, Nv ${fmt.format(st.hoje.level)}`, 'ok')
 }
 

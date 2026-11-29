@@ -1208,17 +1208,49 @@ export function qualidadePelosStats(pk, stats, nota, motor) {
   return Math.abs(n(q) - notaLida) <= 0.01 ? { quality: q / 1000, refino: null, soPelaNota: true } : null
 }
 
-export function completarPelosStats(ficha, motor) {
-  if (!ficha?.speciesId || typeof motor?.simular !== 'function') return null
+function completarUma(ficha, motor) {
   const stats = ficha.statsOpcoes || ficha.stats
   const lida = Number(ficha.quality) > 0 ? Number(ficha.quality) : null
+  let r = null
   if (lida && stats) {
     const refino = refinoPelosStats(ficha, stats, motor)
-    if (refino) return { quality: lida, refino, deduzida: false }
+    if (refino) r = { quality: lida, refino, deduzida: false }
   }
-  const d = qualidadePelosStats(ficha, stats, Number(ficha.nota), motor)
-  if (d) return { quality: d.quality, refino: d.refino, deduzida: d.quality !== lida, soPelaNota: !!d.soPelaNota }
-  return lida ? { quality: lida, refino: null, deduzida: false } : null
+  if (!r) {
+    const d = qualidadePelosStats(ficha, stats, Number(ficha.nota), motor)
+    if (d) r = { quality: d.quality, refino: d.refino, deduzida: d.quality !== lida, soPelaNota: !!d.soPelaNota }
+  }
+  if (!r && lida) r = { quality: lida, refino: null, deduzida: false }
+  if (!r) return null
+  const notaLida = Number(ficha.nota)
+  const n = notaDe(motor, { ...ficha, quality: r.quality, refino: r.refino || ficha.refino || {} })
+  r.erroNota = notaLida > 0 && n != null ? Math.abs(n - notaLida) : null
+  r.batem = !!r.refino
+  return r
+}
+
+const nomeIgual = (a, b) => normalizarNome(a || '') === normalizarNome(b || '')
+
+export function completarPelosStats(ficha, motor) {
+  if (!ficha?.speciesId || typeof motor?.simular !== 'function') return null
+  const nome = motor.especie?.(ficha.speciesId)?.nome || ficha.nome
+  let ids = [Number(ficha.speciesId)]
+  try {
+    const mesmas = (motor.buscarEspecies?.(nome, 12) || []).filter((e) => nomeIgual(e.nome, nome)).map((e) => Number(e.speciesId))
+    ids = [...new Set([...ids, ...mesmas])]
+  } catch {}
+  let melhor = null
+  for (const id of ids) {
+    let r = null
+    try { r = completarUma({ ...ficha, speciesId: id }, motor) } catch {}
+    if (!r) continue
+    r.speciesId = id
+    const pior = (x) => [x.batem ? 0 : 1, x.erroNota ?? 9]
+    if (!melhor) { melhor = r; continue }
+    const [a1, a2] = pior(r), [b1, b2] = pior(melhor)
+    if (a1 < b1 || (a1 === b1 && a2 < b2 - 1e-6)) melhor = r
+  }
+  return melhor
 }
 
 const URL_IA = 'https://pokepocket-leitor.piscis.workers.dev/ler'
