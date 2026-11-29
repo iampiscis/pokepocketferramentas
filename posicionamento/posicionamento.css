@@ -127,6 +127,7 @@ html.embed .pos-outros { display: none; }
 .pos-outro-nome .pos-guild svg { width: 11px; height: 11px; }
 .pos-busca { max-width: 340px; }
 .pos-busca-vazio { margin: 4px 0; }
+.pos-filtro-nota { padding: 0; margin: 0 0 2px; text-align: left; font-size: 13px; font-weight: 700; }
 [data-busca][hidden], .pos-grade[hidden], .pos-outros[hidden] { display: none !important; }
 html.embed .pos-busca { display: none; }
 #pos-explica { width: min(460px, calc(100vw - 32px)); }

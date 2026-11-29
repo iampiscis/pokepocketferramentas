@@ -148,9 +148,9 @@ function pintar() {
   const outros = Array.isArray(dados.outros) ? dados.outros : []
   const grade = el('div', { class: 'pos-grade' }, js.map(cartao))
   const secao = outrosSecao(outros)
-  const busca = buscaCampo(grade, secao)
+  const busca = buscaCampo(grade, secao, js, outros)
   const todas = [...js, ...outros].filter((x) => Array.isArray(x?.pks) && x.pks.length)
-  corpo.replaceChildren(linha, resumo(maisUsados(todas, 10), todas.length), busca.campo, busca.vazio, grade, secao)
+  corpo.replaceChildren(linha, resumo(maisUsados(todas, 10), todas.length), busca.campo, busca.vazio, busca.nota, grade, secao)
   aplicarFiltro()
   abrirDoLink()
 }
@@ -339,8 +339,11 @@ function especiesDe(lista) {
   }
   return [...m.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome))
 }
-function buscaCampo(grade, secao) {
-  const todos = [...(dados.jogadores || []), ...(dados.outros || [])]
+function buscaCampo(grade, secao, js, outros) {
+  const todos = [...js, ...outros]
+  const ordem = todos.filter((j) => Array.isArray(j?.pks) && j.pks.length).sort((a, b) => (a.pos || 999) - (b.pos || 999))
+  const cache = { c: new Map(js.map((j, i) => [j, grade.children[i]])), o: new Map(outros.map((j, i) => [j, secao?.querySelector('.pos-outros-lista')?.children[i]])) }
+  const deCache = (m, j, f) => { let n = m.get(j); if (!n) { n = f(j); m.set(j, n) } return n }
   const especies = especiesDe(todos)
   const porId = new Map(especies.map((e) => [e.speciesId, e]))
   const input = el('input', { id: 'pos-busca', class: 'campo', type: 'search', autocomplete: 'off', spellcheck: 'false', placeholder: 'Buscar jogador ou guild', 'aria-label': 'Buscar jogador ou guild' })
@@ -348,6 +351,7 @@ function buscaCampo(grade, secao) {
   const sug = el('div', { id: 'pos-pk-sug', class: 'pos-pk-sug', role: 'listbox', hidden: true })
   const chips = el('div', { class: 'pos-chips', 'aria-live': 'polite' })
   const vazio = el('p', { class: 'vazio pos-busca-vazio', hidden: true, text: 'Nenhuma formação com esse filtro.' })
+  const nota = el('p', { class: 'vazio pos-busca-vazio pos-filtro-nota', role: 'status', hidden: true })
   const conta = el('span', { class: 'pos-filtro-conta' })
   let ativo = -1
   const fechar = () => { sug.hidden = true; sug.replaceChildren(); ativo = -1; pkIn.setAttribute('aria-expanded', 'false') }
@@ -373,23 +377,23 @@ function buscaCampo(grade, secao) {
   }
   aplicarFiltro = () => {
     const q = normalizar(filtro.q)
-    let achou = 0
-    for (const sel of [grade, secao]) {
-      if (!sel) continue
-      let n = 0
-      for (const it of sel.querySelectorAll('[data-busca]')) {
-        const esp = (it.dataset.esp || '').split(',').map(Number)
-        const ok = (!q || it.dataset.busca.includes(q)) && filtro.esp.every((id) => esp.includes(id))
-        it.hidden = !ok
-        if (ok) n++
-      }
-      sel.hidden = !n
-      achou += n
-      const t = sel === secao ? sel.querySelector('#pos-outros-t span') : null
-      if (t) t.textContent = `Mais formações do top 200 · ${n}`
+    const ativo = !!(q || filtro.esp.length)
+    const casa = (j) => (!q || textoBusca(j).includes(q)) && filtro.esp.every((id) => j.pks.some((p) => Number(p.speciesId) === id))
+    const achados = ativo ? ordem.filter(casa) : null
+    const topo = ativo ? achados.slice(0, 10) : js
+    const resto = ativo ? achados.slice(10) : outros
+    grade.replaceChildren(...topo.map((j) => deCache(cache.c, j, cartao)))
+    grade.hidden = !topo.length
+    if (secao) {
+      secao.querySelector('.pos-outros-lista').replaceChildren(...resto.map((j) => deCache(cache.o, j, outro)))
+      secao.hidden = !resto.length
+      secao.querySelector('#pos-outros-t span').textContent = `Mais formações do top 200 · ${resto.length}`
     }
-    vazio.hidden = !!achou
-    conta.textContent = filtro.esp.length || q ? `${achou} ${achou === 1 ? 'formação' : 'formações'}` : ''
+    const achou = ativo ? achados.length : js.length + outros.length
+    vazio.hidden = !ativo || achou > 0
+    nota.hidden = !ativo || !achou || achou >= 10
+    nota.textContent = achou === 1 ? 'Só 1 formação do top 200 tem esse filtro.' : `Só ${achou} formações do top 200 têm esse filtro.`
+    conta.textContent = ativo ? `${achou} ${achou === 1 ? 'formação' : 'formações'}` : ''
     pintarChips()
   }
   const alternar = (id) => {
@@ -432,7 +436,7 @@ function buscaCampo(grade, secao) {
     chips
   ])
   chips.hidden = true
-  return { campo, vazio }
+  return { campo, vazio, nota }
 }
 
 function usadoEm(dia) {
