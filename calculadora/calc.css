@@ -760,10 +760,10 @@ details[open] .det-seta { transform: rotate(180deg); }
 @view-transition { navigation: auto; }
 .topo { view-transition-name: topo; }
 ::view-transition-group(topo) { animation-duration: 0s; }
-::view-transition-old(root) { animation: vt-sai 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
-::view-transition-new(root) { animation: vt-entra 0.46s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes vt-sai { to { opacity: 0; filter: blur(3px); } }
-@keyframes vt-entra { from { opacity: 0; filter: blur(6px); transform: translateY(10px); } }
+::view-transition-old(root) { animation: vt-sai 0.16s linear both; }
+::view-transition-new(root) { animation: vt-entra 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes vt-sai { to { opacity: 0; } }
+@keyframes vt-entra { from { opacity: 0; transform: translateY(6px); } }
 @supports (view-transition-name: none) { .sem-vt main { animation: none; } }
 
 .carga.vao { background: none; box-shadow: none; }
@@ -774,9 +774,13 @@ details[open] .det-seta { transform: rotate(180deg); }
 .carga.falhou { opacity: 1; animation: none; }
 .carga.falhou .carga-bola, .carga.falhou > b { display: block; }
 @keyframes carga-aparece { to { opacity: 1; } }
-#calc:not([hidden]), #tier:not([hidden]), #hunt:not([hidden]) { animation: conteudo-entra 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-@keyframes conteudo-entra { from { opacity: 0; filter: blur(5px); transform: translateY(12px); } }
+#calc:not([hidden]), #tier:not([hidden]), #hunt:not([hidden]) { animation: conteudo-entra 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes conteudo-entra { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   #calc:not([hidden]), #tier:not([hidden]), #hunt:not([hidden]) { animation: none; }
 }
+main { display: flex; flex-direction: column; min-height: calc(100vh - var(--altura-topo, 72px)); min-height: calc(100svh - var(--altura-topo, 72px)); }
+main > * { flex: none; }
+main > .final { margin-top: auto; }
+main > :has(+ .final) { margin-bottom: 56px; }
