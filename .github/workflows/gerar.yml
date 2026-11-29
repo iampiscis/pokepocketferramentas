@@ -37,7 +37,6 @@ jobs:
             /monte-seu-time/
             /farm/
             /shinies/
-            /jogadores/
           sparse-checkout-cone-mode: false
 
       - name: Gerar
