@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="../assets/ferramentas.css?v=20261129k" />
   <script src="../assets/ferramentas.js?v=20261129k" defer></script>
   <script>document.documentElement.classList.add('sem-vt'); document.documentElement.classList.add('so-ferr'); document.documentElement.dataset.isolado = '/pokepocketferramentas/'; if (!document.documentElement.dataset.isolado && /^#k=[\w-]+Ferramnt$/.test(location.hash)) location.replace('/pokepocketferramentas/calculadora/' + location.hash)</script>
-  <link rel="stylesheet" href="calc.css?v=20261129m" />
+  <link rel="stylesheet" href="calc.css?v=20261129n" />
   <script type="module" src="ui.js?v=20261129d"></script>
 </head>
 <body>
@@ -131,6 +131,7 @@
                 <div id="painel-colar" class="painel vao" role="tabpanel" aria-labelledby="aba-colar">
                   <label class="dica" for="ficha">Na ficha do jogo, toque em <b>Copiar p/ ChatGPT</b> e cole aqui.</label>
                   <textarea id="ficha" rows="3" spellcheck="false" autocomplete="off" placeholder="Cole o texto da ficha"></textarea>
+                  <small class="aviso-ia">Se colar um print, ele é lido por IA (Claude) só para preencher a ficha; não guardamos a imagem.</small>
                 </div>
                 <div id="painel-print" class="painel vao" role="tabpanel" aria-labelledby="aba-print" hidden>
                   <button type="button" id="zona-print" class="zona-print">

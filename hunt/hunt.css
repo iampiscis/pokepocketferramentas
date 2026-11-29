@@ -293,3 +293,5 @@
 .hn-campo-ef { margin-left: auto; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; font-weight: 900; color: #86efac; }
 .hn-bloco-ef { margin-left: auto; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: 0; text-transform: none; color: #ffe9a3; }
 .hn-bloco-ef:empty { display: none; }
+
+.hn-ia-aviso { grid-column: 1 / -1; font-size: 11.5px; font-weight: 700; color: var(--apagado); }

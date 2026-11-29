@@ -776,6 +776,11 @@ function ligar() {
       if (navigator.clipboard?.read) {
         const itens = await navigator.clipboard.read()
         for (const it of itens) {
+          if (!it.types.includes('text/plain')) continue
+          const t = await (await it.getType('text/plain')).text()
+          if (t.trim()) return lerTexto(t)
+        }
+        for (const it of itens) {
           const tipo = it.types.find((t) => t.startsWith('image/'))
           if (tipo) return lerImagem(await it.getType(tipo))
         }
@@ -851,9 +856,22 @@ function aplicarLink(token) {
   try { pk = decodificarCompacto(d.k)?.hoje } catch {}
   if (!pk?.speciesId) return false
   st.op = { ...PADRAO, bola: st.op.bola }
-  for (const [k, campo] of Object.entries(CHAVES_LINK)) if (k in (d.c || {})) st.op[campo] = typeof PADRAO[campo] === 'boolean' ? !!d.c[k] : d.c[k]
-  if (Array.isArray(d.c?.pr)) d.c.pr.slice(0, 2).forEach(([p, bonus, est], i) => { st.op.prey[i] = { pk: Number(p) || null, bonus: BONUS_PREY[bonus] ? bonus : 'dano', est: Number(est) || 1 } })
-  st.op.minhaHunt = d.c?.mh || ''
+  const c = d.c && typeof d.c === 'object' && !Array.isArray(d.c) ? d.c : {}
+  for (const [k, campo] of Object.entries(CHAVES_LINK)) {
+    if (!(k in c)) continue
+    const tipo = typeof PADRAO[campo]
+    const v = c[k]
+    if (tipo === 'boolean') st.op[campo] = !!v
+    else if (tipo === 'number' && Number.isFinite(Number(v))) st.op[campo] = Number(v)
+    else if (tipo === 'string' && (typeof v === 'string' || typeof v === 'number')) st.op[campo] = String(v).slice(0, 40)
+    else if (PADRAO[campo] === null && (v === null || Number.isFinite(Number(v)))) st.op[campo] = v === null ? null : Number(v)
+  }
+  if (Array.isArray(c.pr)) c.pr.slice(0, 2).forEach((item, i) => {
+    if (!Array.isArray(item)) return
+    const [p, bonus, est] = item
+    st.op.prey[i] = { pk: Number(p) || null, bonus: typeof bonus === 'string' && BONUS_PREY[bonus] ? bonus : 'dano', est: Math.min(5, Math.max(1, Number(est) || 1)) }
+  })
+  st.op.minhaHunt = typeof c.mh === 'string' ? c.mh.slice(0, 80) : ''
   if (ORDENS.some((o) => o.id === d.o)) st.op.ordem = d.o
   definirPk(pk, 'link')
   status('Cálculo aberto pelo link compartilhado.', 'ok')
@@ -985,7 +1003,9 @@ async function iniciar() {
   ligar()
   const doLink = location.hash
   const h = /[#&]h=([A-Za-z0-9_-]+)/.exec(doLink)
-  if (h && aplicarLink(h[1])) { montarConfig(); montarOrdem(); montarFiltros() }
+  let aplicou = false
+  try { aplicou = !!(h && aplicarLink(h[1])) } catch { st.op = { ...PADRAO, bola: st.op.bola } }
+  if (aplicou) { montarConfig(); montarOrdem(); montarFiltros() }
   else if (/k=/.test(doLink)) await lerTexto(doLink)
   else if (st.pk) { if (!motor.especie(st.pk.speciesId)) st.pk = null; mostrarPk() }
   resumos()

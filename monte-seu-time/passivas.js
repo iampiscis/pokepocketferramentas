@@ -152,7 +152,8 @@ const TIME_EXEMPLO = [[210, 3, 0], [184, 4, 0], [12, 2, 1], [621, 5, 1], [3149, 
 const codigoTime = (l) => l.map((m) => `${Number(m.sp).toString(36)}${m.col}${m.f}${m.sh ? 's' : ''}`).join('-')
 const lerCodigo = (txt) => (txt ? txt.split('-').map((t) => { const sh = t.endsWith('s'); if (sh) t = t.slice(0, -1); return [parseInt(t.slice(0, -2), 36), Number(t.at(-2)), Number(t.at(-1)), sh] }).filter((v) => v.slice(0, 3).every(Number.isFinite) && valida(v[1], v[2])) : null)
 function lerHash() {
-  const h = decodeURIComponent(location.hash.slice(1))
+  let h = ''
+  try { h = decodeURIComponent(location.hash.slice(1)) } catch { return }
   if (h === 'time' || h.startsWith('time=') || h.startsWith('t=')) {
     estado.modo = 'time'
     const partes = Object.fromEntries(h.split('&').map((t) => t.split('=')))
