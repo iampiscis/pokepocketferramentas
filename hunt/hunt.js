@@ -47,11 +47,12 @@ const st = { c: null, pk: null, op: { ...PADRAO }, r: null, mostrar: PASSO_LISTA
 try {
   const salvo = JSON.parse(localStorage.getItem(CHAVE)) || {}
   Object.assign(st.op, salvo.op || {})
+  if (salvo.op && (salvo.v ?? 1) < 2) st.op.vip = true
   if (salvo.pk?.speciesId) st.pk = salvo.pk
   if (Array.isArray(salvo.equipe)) st.equipe = salvo.equipe.filter((p) => p?.speciesId).slice(0, 6)
 } catch {}
 const salvar = () => {
-  try { localStorage.setItem(CHAVE, JSON.stringify({ op: st.op, pk: st.pk, equipe: st.equipe })) } catch {}
+  try { localStorage.setItem(CHAVE, JSON.stringify({ v: 2, op: st.op, pk: st.pk, equipe: st.equipe })) } catch {}
   if (st.pk) try { history.replaceState(null, '', `${location.pathname}${location.search}#k=${codificarCompacto({ hoje: st.pk, sim: st.pk })}`) } catch {}
 }
 
