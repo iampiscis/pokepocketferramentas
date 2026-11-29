@@ -224,8 +224,6 @@
 .hn-mais { justify-self: center; }
 .hn-mais[hidden] { display: none; }
 .hn-nada { padding: 30px; text-align: center; font-weight: 800; color: var(--apagado); }
-.hn-fonte { font-size: 12px; font-weight: 700; color: var(--apagado); text-align: center; }
-.hn-fonte[hidden] { display: none; }
 
 @media (max-width: 1280px) {
   .hn-cfg-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }

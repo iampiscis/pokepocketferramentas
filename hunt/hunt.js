@@ -698,7 +698,6 @@ function render() {
     $('destaques').hidden = true
     $('mais').hidden = true
     aviso.hidden = true
-    $('fonte').hidden = true
     return
   }
   if (r.erro) {
@@ -727,10 +726,6 @@ function render() {
   if (!lista.length) $('lista').replaceChildren(el('p', { class: 'hn-nada', text: 'Nenhuma hunt com esses filtros.' }))
   $('mais').hidden = lista.length <= st.mostrar
   $('mais').textContent = `Ver mais ${fmtInt.format(Math.min(PASSO_LISTA, lista.length - st.mostrar))} (faltam ${fmtInt.format(lista.length - st.mostrar)})`
-  const rit = st.c.ritmo
-  const medidas = r.linhas.filter((l) => l.origem === 'medido').length
-  $('fonte').hidden = false
-  $('fonte').innerHTML = `${fmtInt.format(r.linhas.length)} hunts · ${fmtInt.format(medidas)} com mapa medido (${fmtInt.format(rit.medido?.horas ?? 0)} h de hunt, até ${esc((rit.medido?.ate ?? '').split('-').reverse().join('/'))}) · o resto pelo simulador do jogo · shiny a ${pct(rit.calibracao?.shinyReal ?? 0.7, 0)} da taxa declarada, como medimos`
 }
 
 function montarOrdem() {
