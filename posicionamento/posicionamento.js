@@ -1,3 +1,5 @@
+import { abrirFicha } from './ficha.js?v=20261129'
+
 const SPRITES = '../calculadora/jogo/sprites-png/'
 const BOLA = '../assets/pokebola.svg'
 const FILEIRAS = [[12, 17], [11, 18], [11, 18], [13, 16], [13, 16]]
@@ -130,7 +132,7 @@ function pintar() {
     el('div', { class: 'ex-grade' }, [
       bloco('⚔', 'Formações vistas', 'Todas as formações do top 200 vistas em partidas contra as nossas contas.'),
       bloco('★', 'Ranking', 'Os 10 mais bem colocados em destaque; abaixo, o resto até o top 200.'),
-      bloco('↑', 'Tabuleiro', 'Adversário em cima. Toque num pokémon para ver o alcance.'),
+      bloco('↑', 'Tabuleiro', 'Adversário em cima. Passe o mouse num pokémon para ver o alcance e toque para abrir a ficha.'),
       bloco('➶', 'Alcance', 'Espada luta colado, arco ataca de longe.')
     ])
   ])
@@ -492,7 +494,7 @@ function cartao(j) {
     }
     tab.classList.toggle('mirando', !!o)
     if (!o) {
-      legenda.replaceChildren(el('span', { class: 'pos-legenda-dica', text: 'Toque num pokémon para ver o alcance' }))
+      legenda.replaceChildren(el('span', { class: 'pos-legenda-dica', text: nossas.some((x) => x.p.f) ? 'Toque num pokémon para ver a ficha' : 'Toque num pokémon para ver o alcance' }))
       return
     }
     legenda.replaceChildren(
@@ -507,7 +509,17 @@ function cartao(j) {
     o.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !fixo) mostrar(null) })
     o.el.addEventListener('focus', () => { if (!fixo) mostrar(o) })
     o.el.addEventListener('blur', () => { if (!fixo) mostrar(null) })
-    o.el.addEventListener('click', () => { fixo = fixo === o ? null : o; mostrar(fixo || o) })
+    o.el.addEventListener('click', () => {
+      if (o.p.f) {
+        fixo = o
+        mostrar(o)
+        const t = tierDe(o.p)
+        abrirFicha({ p: o.p, j, alcanceTxt: { valor: o.n > 1 ? `${o.n} casas` : '1 casa', sub: o.n > 1 ? 'ataca de longe' : 'corpo a corpo' }, tier: t ? { t, cor: COR_TIER[t] } : null, criar: el, spriteDe: sprite })
+        return
+      }
+      fixo = fixo === o ? null : o
+      mostrar(fixo || o)
+    })
   }
   mostrar(null)
   const faltam = 5 - j.pks.length
