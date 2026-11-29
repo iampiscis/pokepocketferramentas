@@ -201,7 +201,7 @@ async function carregar() {
   $('carga-erro').hidden = true
   $('carga-barra').style.width = '30%'
   try {
-    st.indice = await lerJson(`${BASE}indice.json?t=${Math.floor(Date.now() / 600000)}`)
+    st.indice = await lerJson(`${BASE}indice.json?t=${Math.floor(Date.now() / 60000)}`)
   } catch (err) {
     $('carga').classList.add('falhou')
     $('carga-txt').textContent = 'Não deu para carregar'
@@ -364,7 +364,7 @@ async function abrir(nick, mudarHash = true) {
   let dados = st.fatias.get(f)
   if (!dados) {
     try {
-      dados = await lerJson(`${BASE}j/${f}.json?t=${Math.floor(Date.now() / 600000)}`)
+      dados = await lerJson(`${BASE}j/${f}.json?v=${st.indice?.em || Math.floor(Date.now() / 60000)}`)
       st.fatias.set(f, dados)
     } catch {
       perfil.replaceChildren(el('p', { class: 'jg-nada', text: 'Não deu para buscar agora. Tente de novo em instantes.' }))
