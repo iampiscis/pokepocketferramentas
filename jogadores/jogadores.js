@@ -412,18 +412,22 @@ function pintarPerfil() {
   const mco = maiorO(j.c)
   const mvo = maiorO(j.v)
   const melhorShiny = j.s.filter((x) => x[5] >= 0).sort((a, b) => b[5] - a[5])[0] || null
-  const tudo = [...j.c, ...j.v, ...j.s].map((x) => x[0])
-  const desde = tudo.length ? Math.min(...tudo) : null
   const t = j.t || null
   const g = t?.g
-  const sub = [t?.nv ? `Nv ${fmt.format(t.nv)}` : null, g?.[1] || null, t?.cap != null ? `${fmt.format(t.cap)} capturas` : null, t?.sh != null ? `${fmt.format(t.sh)} shinies` : null, t?.p5 ? `${fmt.format(t.p5)} P5` : null, desde ? `atividade desde ${new Date(desde).toLocaleDateString('pt-BR')}` : null].filter(Boolean).join(' · ')
+  const stats = [
+    t?.nv ? ['Nível', fmt.format(t.nv)] : null,
+    t?.cap != null ? ['Capturas', fmt.format(t.cap)] : null,
+    t?.sh != null ? ['Shinies', fmt.format(t.sh)] : null,
+    t?.p5 != null ? ['P5', fmt.format(t.p5)] : null
+  ].filter(Boolean)
   $('jg-perfil').replaceChildren(
     el('div', { class: 'jg-cab' }, [
       t?.o ? el('span', { class: 'jg-cab-ic outfit' }, [el('img', { src: `${BASE}o/${t.o}.png`, alt: '', onerror: (e) => { e.target.parentNode.classList.remove('outfit'); e.target.parentNode.innerHTML = svg(IC.jogador) } })]) : el('span', { class: 'jg-cab-ic', html: svg(IC.jogador) }),
       el('div', { class: 'jg-cab-txt' }, [
-        el('div', { class: 'jg-cab-nome' }, [el('h2', { text: j.n }), g ? el('span', { class: 'jg-guild', style: /^#[0-9a-f]{3,8}$/i.test(g[2] || '') ? `--g:${g[2]}` : null, title: g[1] || g[0], text: g[0] }) : null]),
-        el('small', { text: sub })
+        el('div', { class: 'jg-cab-nome' }, [el('h2', { text: j.n }), g ? el('span', { class: 'jg-guild', style: /^#[0-9a-f]{3,8}$/i.test(g[2] || '') ? `--g:${g[2]}` : null, title: g[1] || g[0], text: g[0] }) : null, g?.[1] ? el('span', { class: 'jg-guild-nome', text: g[1] }) : null]),
+        stats.length ? el('div', { class: 'jg-cab-stats' }, stats.map(([rot, v]) => el('span', {}, [el('small', { text: rot }), el('b', { text: v })]))) : null
       ]),
+      carteira(t),
       el('div', { class: 'jg-cab-acoes' }, [
         el('button', { type: 'button', class: 'jg-copiar', title: `Copiar o link do perfil de ${j.n}`, onclick: (e) => copiarLinkPerfil(e.currentTarget, j) }, [el('i', { class: 'jg-copiar-ic', html: svg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>') }), el('span', { text: 'Copiar link' })]),
         el('button', { type: 'button', class: 'jg-fechar', title: 'Fechar e voltar aos destaques', 'aria-label': 'Fechar perfil', onclick: voltarAosDestaques }, [el('span', { class: 'jg-fechar-x', html: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4) })])
@@ -467,6 +471,19 @@ const RANKS = {
   poder: ['Poder', '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>']
 }
 const TIERS = { challenger: 'Challenger', grandmaster: 'Grão-mestre', master: 'Mestre', diamond: 'Diamante', platinum: 'Platina', gold: 'Ouro', silver: 'Prata', bronze: 'Bronze', iron: 'Ferro' }
+
+function carteira(t) {
+  if (!t) return null
+  const doRank = (aba) => t.rk?.find((r) => r[0] === aba)?.[2]
+  const gm = t.gm ?? doRank('gemas')
+  const cn = t.cn ?? doRank('coins')
+  if (gm == null && cn == null) return null
+  const item = (m, v, nome) => el('span', { class: `jg-cart-item ${m === 'o' ? 'gema' : 'coin'}`, title: `${fmt.format(v)} ${nome} na conta` }, [moedaIc(m), el('span', { class: 'jg-cart-txt' }, [el('b', { text: v < 1e6 ? fmt.format(v) : curto(v) }), el('small', { text: nome })])])
+  return el('div', { class: 'jg-carteira', 'aria-label': 'Saldo na conta' }, [
+    el('span', { class: 'jg-cart-rot', text: 'Saldo na conta' }),
+    el('div', { class: 'jg-cart-itens' }, [gm != null ? item('o', gm, 'gemas') : null, cn != null ? item('g', cn, 'coins') : null])
+  ])
+}
 
 function fichaTreinador(t) {
   if (!t) return el('p', { class: 'jg-ficha-vazia', text: 'Sem ficha de treinador: este jogador não aparece nos rankings, no Top farm nem no top 200 do PvP que acompanhamos.' })

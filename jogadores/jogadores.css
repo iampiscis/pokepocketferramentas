@@ -190,3 +190,21 @@
 .jg-rk-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--apagado); }
 @media (max-width: 1100px) { .jg-rks-lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .jg-copiar.gerando { cursor: progress; opacity: 0.8; }
+.jg-carteira { flex: none; display: grid; gap: 4px; margin-left: auto; padding: 6px 12px 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.1); }
+.jg-carteira + .jg-cab-acoes { margin-left: 12px; }
+.jg-cart-rot { font-size: 11px; font-weight: 800; color: var(--apagado); }
+.jg-cart-itens { display: flex; align-items: center; gap: 14px; }
+.jg-cart-item { display: flex; align-items: center; gap: 7px; }
+.jg-cart-item + .jg-cart-item { padding-left: 14px; box-shadow: inset 1px 0 0 rgba(255, 233, 163, 0.12); }
+.jg-cart-item .jg-moeda { width: 20px; height: 20px; }
+.jg-cart-txt { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.jg-cart-txt b { font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
+.jg-cart-item.gema b { color: #ff9ed2; }
+.jg-cart-item.coin b { color: #e9d49a; }
+.jg-cart-txt small { font-size: 12px; font-weight: 700; color: var(--apagado); }
+.jg-cab-stats { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; margin-top: 4px; }
+.jg-cab-stats span { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.jg-cab-stats span + span { margin-left: 12px; padding-left: 12px; box-shadow: inset 1px 0 0 rgba(255, 233, 163, 0.14); }
+.jg-cab-stats small { font-size: 12px; font-weight: 700; color: var(--apagado); }
+.jg-cab-stats b { font-size: 13px; font-weight: 800; color: #fff3df; font-variant-numeric: tabular-nums; }
+.jg-guild-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 800; color: var(--suave); }
