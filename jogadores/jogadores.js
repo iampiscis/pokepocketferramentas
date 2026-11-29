@@ -424,15 +424,15 @@ function pintarPerfil() {
     el('div', { class: 'jg-cab' }, [
       t?.o ? el('span', { class: 'jg-cab-ic outfit' }, [el('img', { src: `${BASE}o/${t.o}.png`, alt: '', onerror: (e) => { e.target.parentNode.classList.remove('outfit'); e.target.parentNode.innerHTML = svg(IC.jogador) } })]) : el('span', { class: 'jg-cab-ic', html: svg(IC.jogador) }),
       el('div', { class: 'jg-cab-txt' }, [
-        el('div', { class: 'jg-cab-nome' }, [el('h2', { text: j.n }), g ? el('span', { class: 'jg-guild', style: /^#[0-9a-f]{3,8}$/i.test(g[2] || '') ? `--g:${g[2]}` : null, title: g[1] || g[0], text: g[0] }) : null, g?.[1] ? el('span', { class: 'jg-guild-nome', text: g[1] }) : null]),
+        el('div', { class: 'jg-cab-nome' }, [el('h2', { text: j.n }), g ? el('span', { class: 'jg-guild', style: /^#[0-9a-f]{3,8}$/i.test(g[2] || '') ? `--g:${g[2]}` : null, title: g[1] || g[0], text: g[0] }) : null]),
 
       ]),
+      resumoTreinador(t, stats),
       el('div', { class: 'jg-cab-acoes' }, [
         el('button', { type: 'button', class: 'jg-copiar', title: `Copiar o link do perfil de ${j.n}`, onclick: (e) => copiarLinkPerfil(e.currentTarget, j) }, [el('i', { class: 'jg-copiar-ic', html: svg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>') }), el('span', { text: 'Copiar link' })]),
         el('button', { type: 'button', class: 'jg-fechar', title: 'Fechar e voltar aos destaques', 'aria-label': 'Fechar perfil', onclick: voltarAosDestaques }, [el('span', { class: 'jg-fechar-x', html: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4) })])
       ])
     ]),
-    resumoTreinador(t, stats),
     fichaTreinador(t),
     el('div', { class: 'jg-kpis' }, [
       kpi(IC.compra, `Compras · ${fmt.format(j.c.length)}`, [linha('o', c.o), linha('g', c.g)]),
@@ -477,7 +477,7 @@ function resumoTreinador(t, stats) {
   const gm = t?.gm ?? doRank('gemas')
   const cn = t?.cn ?? doRank('coins')
   const celulas = stats.map(([rot, v]) => el('div', { class: 'jg-res' }, [el('small', { text: rot }), el('b', { text: v })]))
-  const moeda = (m, v, rot) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${fmt.format(v)} ${rot.toLowerCase()} na conta` }, [el('small', { text: `${rot} na conta` }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: v < 1e6 ? fmt.format(v) : curto(v) })])])
+  const moeda = (m, v, rot) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${fmt.format(v)} ${rot.toLowerCase()} na conta` }, [el('small', { text: rot }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: v < 1e6 ? fmt.format(v) : curto(v) })])])
   if (gm != null) celulas.push(moeda('o', gm, 'Gemas'))
   if (cn != null) celulas.push(moeda('g', cn, 'Coins'))
   return celulas.length ? el('div', { class: 'jg-resumo' }, celulas) : null
