@@ -1,6 +1,6 @@
 {
  "versaoJogo": "1.498.14",
- "atualizadoEm": "2026-11-29T16:20:25.926Z",
+ "atualizadoEm": "2026-11-29T17:48:37.647Z",
  "modulos": [
   "ajustes-especie-espelho.mjs",
   "bestiario.mjs",
@@ -21,6 +21,7 @@
   "golpes-especiais.mjs",
   "golpes-planilhas.mjs",
   "guild-boost.mjs",
+  "guild-premios.mjs",
   "herdar-base-outland.mjs",
   "herdar-golpes-orre.mjs",
   "linhagem-nota.mjs",
@@ -80,6 +81,7 @@
   "golpes-especiais.mjs": "f1755b29925deaea",
   "golpes-planilhas.mjs": "1c05b69feb748f88",
   "guild-boost.mjs": "06618bae794bb969",
+  "guild-premios.mjs": "2739a48c6948e774",
   "herdar-base-outland.mjs": "637746cdd70020a8",
   "herdar-golpes-orre.mjs": "27481d5800ecef24",
   "linhagem-nota.mjs": "d72f01357fb5f0e8",

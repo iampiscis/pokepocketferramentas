@@ -48,8 +48,8 @@ try {
   const salvo = JSON.parse(localStorage.getItem(CHAVE)) || {}
   Object.assign(st.op, salvo.op || {})
   if (salvo.op && (salvo.v ?? 1) < 2) st.op.vip = true
-  if (salvo.pk?.speciesId) st.pk = salvo.pk
-  if (Array.isArray(salvo.equipe)) st.equipe = salvo.equipe.filter((p) => p?.speciesId).slice(0, 6)
+  if (salvo.pk?.speciesId) st.pk = { ...salvo.pk, desmoralizado: false }
+  if (Array.isArray(salvo.equipe)) st.equipe = salvo.equipe.filter((p) => p?.speciesId).slice(0, 6).map((p) => ({ ...p, desmoralizado: false }))
 } catch {}
 const salvar = () => {
   try { localStorage.setItem(CHAVE, JSON.stringify({ v: 2, op: st.op, pk: st.pk, equipe: st.equipe })) } catch {}
@@ -252,7 +252,7 @@ function definirPk(pk, origem) {
   const ivs = pk.ivs && Object.keys(pk.ivs).length >= 6 ? pk.ivs : null
   st.pk = {
     speciesId: Number(pk.speciesId), level: Math.max(1, Number(pk.level) || 100), potencia: Number(pk.potencia) || 1, quality: Number(pk.quality) || 1, shiny: !!pk.shiny,
-    ivs: ivs || { hp: 16, atk: 16, def: 16, spAtk: 16, spDef: 16, speed: 16 }, refino: pk.refino || {}, tmElemental: pk.tmElemental || null, tmFisico: !!pk.tmFisico, tmAoe: !!pk.tmAoe, desmoralizado: !!pk.desmoralizado,
+    ivs: ivs || { hp: 16, atk: 16, def: 16, spAtk: 16, spDef: 16, speed: 16 }, refino: pk.refino || {}, tmElemental: pk.tmElemental || null, tmFisico: !!pk.tmFisico, tmAoe: !!pk.tmAoe,
     origem, ivsSupostos: !ivs, em: Date.now()
   }
   guardarNaEquipe(st.pk)
@@ -318,8 +318,6 @@ function mostrarPk() {
   cat.addEventListener('change', () => { st.pk.tmFisico = cat.value === '1'; salvar(); agendar(0) })
   const aoe = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!pk.tmAoe), title: 'Disco de AoE: todo golpe acerta a área 11×11 em volta do herói' }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: 'TM AoE' })])
   aoe.addEventListener('click', () => { st.pk.tmAoe = !st.pk.tmAoe; aoe.setAttribute('aria-pressed', String(st.pk.tmAoe)); salvar(); agendar(0) })
-  const desm = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!pk.desmoralizado), title: 'Desmoralizado: passou pelo Leilão dos Banidos e causa 10% menos dano' }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: 'Do Leilão' })])
-  desm.addEventListener('click', () => { st.pk.desmoralizado = !st.pk.desmoralizado; desm.setAttribute('aria-pressed', String(st.pk.desmoralizado)); salvar(); agendar(0) })
   const pot = ['', 'P1', 'P2', 'P3', 'P4', 'P5'][pk.potencia] || `P${pk.potencia}`
   const statsTxt = sim?.stats ? Object.entries(nomes).map(([k, n]) => `${n} ${curto(sim.stats[k])}`).join(' · ') : ''
   box.replaceChildren(
@@ -334,7 +332,7 @@ function mostrarPk() {
     el('label', { class: 'hn-campo' }, [el('span', { text: 'Nível (pokémon e treinador)' }), passo(pk.level, (n) => { st.pk.level = n; guardarNaEquipe(st.pk); salvar(); agendar() }, { rot: 'nível do pokémon', max: 200000 })]),
     el('label', { class: 'hn-campo' }, [el('span', { text: 'Z-Move' }), zSel]),
     el('label', { class: 'hn-campo' }, [el('span', { text: 'Categoria' }), cat]),
-    el('div', { class: 'hn-campo' }, [el('span', { text: 'Disco e estado' }), el('div', { class: 'hn-togs' }, [aoe, desm])])
+    el('div', { class: 'hn-campo' }, [el('span', { text: 'Disco' }), el('div', { class: 'hn-togs' }, [aoe])])
   )
   box.hidden = false
   $('pk-entrada').hidden = true

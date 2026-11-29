@@ -39,7 +39,7 @@
 .hn-passos b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-family: var(--display); font-weight: 400; font-size: 13px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); }
 .hn-passos em { font-style: normal; color: #fff3df; }
 
-.hn-id { display: grid; grid-template-columns: minmax(190px, 1.3fr) minmax(160px, 1fr) minmax(125px, 0.8fr) minmax(105px, 0.7fr) minmax(250px, 1.2fr); align-items: end; gap: 14px; }
+.hn-id { display: grid; grid-template-columns: minmax(190px, 1.3fr) minmax(160px, 1fr) minmax(125px, 0.8fr) minmax(105px, 0.7fr) minmax(140px, 0.8fr); align-items: end; gap: 14px; }
 .hn-id[hidden] { display: none; }
 .hn-id-quem { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; }
 .hn-id-txt { display: grid; gap: 3px; min-width: 0; }
