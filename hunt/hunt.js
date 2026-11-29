@@ -36,13 +36,14 @@ const tempoTxt = (h) => {
 }
 
 const PADRAO = {
-  treinador: '', bike: 'comum', vip: false, pocao: true,
-  xpBoost: false, xpBoostPokemon: false, lootBoost: false, sacrificio: false, boostGuild: false, guildPct: '', eventoPct: '', twitch: false, kick: false, atrasados: false, atrasadosAlvo: '',
-  bola: null, captureBoost: false, shinyLure: false, twitchCaptura: false, kickCaptura: false, minhaHunt: '',
-  podio: 0, tipoDoDia: '', escudo: false, prey: [{ pk: null, bonus: 'dano', est: 1 }, { pk: null, bonus: 'dano', est: 1 }], bestiario: {},
+  bike: 'comum', vip: true, pocao: true,
+  xpBoost: false, xpBoostPokemon: false, lootBoost: false, sacrificio: false, boostGuild: false, guildPos: 0, twitch: false, kick: false, atrasadosAlvo: '', atrasadosBoost: false,
+  bola: null, captureBoost: false, shinyLure: false, liveCaptura: false, minhaHunt: '',
+  podio: 0, escudo: false, prey: [{ pk: null, bonus: 'dano', est: 1 }, { pk: null, bonus: 'dano', est: 1 }],
   ordem: 'xp', soLiberadas: true, semMortes: false, regiao: ''
 }
-const st = { c: null, pk: null, op: { ...PADRAO }, r: null, mostrar: PASSO_LISTA, aberto: null, especiesHunt: [], equipe: [] }
+const RAW_SERVIDOR = 'https://raw.githubusercontent.com/iampiscis/pokepocket/main/hunt/dados/servidor.json'
+const st = { c: null, pk: null, op: { ...PADRAO }, r: null, mostrar: PASSO_LISTA, aberto: null, especiesHunt: [], equipe: [], servidor: null }
 try {
   const salvo = JSON.parse(localStorage.getItem(CHAVE)) || {}
   Object.assign(st.op, salvo.op || {})
@@ -97,8 +98,6 @@ function chipToggle(chave, rotulo, dica) {
     b.setAttribute('aria-pressed', String(v))
     mudar(chave, v)
     resumos()
-    if (chave === 'atrasados') montarBonus()
-    if (chave === 'escudo') montarCombate()
   })
   return b
 }
@@ -120,40 +119,68 @@ function seletor(chave, rotulo, opcoes, { largo = false, num = false } = {}) {
   return el('label', { class: `hn-campo${largo ? ' largo' : ''}` }, [el('span', { text: rotulo }), s])
 }
 
-function grupo(titulo, filhos) {
-  return el('div', { class: 'hn-grupo' }, [titulo ? el('span', { class: 'hn-grupo-rot', text: titulo }) : null, el('div', { class: 'hn-grupo-itens' }, filhos)])
+const ICONES = {
+  conta: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  xp: '<path d="M12 3.5 14.6 9l6 .7-4.5 4.1 1.2 5.9L12 16.8l-5.3 2.9 1.2-5.9L3.4 9.7l6-.7z"/>',
+  captura: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>',
+  servidor: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  prey: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'
 }
 
-function montarConta() {
-  $('op-conta').replaceChildren(
-    el('div', { class: 'hn-linha2' }, [
-      campoNum('treinador', 'Nível do treinador', { ph: 'ex.: 1.500', max: 1e6 }),
-      seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo]))
-    ]),
-    grupo(null, [chipToggle('vip', 'VIP', 'XP ×1,5 para pokémon e treinador'), chipToggle('pocao', 'Auto-poção', 'Só morre quem leva mais que a vida inteira num golpe')])
-  )
+function cartao(ic, titulo, partes, classe = '') {
+  return el('section', { class: `hn-bloco ${classe}` }, [el('h3', { class: 'hn-bloco-cab', html: `<span class="ico-cab" aria-hidden="true">${svg(ICONES[ic])}</span><span>${esc(titulo)}</span>` }), ...partes.filter(Boolean)])
+}
+const campos = (...f) => el('div', { class: 'hn-campos' }, f)
+const togs = (...t) => el('div', { class: 'hn-togs' }, t)
+
+function tileServidor(rot, valor, sub, cor) {
+  return el('div', { class: 'hn-tile', style: cor ? `--c:${cor}` : null }, [el('span', { text: rot }), el('b', { text: valor }), el('small', { text: sub })])
 }
 
-function montarBonus() {
-  $('op-bonus').replaceChildren(...[
-    grupo('XP', [chipToggle('xpBoost', 'XP Boost', 'Loja: XP do treinador ×1,5'), chipToggle('xpBoostPokemon', 'XP Pokémon', 'Loja: XP do pokémon ×1,5'), chipToggle('twitch', 'Twitch', 'Hora de bônus resgatada no canal: +15%'), chipToggle('kick', 'Kick', 'Hora de bônus resgatada no canal: +15%')]),
-    grupo('Guild e outros', [chipToggle('boostGuild', 'Boost da Guild', 'XP +10% para todos da guild'), chipToggle('sacrificio', 'Sacrifício', 'XP +20% depois do Sacrifício')]),
-    el('div', { class: 'hn-linha2' }, [campoNum('guildPct', 'Ranking da guild', { ph: '0', sufixo: '%', max: 100 }), campoNum('eventoPct', 'Evento de XP', { ph: '0', sufixo: '%', max: 1000 })]),
-    grupo('Coins e drops', [chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no bônus de loot em coins e na chance de drops')]),
-    grupo('Boost dos Atrasados', [chipToggle('atrasados', 'Ativo hoje', 'XP ×10 até o nível-alvo do dia')]),
-    st.op.atrasados ? campoNum('atrasadosAlvo', 'Nível-alvo do boost (o do jogo hoje)', { ph: 'obrigatório', max: 1e6, largo: true }) : null
-  ].filter(Boolean))
+const horaBr = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+
+function diaAtivo() {
+  const d = st.servidor?.dia
+  return d?.tipo && Date.now() >= (d.inicio ?? 0) && Date.now() < d.fim ? d : null
+}
+function eventoAtivo() {
+  const e = st.servidor?.evento
+  return e && Date.now() < e.terminaEm && Date.now() >= (e.iniciouEm ?? 0) ? e : null
 }
 
-function montarCaptura() {
+function montarConfig() {
   const bolas = st.c?.consts?.bolas ?? []
   if (st.op.bola == null || (Number(st.op.bola) !== 0 && !bolas.some((b) => b.id === Number(st.op.bola)))) st.op.bola = bolas.find((b) => b.compravel && b.priceGold > 0)?.id ?? bolas[0]?.id ?? null
-  const opcoes = [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)} coins` : ''}`])]
-  $('op-captura').replaceChildren(
-    seletor('bola', 'Bola', opcoes, { largo: true, num: true }),
-    grupo(null, [chipToggle('captureBoost', 'Capture Boost', 'Loja: captura ×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure da Loja: shiny ×2')]),
-    grupo('Live (captura e shiny +15%)', [chipToggle('twitchCaptura', 'Twitch'), chipToggle('kickCaptura', 'Kick')])
+  const posicoes = [['0', 'Sem ranking'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n), `${n}º lugar`]), ['10', '10º ou abaixo']]
+  const dia = diaAtivo()
+  const ev = eventoAtivo()
+  const evTxt = ev ? (ev.xpPokemonPct === ev.xpTreinadorPct ? `+${fmtInt.format(ev.xpPokemonPct)}% XP` : `+${fmtInt.format(ev.xpPokemonPct)}% / +${fmtInt.format(ev.xpTreinadorPct)}%`) : 'Nenhum'
+  $('cfg').replaceChildren(
+    cartao('conta', 'Conta', [
+      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo])), seletor('podio', 'Pódio no ginásio', [['0', 'Nenhum'], ['1', '1º · +25% dano'], ['2', '2º · +10%'], ['3', '3º · +5%']], { num: true })),
+      togs(chipToggle('vip', 'VIP', 'XP ×1,5 para pokémon e treinador'), chipToggle('pocao', 'Auto-poção', 'Só morre quem leva mais que a vida inteira num golpe'), chipToggle('boostGuild', 'Boost da Guild', 'XP +10% para todos da guild'), chipToggle('sacrificio', 'Sacrifício', 'XP +20% depois do Sacrifício'))
+    ]),
+    cartao('xp', 'Bônus de XP', [
+      campos(seletor('guildPos', 'Ranking da guild', posicoes, { num: true, largo: true })),
+      togs(chipToggle('xpBoost', 'XP Boost', 'Loja: XP do treinador ×1,5'), chipToggle('xpBoostPokemon', 'XP Pokémon', 'Loja: XP do pokémon ×1,5'), chipToggle('twitch', 'Twitch', 'Hora de bônus de XP da Twitch: +15%'), chipToggle('kick', 'Kick', 'Hora de bônus de XP da Kick: +15%'))
+    ]),
+    cartao('captura', 'Captura e loot', [
+      campos(seletor('bola', 'Bola', [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)}` : ''}`])], { largo: true, num: true })),
+      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops'), chipToggle('captureBoost', 'Capture Boost', 'Loja: captura ×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2'), chipToggle('liveCaptura', 'Live captura', 'Bônus de captura e shiny da Twitch ou Kick: +15%'))
+    ]),
+    cartao('servidor', 'Servidor agora', [
+      el('div', { class: 'hn-tiles' }, [
+        tileServidor('Tipo do dia', dia ? NOME_TIPO[dia.tipo] ?? dia.tipo : '—', dia ? `até ${horaBr(dia.fim)}` : 'sem dado', dia ? COR_TIPO[dia.tipo] : null),
+        tileServidor('Evento', evTxt, ev ? `até ${horaBr(ev.terminaEm)}${ev.farmPct ? ` · +${fmtInt.format(ev.farmPct)}% farm` : ''}` : 'sem evento agora')
+      ]),
+      campos(campoNum('atrasadosAlvo', 'Alvo dos Atrasados', { ph: 'nível do dia', max: 1e6 }), el('div', { class: 'hn-campo' }, [el('span', { text: 'Boost dos Atrasados' }), chipToggle('atrasadosBoost', 'Comprei (×10)', 'XP ×10 até chegar ao alvo do dia')]))
+    ]),
+    cartao('prey', 'Prey (cartelas completas)', [el('div', { class: 'hn-preys' }, [opcaoEspecie(0), opcaoEspecie(1)])], 'largo')
   )
+}
+
+function grupo(titulo, filhos) {
+  return el('div', { class: 'hn-grupo' }, [titulo ? el('span', { class: 'hn-grupo-rot', text: titulo }) : null, el('div', { class: 'hn-grupo-itens' }, filhos)])
 }
 
 function opcaoEspecie(i) {
@@ -175,62 +202,40 @@ function opcaoEspecie(i) {
   return el('div', { class: 'hn-prey' }, [el('span', { class: 'hn-prey-n', text: String(i + 1) }), s, b, e])
 }
 
-function montarCombate() {
-  const tipos = [['', 'Nenhum'], ...TIPOS.map((t) => [t, NOME_TIPO[t]])]
-  const best = el('div', { class: 'hn-best' }, TIPOS.map((t) => {
-    const inp = el('input', { class: 'campo', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: st.op.bestiario?.[t] ? String(st.op.bestiario[t]).replace('.', ',') : '', placeholder: '0', 'aria-label': `Bestiário ${NOME_TIPO[t]} em %` })
-    inp.addEventListener('input', () => {
-      const n = Number(String(inp.value).replace(',', '.'))
-      const b = { ...(st.op.bestiario || {}) }
-      if (Number.isFinite(n) && n > 0) b[t] = Math.min(100, n)
-      else delete b[t]
-      mudar('bestiario', b)
-      resumos()
-    })
-    return el('label', { class: 'hn-best-tipo', style: `--c:${COR_TIPO[t]}` }, [el('span', { text: NOME_TIPO[t] }), inp])
-  }))
-  $('op-combate').replaceChildren(
-    seletor('podio', 'Pódio no ginásio do seu tipo', [['0', 'Nenhum'], ['1', '1º lugar · +25% de dano'], ['2', '2º lugar · +10%'], ['3', '3º lugar · +5%']], { largo: true, num: true }),
-    el('div', { class: 'hn-linha2' }, [seletor('tipoDoDia', 'Tipo do dia', tipos), el('div', { class: 'hn-campo hn-campo-tog' }, [el('span', { text: 'Shield do Novato' }), chipToggle('escudo', st.op.escudo ? 'Ativo' : 'Desligado', 'Selvagem do tipo do dia apanha e bate como num dia comum')])]),
-    el('span', { class: 'hn-grupo-rot', text: 'Prey (cartelas completas)' }),
-    opcaoEspecie(0), opcaoEspecie(1),
-    el('span', { class: 'hn-grupo-rot', text: 'Bestiário: bônus de dano por tipo (%)' }),
-    best
-  )
-}
-
 function resumos() {
   const c = st.c
   if (!c) return
-  const opAn = opcoesAnalise()
-  const b = window.__bonusUltimo
-  const itens = b?.itens?.map((i) => i.nome) ?? []
-  $('bonus-resumo').textContent = b ? `XP ×${fmt2.format(b.pokemon)}${b.lootPct ? ` · loot +${fmtInt.format(b.lootPct)}%` : ''}` : itens.length ? `${itens.length} ativos` : 'nenhum'
-  const bola = (c.consts.bolas ?? []).find((x) => x.id === st.op.bola)
-  $('captura-resumo').textContent = bola ? bola.nome : 'sem bola'
-  const nPrey = opAn.prey.length
-  const nBest = Object.keys(st.op.bestiario || {}).length
-  $('combate-resumo').textContent = [st.op.podio ? `pódio ${st.op.podio}º` : null, st.op.tipoDoDia ? NOME_TIPO[st.op.tipoDoDia] : null, nPrey ? `${nPrey} prey` : null, nBest ? `${nBest} tipos` : null].filter(Boolean).join(' · ') || 'nada'
+  const b = st.r?.bonus
+  const tr = treinadorEfetivo()
+  const bola = (c.consts.bolas ?? []).find((x) => x.id === Number(st.op.bola))
+  const dia = diaAtivo()
+  const itens = [
+    `Bike ${BIKES.find((x) => x.id === st.op.bike)?.rotulo.toLowerCase() ?? ''}`,
+    b ? `XP ×${fmt2.format(b.pokemon)}` : null,
+    b?.lootPct ? `loot +${fmtInt.format(b.lootPct)}%` : null,
+    bola ? bola.nome : 'sem bola',
+    dia ? `dia ${NOME_TIPO[dia.tipo] ?? dia.tipo}` : null,
+    Number(st.op.atrasadosAlvo) > (tr.nivel || 0) ? `Shield do Novato${st.op.atrasadosBoost ? ' · Atrasados ×10' : ''}` : null
+  ].filter(Boolean)
+  $('cfg-resumo').replaceChildren(...itens.map((t) => el('span', { text: t })))
 }
 
 function treinadorEfetivo() {
-  const t = Number(st.op.treinador) || 0
-  if (t > 0) return { nivel: t, suposto: false }
-  const minimo = st.pk ? Math.max(1, Number(st.pk.level) - (st.c?.mod?.obediencia?.FOLGA_NIVEL_POKEMON ?? 5)) : null
-  return { nivel: minimo, suposto: true }
+  return { nivel: st.pk ? Math.max(1, Number(st.pk.level) || 1) : null, suposto: false }
 }
 
 function opcoesAnalise() {
   const o = st.op
   const prey = (o.prey || []).filter((p) => p?.pk).map((p, i) => ({ cartela: i, pk: Number(p.pk), bonus: p.bonus, est: Number(p.est), valor: st.c?.mod?.prey?.valorDoPrey?.(p.bonus, Number(p.est)) ?? 0 }))
-  const bestiario = Object.fromEntries(Object.entries(o.bestiario || {}).map(([t, v]) => [t, Math.round(Number(v) * 100)]))
   const bola = (st.c?.consts?.bolas ?? []).find((b) => b.id === Number(o.bola)) ?? null
+  const alvo = Number(o.atrasadosAlvo) || 0
+  const abaixo = alvo > (treinadorEfetivo().nivel || 0)
   return {
     treinador: treinadorEfetivo().nivel, bikeVel: BIKES.find((b) => b.id === o.bike)?.vel ?? 1, vip: o.vip, pocao: o.pocao,
-    xpBoost: o.xpBoost, xpBoostPokemon: o.xpBoostPokemon, lootBoost: o.lootBoost, boostGuild: o.boostGuild, guildPct: Number(o.guildPct) || 0, eventoPct: Number(o.eventoPct) || 0,
-    twitch: o.twitch, kick: o.kick, sacrificio: o.sacrificio, atrasados: o.atrasados && Number(o.atrasadosAlvo) > 0, atrasadosAlvo: Number(o.atrasadosAlvo) || 0,
-    bola, captureBoost: o.captureBoost, shinyLure: o.shinyLure, twitchCaptura: o.twitchCaptura, kickCaptura: o.kickCaptura,
-    podio: Number(o.podio) || 0, tipoDoDia: o.tipoDoDia || null, escudo: o.escudo, prey, bestiario: Object.keys(bestiario).length ? bestiario : null
+    xpBoost: o.xpBoost, xpBoostPokemon: o.xpBoostPokemon, lootBoost: o.lootBoost, boostGuild: o.boostGuild, guildPos: Number(o.guildPos) || 0, evento: eventoAtivo(),
+    twitch: o.twitch, kick: o.kick, sacrificio: o.sacrificio, atrasados: !!o.atrasadosBoost && abaixo, atrasadosAlvo: alvo,
+    bola, captureBoost: o.captureBoost, shinyLure: o.shinyLure, twitchCaptura: o.liveCaptura, kickCaptura: false,
+    podio: Number(o.podio) || 0, tipoDoDia: diaAtivo()?.tipo ?? null, escudo: abaixo, prey, bestiario: null
   }
 }
 
@@ -264,18 +269,17 @@ function guardarNaEquipe(pk) {
 
 function mostrarEquipe() {
   const box = $('pk-equipe')
-  const outros = st.equipe.filter((p) => !st.pk || assinatura(p) !== assinatura(st.pk))
+  const outros = st.equipe.filter((p) => !st.pk || assinatura(p) !== assinatura(st.pk)).slice(0, 4)
   box.hidden = !outros.length
   if (!outros.length) return box.replaceChildren()
-  box.replaceChildren(el('span', { class: 'hn-grupo-rot', text: 'Seus outros pokémon' }), el('div', { class: 'hn-equipe-lista' }, outros.map((p) => {
+  box.replaceChildren(...outros.map((p) => {
     const e = motor.especie(p.speciesId)
-    const dias = p.em ? Math.floor((Date.now() - p.em) / 86400000) : null
-    const b = el('button', { type: 'button', class: 'hn-eq', title: `${e?.nome ?? ''} Nv ${fmtInt.format(p.level)}${dias != null ? ` · colado ${dias ? `há ${dias} d` : 'hoje'}` : ''}` }, [spriteImg(p.speciesId, 30, p.shiny), el('span', {}, [el('b', { text: e?.nome ?? '?' }), el('small', { text: `Nv ${fmtInt.format(p.level)}` })])])
+    const b = el('button', { type: 'button', class: 'hn-eq', title: `Trocar para ${e?.nome ?? ''} Nv ${fmtInt.format(p.level)}` }, [spriteImg(p.speciesId, 28, p.shiny), el('span', {}, [el('b', { text: e?.nome ?? '?' }), el('small', { text: `Nv ${fmtInt.format(p.level)}` })])])
     b.addEventListener('click', () => { st.pk = { ...p }; guardarNaEquipe(st.pk); st.r = null; salvar(); mostrarPk(); agendar(0) })
     const x = el('button', { type: 'button', class: 'hn-eq-x', 'aria-label': `Tirar ${e?.nome ?? 'pokémon'} da lista`, text: '×' })
     x.addEventListener('click', () => { st.equipe = st.equipe.filter((q) => assinatura(q) !== assinatura(p)); salvar(); mostrarEquipe() })
     return el('span', { class: 'hn-eq-item' }, [b, x])
-  })))
+  }))
 }
 
 function passo(valor, aoMudar, { min = 1, max = 1e6, rot }) {
@@ -305,7 +309,6 @@ function mostrarPk() {
   const tipos = (e?.tipos || []).map((t) => String(t).toUpperCase())
   const sim = motor.simular(pk)
   const nomes = { hp: 'HP', atk: 'ATK', def: 'DEF', spAtk: 'SP.ATK', spDef: 'SP.DEF', speed: 'SPD' }
-  const stats = sim?.stats ? el('div', { class: 'hn-stats' }, Object.entries(nomes).map(([k, n]) => el('span', {}, [el('small', { text: n }), el('b', { text: curto(sim.stats[k]) })]))) : null
   const zSel = el('select', { class: 'campo', 'aria-label': 'Z-Move' }, [el('option', { value: '', text: 'Sem Z-Move' }), ...tipos.map((t) => el('option', { value: t, text: `Z-Move ${NOME_TIPO[t]}` }))])
   zSel.value = pk.tmElemental && tipos.includes(pk.tmElemental) ? pk.tmElemental : ''
   zSel.addEventListener('change', () => { st.pk.tmElemental = zSel.value || null; salvar(); mostrarPk(); agendar(0) })
@@ -314,39 +317,27 @@ function mostrarPk() {
   cat.addEventListener('change', () => { st.pk.tmFisico = cat.value === '1'; salvar(); agendar(0) })
   const aoe = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!pk.tmAoe), title: 'Disco de AoE: todo golpe acerta a área 11×11 em volta do herói' }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: 'TM AoE' })])
   aoe.addEventListener('click', () => { st.pk.tmAoe = !st.pk.tmAoe; aoe.setAttribute('aria-pressed', String(st.pk.tmAoe)); salvar(); agendar(0) })
-  const desm = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!pk.desmoralizado), title: 'Passou pelo Leilão dos Banidos: 10% menos dano' }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: 'Desmoralizado' })])
+  const desm = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!pk.desmoralizado), title: 'Desmoralizado: passou pelo Leilão dos Banidos e causa 10% menos dano' }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: 'Do Leilão' })])
   desm.addEventListener('click', () => { st.pk.desmoralizado = !st.pk.desmoralizado; desm.setAttribute('aria-pressed', String(st.pk.desmoralizado)); salvar(); agendar(0) })
   const pot = ['', 'P1', 'P2', 'P3', 'P4', 'P5'][pk.potencia] || `P${pk.potencia}`
+  const statsTxt = sim?.stats ? Object.entries(nomes).map(([k, n]) => `${n} ${curto(sim.stats[k])}`).join(' · ') : ''
   box.replaceChildren(
-    el('div', { class: 'hn-id-topo' }, [
-      spriteImg(pk.speciesId, 64, pk.shiny),
+    el('div', { class: 'hn-id-quem', title: statsTxt }, [
+      spriteImg(pk.speciesId, 56, pk.shiny),
       el('div', { class: 'hn-id-txt' }, [
         el('b', { text: `${pk.shiny ? 'Shiny ' : ''}${e?.nome ?? '?'}` }),
         el('span', { class: 'tipos' }, tipos.map(tipoChip)),
-        el('small', { text: `${pot} · qualidade ${fmt2.format(pk.quality)}${pk.ivsSupostos ? ' · IVs supostos (16)' : ''}` })
+        el('small', { text: `${pot} · qualidade ${fmt2.format(pk.quality)}${pk.ivsSupostos ? ' · IVs supostos' : ''}` })
       ])
     ]),
-    el('label', { class: 'hn-campo' }, [el('span', { text: 'Nível do pokémon' }), passo(pk.level, (n) => { st.pk.level = n; guardarNaEquipe(st.pk); salvar(); mostrarPkStats(); agendar() }, { rot: 'nível do pokémon', max: 200000 })]),
-    el('details', { class: 'hn-ajustar', open: !matchMedia('(max-width: 720px)').matches }, [
-      el('summary', { html: `<span>Ajustes</span><small>${esc([pk.tmElemental ? `Z-Move ${NOME_TIPO[pk.tmElemental] ?? pk.tmElemental}` : 'sem Z-Move', pk.tmAoe ? 'com AoE' : 'sem AoE'].join(' · '))}</small>${svg('<path d="m6 9 6 6 6-6"/>', 2.6)}` }),
-      el('div', { class: 'hn-id-ajustes' }, [
-        el('div', { class: 'hn-linha2' }, [el('label', { class: 'hn-campo' }, [el('span', { text: 'Z-Move' }), zSel]), el('label', { class: 'hn-campo' }, [el('span', { text: 'Categoria' }), cat])]),
-        el('div', { class: 'hn-grupo-itens' }, [aoe, desm]),
-        stats
-      ])
-    ])
+    el('label', { class: 'hn-campo' }, [el('span', { text: 'Nível (pokémon e treinador)' }), passo(pk.level, (n) => { st.pk.level = n; guardarNaEquipe(st.pk); salvar(); agendar() }, { rot: 'nível do pokémon', max: 200000 })]),
+    el('label', { class: 'hn-campo' }, [el('span', { text: 'Z-Move' }), zSel]),
+    el('label', { class: 'hn-campo' }, [el('span', { text: 'Categoria' }), cat]),
+    el('div', { class: 'hn-campo' }, [el('span', { text: 'Disco e estado' }), el('div', { class: 'hn-togs' }, [aoe, desm])])
   )
   box.hidden = false
   $('pk-entrada').hidden = true
   $('pk-trocar').hidden = false
-}
-
-function mostrarPkStats() {
-  const sim = motor.simular(st.pk)
-  const box = $('pk-id').querySelector('.hn-stats')
-  if (!box || !sim?.stats) return
-  const ks = ['hp', 'atk', 'def', 'spAtk', 'spDef', 'speed']
-  box.querySelectorAll('b').forEach((b, i) => { b.textContent = curto(sim.stats[ks[i]]) })
 }
 
 async function lerTexto(t) {
@@ -402,7 +393,7 @@ function buscarEspecie() {
   const q = $('pk-busca').value
   const ul = $('pk-resultados')
   const r = q.trim() ? motor.buscarEspecies(q, 8) : []
-  ul.replaceChildren(...r.map((x) => el('li', {}, [el('button', { type: 'button', onclick: () => { ul.hidden = true; $('pk-busca').value = ''; definirPk({ speciesId: x.speciesId, level: Number(st.op.treinador) || 100 }, 'busca'); status('Sem ficha: IVs 16, qualidade 1 e P1. Cole a ficha para o número real.', 'aviso') } }, [spriteImg(x.speciesId, 28), el('span', { text: x.nome })])])))
+  ul.replaceChildren(...r.map((x) => el('li', {}, [el('button', { type: 'button', onclick: () => { ul.hidden = true; $('pk-busca').value = ''; definirPk({ speciesId: x.speciesId, level: Number(st.pk?.level) || 100 }, 'busca'); status('Sem ficha: IVs 16, qualidade 1 e P1. Cole a ficha para o número real.', 'aviso') } }, [spriteImg(x.speciesId, 28), el('span', { text: x.nome })])])))
   ul.hidden = !r.length
 }
 
@@ -425,7 +416,6 @@ function recalcular() {
 function calcularAgora() {
   try {
     st.r = analisar(st.pk, st.c, opcoesAnalise())
-    window.__bonusUltimo = st.r.bonus
   } catch (err) {
     st.r = { erro: err?.message || String(err) }
   }
@@ -472,62 +462,58 @@ const tempoCurto = (h) => (!Number.isFinite(h) || h <= 0 ? '—' : h < 48 ? `${f
 const shinyTxt = (l) => (l.shinyH > 0 ? `1 a cada ${tempoTxt(1 / l.shinyH)}` : '—')
 const shinyCurto = (l) => (l.shinyH > 0 ? tempoCurto(1 / l.shinyH) : '—')
 
-function detalhe(l) {
-  const r = st.r
-  const ovos = l.fragOvoH > 0 ? (l.fragOvoH * 24) / (st.c.mod.ovo.CUSTO_FRAGMENTOS_OVO_SHINY || 10) : 0
-  const blocos = [
-    el('div', { class: 'hn-det-bloco' }, [
-      el('h4', { html: `${svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>')}<span>Ritmo</span>` }),
-      el('p', { html: `<b>${fmt2.format(l.porAbate)} s</b> por abate: ${fmt2.format(l.ttk)} s de luta e ${fmt2.format(l.morto)} s andando.` }),
-      el('p', { text: `${fmt1.format(l.aoe ? l.ataquesKill / (st.c.ritmo.calibracao?.aoe?.alvos ?? 2.3) : l.ataquesKill)} ${l.ataquesKill >= 1.95 ? 'golpes' : 'golpe'} por abate${l.melhorGolpe ? ` · principal: ${l.melhorGolpe.nome}` : ''} · efetividade ${fmt2.format(l.efetividade)}×` }),
-      el('p', { class: 'hn-det-sub', text: `Abates/h ${faixaTxt(l.kphFaixa) ?? ''}${l.aoe ? ` · AoE: ${fmt1.format(st.c.ritmo.calibracao?.aoe?.alvos ?? 2)} selvagens por golpe` : ''}` })
-    ]),
-    el('div', { class: 'hn-det-bloco' }, [
-      el('h4', { html: `${svg('<path d="M12 21s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 8.1a4.3 4.3 0 0 1 7.5 2.7C19.5 16.4 12 21 12 21z"/><path d="M8.5 12.5h2l1-2 1.5 4 1-2h1.5"/>')}<span>Risco</span>` }),
-      el('p', { html: l.umHit ? '<b class="ruim">Morre de um golpe</b>: o pior golpe do selvagem passa da sua vida.' : l.mortesH > 0.05 ? `<b class="ruim">${fmt1.format(l.mortesH)} mortes/h</b>, perdendo ${pct(1 - l.uptime, 0)} do tempo.` : '<b class="bom">Sem mortes</b> esperadas.' }),
-      el('p', { text: `Pior golpe do selvagem: ${pct(Math.min(9.99, l.hitPct), 0)} da sua vida${l.atacantes >= 1.2 ? ` · até ${fmt1.format(l.atacantes)} batendo juntos` : ''}` })
-    ]),
-    el('div', { class: 'hn-det-bloco' }, [
-      el('h4', { html: `${svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>')}<span>Captura</span>` }),
-      el('p', { html: l.capturasH > 0 ? `<b>${pct(l.capturaChance, 2)}</b> por bola · ${fmt1.format(l.capturasH)} capturas/h` : 'Sem bola.' }),
-      el('p', { html: `Shiny: <b>${shinyTxt(l)}</b>${l.shinyH > 0 ? ` (metade das vezes em ${tempoTxt(Math.LN2 / l.shinyH)})` : ''}` }),
-      el('p', { class: 'hn-det-sub', text: l.custoBolasH > 0 ? `Bolas: ${curto(l.bolasH)}/h custando ${curto(l.custoBolasH)} coins/h` : 'Sem custo de bolas.' })
-    ]),
-    el('div', { class: 'hn-det-bloco' }, [
-      el('h4', { html: `${svg('<path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/>')}<span>Drops por hora</span>` }),
-      el('p', { html: l.fragOvoH > 0 ? `Fragmento de ovo: <b>${fmt2.format(l.fragOvoH)}</b>/h · ${fmt2.format(ovos)} ovo/dia` : 'Fragmento de ovo: só de Unova em diante (hunt 5.000+).' }),
-      l.fragBikeH > 0 ? el('p', { text: `Fragmento de bike: ${fmt2.format(l.fragBikeH)}/h` }) : null,
-      el('p', { text: l.pedrasH.length ? l.pedrasH.map((p) => `${p.nome}: ${p.h >= 10 ? curto(p.h) : fmt1.format(p.h)}/h`).join(' · ') : 'Sem pedras nesta hunt.' })
-    ]),
-    blocoNivel(l),
-    el('div', { class: 'hn-det-bloco meio' }, [
-      el('h4', { html: `${svg('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>')}<span>De onde vem o número</span>` }),
-      el('p', { text: `${(ORIGEM[l.origem] ?? ORIGEM.estimado)[1]}${l.horasMedidas ? `: ${fmt1.format(l.horasMedidas)} h de hunt medidas` : ''}. Bike, bônus, Prey e Bestiário entram por cima.` }),
-      l.notas.length ? el('p', { class: 'hn-det-sub', text: l.notas.join(' · ') }) : null,
-      el('p', { class: 'hn-det-sub', text: `Espécies: ${l.especies.map((e) => `${e.nome} ${pct(e.w, 0)}`).join(', ')}` })
-    ])
-  ]
-  const minha = st.op.minhaHunt === l.slug
-  const bt = el('button', { type: 'button', class: `botao pequeno vazado hn-minha${minha ? ' ativa' : ''}`, html: `${svg('<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>')}<span>${minha ? 'Esta é a sua hunt' : 'É a minha hunt atual'}</span>` })
-  bt.addEventListener('click', () => { st.op.minhaHunt = minha ? '' : l.slug; salvar(); render() })
-  blocos[blocos.length - 1].append(bt)
-  return el('div', { class: 'hn-det' }, blocos)
+function kpi(ic, rot, valor, sub, classe = '') {
+  return el('div', { class: `hn-kpi ${classe}` }, [el('span', { class: 'hn-kpi-rot', html: `${svg(ic)}<span>${esc(rot)}</span>` }), el('b', { text: valor }), el('small', { text: sub || ' ' })])
 }
 
-function blocoNivel(l) {
-  const tr = treinadorEfetivo()
+function detalhe(l) {
   const xpDe = st.c.mod.atrasados.xpTotalDoNivel
-  const nv = Math.floor(tr.nivel || 0)
-  const filhos = [el('h4', { html: `${svg('<path d="M2.5 20.5 9 9.5l3.6 5.6 2.4-3.4 6.5 8.8z"/><path d="M15 11.7V3.5l4.5 1.8L15 7.1"/>')}<span>Nível da conta nesta hunt</span>` })]
-  if (nv >= 1 && l.xpTreinadorH > 0) {
-    const marcos = [...new Set([Math.ceil((nv + 1) / 100) * 100, Math.ceil((nv + 1) / 1000) * 1000])].filter((m) => m > nv)
-    for (const m of marcos) filhos.push(el('p', { html: `Até o Nv ${fmtInt.format(m)}: <b>${tempoTxt((xpDe(m) - xpDe(nv)) / l.xpTreinadorH)}</b>` }))
-    filhos.push(el('p', { class: 'hn-det-sub', text: `Do Nv ${fmtInt.format(nv)}${tr.suposto ? ' (suposto)' : ''} com ${curto(l.xpTreinadorH)} XP/h, sem contar o que já tem no nível.` }))
-  }
+  const nv = Math.floor(treinadorEfetivo().nivel || 0)
+  const prox = Math.ceil((nv + 1) / 100) * 100
+  const horasNivel = nv >= 1 && l.xpTreinadorH > 0 ? (xpDe(prox) - xpDe(nv)) / l.xpTreinadorH : null
+  const ovosDia = l.fragOvoH > 0 ? (l.fragOvoH * 24) / (st.c.mod.ovo.CUSTO_FRAGMENTOS_OVO_SHINY || 10) : 0
+  const pedra = l.pedrasH[0]
+  const luta = Math.max(0, l.ttk), andar = Math.max(0, l.morto)
+  const fracLuta = luta + andar > 0 ? luta / (luta + andar) : 0
+  const ritmo = el('div', { class: 'hn-kpi ritmo' }, [
+    el('span', { class: 'hn-kpi-rot', html: `${svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>')}<span>Por abate</span>` }),
+    el('b', { text: `${fmt2.format(l.porAbate)} s` }),
+    el('span', { class: 'hn-barra', title: `luta ${fmt1.format(luta)} s · andando ${fmt1.format(andar)} s` }, [el('i', { style: `width:${Math.max(3, fracLuta * 100).toFixed(1)}%` })]),
+    el('small', { text: `luta ${fmt1.format(luta)} s · andando ${fmt1.format(andar)} s` })
+  ])
+  const risco = l.umHit
+    ? kpi('<path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>', 'Risco', 'Morre de 1 golpe', 'o selvagem tira mais que a vida', 'ruim')
+    : l.mortesH > 0.05
+      ? kpi('<path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>', 'Risco', `${fmt1.format(l.mortesH)} mortes/h`, `perde ${pct(1 - l.uptime, 0)} do tempo`, 'ruim')
+      : kpi('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/>', 'Risco', 'Seguro', l.hitPct >= 0.05 ? `pior golpe: ${pct(Math.min(9.99, l.hitPct), 0)} da vida` : 'sem mortes esperadas', 'bom')
+  const tiles = [
+    ritmo,
+    risco,
+    kpi(ICONES.captura, 'Captura', l.capturasH > 0 ? `${fmt1.format(l.capturasH)}/h` : '—', l.capturasH > 0 ? `${pct(l.capturaChance, 2)} por bola` : 'sem bola'),
+    kpi(icOrdem('shiny'), '1 shiny a cada', shinyCurto(l), l.shinyH > 0 ? `50% de chance em ${tempoCurto(Math.LN2 / l.shinyH)}` : ''),
+    kpi('<path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/>', 'Drops', l.fragOvoH > 0 ? `${fmt2.format(ovosDia)} ovo/dia` : pedra ? `${fmt1.format(pedra.h)}/h` : '—', l.fragOvoH > 0 ? (pedra ? `${pedra.nome} ${fmt1.format(pedra.h)}/h` : 'fragmentos de ovo shiny') : pedra ? pedra.nome : 'nada nesta hunt'),
+    kpi('<path d="M2.5 20.5 9 9.5l3.6 5.6 2.4-3.4 6.5 8.8z"/><path d="M15 11.7V3.5l4.5 1.8L15 7.1"/>', `Até o Nv ${fmtInt.format(prox)}`, horasNivel ? tempoCurto(horasNivel) : '—', `com ${curto(l.xpTreinadorH)} XP/h`)
+  ]
+  const fonte = [
+    l.horasMedidas ? `ritmo medido em ${fmt1.format(l.horasMedidas)} h` : l.origem === 'medido' ? 'ritmo medido' : 'ritmo simulado',
+    l.melhorGolpe ? `golpe principal ${l.melhorGolpe.nome}` : null,
+    `efetividade ${fmt1.format(l.efetividade)}×`,
+    l.aoe ? 'AoE calibrada' : null,
+    `abates/h ${faixaTxt(l.kphFaixa) ?? ''}`
+  ].filter(Boolean)
   const q = new URLSearchParams({ xph: String(Math.round(l.xpTreinadorH)), hunt: l.nome })
   if (nv >= 1) q.set('nivel', String(nv))
-  filhos.push(el('a', { class: 'botao pequeno vazado hn-ir-nivel', href: `../nivel/#${q}`, 'data-goatcounter-click': 'hunt-ir-nivel', 'data-goatcounter-title': 'hunt-ir-nivel', html: `${svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.4)}<span>Calcular no Nível</span>` }))
-  return el('div', { class: 'hn-det-bloco meio' }, filhos)
+  const minha = st.op.minhaHunt === l.slug
+  const btMinha = el('button', { type: 'button', class: `botao pequeno vazado hn-acao${minha ? ' ativa' : ''}`, html: `${svg('<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>')}<span>${minha ? 'É a sua hunt' : 'Minha hunt atual'}</span>` })
+  btMinha.addEventListener('click', () => { st.op.minhaHunt = minha ? '' : l.slug; salvar(); render() })
+  const btNivel = el('a', { class: 'botao pequeno vazado hn-acao', href: `../nivel/#${q}`, 'data-goatcounter-click': 'hunt-ir-nivel', 'data-goatcounter-title': 'hunt-ir-nivel', html: `${svg('<path d="M2.5 20.5 9 9.5l3.6 5.6 2.4-3.4 6.5 8.8z"/><path d="M15 11.7V3.5l4.5 1.8L15 7.1"/>')}<span>Calcular no Nível</span>` })
+  return el('div', { class: 'hn-det' }, [
+    el('div', { class: 'hn-kpis' }, tiles),
+    el('div', { class: 'hn-det-pe' }, [
+      el('p', { class: 'hn-det-fonte', title: [...l.notas, `Espécies: ${l.especies.map((e) => `${e.nome} ${pct(e.w, 0)}`).join(', ')}`].join(' · ') }, [selo(l), el('span', { text: fonte.join(' · ') })]),
+      el('div', { class: 'hn-acoes' }, [btNivel, btMinha])
+    ])
+  ])
 }
 
 const COLUNAS = [
@@ -642,21 +628,10 @@ function render() {
     return
   }
   const avisos = []
-  if (!r.obedece) avisos.push(`Seu treinador precisa do nível ${fmtInt.format(st.pk.level - (st.c.mod.obediencia.FOLGA_NIVEL_POKEMON ?? 5))} para usar este pokémon: o jogo só deixa usar até ${fmtInt.format(r.nivelMaxObediencia)}.`)
-  const tr = treinadorEfetivo()
-  if (tr.suposto && tr.nivel) avisos.push(`Treinador suposto no Nv ${fmtInt.format(tr.nivel)}, o mínimo para este pokémon. Qual é o seu?`)
   if (st.pk.ivsSupostos) avisos.push('Sem a ficha, os IVs são supostos (16). Cole a ficha para o número real.')
   aviso.hidden = !avisos.length
-  aviso.className = `hn-aviso${!r.obedece ? ' erro' : ''}`
+  aviso.className = 'hn-aviso'
   aviso.replaceChildren(...avisos.map((a) => el('p', { text: a })))
-  if (tr.suposto && tr.nivel) {
-    const inp = el('input', { class: 'campo', type: 'text', inputmode: 'numeric', placeholder: 'Nível do treinador', 'aria-label': 'Nível do treinador' })
-    const ok = el('button', { type: 'button', class: 'botao pequeno hn-aviso-ok', text: 'Usar' })
-    const aplicar = () => { const n = Number(inp.value.replace(/\D/g, '')); if (n > 0) { st.op.treinador = n; salvar(); montarConta(); agendar(0) } }
-    ok.addEventListener('click', aplicar)
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') aplicar() })
-    aviso.append(el('div', { class: 'hn-aviso-campo' }, [inp, ok]))
-  }
   const lista = filtradas()
   renderDestaques(lista)
   const ordAtual = (ORDENS.find((o) => o.id === st.op.ordem) ?? ORDENS[0]).ch
@@ -745,6 +720,28 @@ function progresso(p, texto) {
   if (texto) $('carga-txt').textContent = texto
 }
 
+async function carregarServidor() {
+  const urls = [`${RAW_SERVIDOR}?t=${Math.floor(Date.now() / 60000)}`, new URL('dados/servidor.json', import.meta.url).href]
+  const lidos = await Promise.all(urls.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
+  return lidos.filter((j) => j && (j.dia || j.evento)).sort((a, b) => (b.em || 0) - (a.em || 0))[0] ?? null
+}
+
+let timerServidor = 0
+function agendarServidor() {
+  clearTimeout(timerServidor)
+  const agora = Date.now()
+  const viradas = [st.servidor?.dia?.fim, st.servidor?.evento?.terminaEm].map(Number).filter((t) => t > agora)
+  const espera = diaAtivo() ? Math.min(...viradas, agora + 3600000) - agora + 60000 : 5 * 60000
+  timerServidor = setTimeout(async () => {
+    const novo = await carregarServidor()
+    if (novo) st.servidor = novo
+    montarConfig()
+    resumos()
+    agendar(0)
+    agendarServidor()
+  }, Math.max(30000, espera))
+}
+
 async function iniciar() {
   try {
     await motor.carregar(progresso)
@@ -763,8 +760,9 @@ async function iniciar() {
   st.especiesHunt = [...vistos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   $('carga').hidden = true
   $('hunt').hidden = false
-  if (matchMedia('(max-width: 1080px)').matches) $('det-bonus').open = false
-  montarConta(); montarBonus(); montarCaptura(); montarCombate(); montarOrdem(); montarFiltros()
+  st.servidor = await carregarServidor()
+  agendarServidor()
+  montarConfig(); montarOrdem(); montarFiltros()
   ligar()
   const doLink = location.hash
   if (/k=/.test(doLink)) await lerTexto(doLink)

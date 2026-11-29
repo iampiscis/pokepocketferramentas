@@ -28,8 +28,8 @@
   <link rel="stylesheet" href="../tier/tier.css" />
   <link rel="stylesheet" href="../posicionamento/posicionamento.css?v=20261127d" />
   <link rel="stylesheet" href="../farm/farm.css?v=10" />
-  <link rel="stylesheet" href="hunt.css?v=2" />
-  <script type="module" src="hunt.js?v=2"></script>
+  <link rel="stylesheet" href="hunt.css?v=4" />
+  <script type="module" src="hunt.js?v=4"></script>
 </head>
 <body>
   <div class="ceu" aria-hidden="true"></div>
@@ -96,86 +96,46 @@
       </div>
 
       <div id="hunt" class="hn" hidden>
-        <aside class="hn-lado">
-          <section class="placa hn-cartao hn-pk" aria-labelledby="t-pk">
-            <div class="cab-cartao">
-              <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM8.5 11h7M8.5 15h4.5"/></svg></span>
-              <h2 id="t-pk">Seu pokémon</h2>
-              <button type="button" id="pk-trocar" class="botao-leve" hidden>Trocar</button>
-            </div>
+        <section class="hn-painel hn-pk" aria-labelledby="t-pk">
+          <div class="hn-painel-cab">
+            <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM8.5 11h7M8.5 15h4.5"/></svg></span>
+            <h2 id="t-pk">Seu pokémon</h2>
             <div id="pk-equipe" class="hn-equipe" hidden></div>
-            <div id="pk-id" class="hn-id" hidden></div>
-            <div id="pk-entrada" class="hn-entrada">
-              <ol class="hn-passos">
-                <li><b>1</b><span>No jogo, abra a <em>ficha</em> do pokémon</span></li>
-                <li><b>2</b><span>Toque em <em>Copiar p/ ChatGPT</em></span></li>
-                <li><b>3</b><span>Volte aqui e cole</span></li>
-              </ol>
-              <button type="button" id="pk-colar" class="botao hn-colar-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg>Colar ficha</button>
-              <small class="hn-colar-dica">ou Ctrl+V em qualquer lugar · aceita várias fichas e print</small>
-              <textarea id="pk-ficha" rows="2" spellcheck="false" autocomplete="off" placeholder="Se preferir, cole o texto aqui"></textarea>
-              <div class="hn-ou"><span>ou</span></div>
-              <div class="hn-bts">
-                <button type="button" id="pk-imagem" class="botao-leve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Escolher print</button>
-                <div class="busca hn-busca">
-                  <span class="busca-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
-                  <input id="pk-busca" class="campo" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar espécie" aria-label="Buscar espécie" aria-controls="pk-resultados" />
-                </div>
-              </div>
-              <ul id="pk-resultados" class="resultados" hidden></ul>
+            <button type="button" id="pk-trocar" class="botao-leve hn-trocar" hidden>Trocar</button>
+          </div>
+          <div id="pk-entrada" class="hn-entrada">
+            <button type="button" id="pk-colar" class="botao hn-colar-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg>Colar ficha</button>
+            <textarea id="pk-ficha" rows="1" spellcheck="false" autocomplete="off" placeholder="ou cole o texto da ficha aqui (Ctrl+V em qualquer lugar)" aria-label="Texto da ficha"></textarea>
+            <button type="button" id="pk-imagem" class="botao-leve hn-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Print</button>
+            <div class="busca hn-busca">
+              <span class="busca-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>
+              <input id="pk-busca" class="campo" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar espécie" aria-label="Buscar espécie" aria-controls="pk-resultados" />
+              <ul id="pk-resultados" class="resultados hn-resultados" hidden></ul>
             </div>
-            <div id="leitura" class="leitura" role="status" aria-live="polite" hidden>
-              <span>Lendo o print…</span>
-              <div class="carga-trilho" aria-hidden="true"><i id="leitura-barra"></i></div>
-            </div>
-            <p id="pk-status" class="status" role="status" aria-live="polite"></p>
-            <input type="file" id="pk-arquivo" accept="image/*" hidden />
-          </section>
+            <ol class="hn-passos">
+              <li><b>1</b><span>No jogo, abra a <em>ficha</em> do pokémon</span></li>
+              <li><b>2</b><span>Toque em <em>Copiar p/ ChatGPT</em></span></li>
+              <li><b>3</b><span>Volte aqui e clique em <em>Colar ficha</em></span></li>
+            </ol>
+          </div>
+          <div id="pk-id" class="hn-id" hidden></div>
+          <div id="leitura" class="leitura" role="status" aria-live="polite" hidden>
+            <span>Lendo o print…</span>
+            <div class="carga-trilho" aria-hidden="true"><i id="leitura-barra"></i></div>
+          </div>
+          <p id="pk-status" class="status" role="status" aria-live="polite"></p>
+          <input type="file" id="pk-arquivo" accept="image/*" hidden />
+        </section>
 
-          <section class="placa hn-cartao hn-conta" aria-labelledby="t-conta">
-            <div class="cab-cartao">
-              <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span>
-              <h2 id="t-conta">Sua conta</h2>
-            </div>
-            <div id="op-conta" class="hn-ops"></div>
-          </section>
-
-          <section class="placa hn-cartao hn-bonus" aria-labelledby="t-bonus">
-            <details id="det-bonus" open>
-              <summary class="cab-cartao">
-                <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></span>
-                <h2 id="t-bonus">Bônus ativos</h2>
-                <span id="bonus-resumo" class="hn-resumo"></span>
-                <svg class="det-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </summary>
-              <div id="op-bonus" class="hn-ops"></div>
-            </details>
-          </section>
-
-          <section class="placa hn-cartao hn-captura" aria-labelledby="t-captura">
-            <details id="det-captura">
-              <summary class="cab-cartao">
-                <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/></svg></span>
-                <h2 id="t-captura">Captura e shiny</h2>
-                <span id="captura-resumo" class="hn-resumo"></span>
-                <svg class="det-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </summary>
-              <div id="op-captura" class="hn-ops"></div>
-            </details>
-          </section>
-
-          <section class="placa hn-cartao hn-combate" aria-labelledby="t-combate">
-            <details id="det-combate">
-              <summary class="cab-cartao">
-                <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></span>
-                <h2 id="t-combate">Prey, Bestiário e dia</h2>
-                <span id="combate-resumo" class="hn-resumo"></span>
-                <svg class="det-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </summary>
-              <div id="op-combate" class="hn-ops"></div>
-            </details>
-          </section>
-        </aside>
+        <details id="det-cfg" class="hn-painel hn-cfg" open>
+          <summary class="hn-painel-cab">
+            <span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>
+            <h2>Conta e bônus</h2>
+            <span id="cfg-resumo" class="hn-cfg-resumo"></span>
+            <svg class="det-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div id="cfg" class="hn-cfg-grade"></div>
+        </details>
 
         <section class="hn-res" aria-labelledby="t-res">
           <div class="hn-res-topo">

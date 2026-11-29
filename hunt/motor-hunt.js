@@ -5,7 +5,7 @@ const MODULOS = {
   cooldown: 'cooldown-golpes.mjs', recompensa: 'recompensa-hunt.mjs', sazonal: 'dia-sazonal.mjs', tipos: 'tipo-efetividade.mjs',
   guild: 'guild-boost.mjs', prey: 'prey.mjs', bestiario: 'bestiario.mjs', ovo: 'ovo-shiny.mjs', degrau: 'captura-degrau.mjs',
   atrasados: 'boost-atrasados.mjs', bike: 'bicicletas.mjs', pedras: 'loot-pedras.mjs', obediencia: 'pokemon-nivel-treinador.mjs',
-  tm: 'tm-elemental.mjs', gi: 'ginasios.mjs'
+  tm: 'tm-elemental.mjs', gi: 'ginasios.mjs', guildPremios: 'guild-premios.mjs'
 }
 
 export const REGRAS = {
@@ -54,10 +54,11 @@ let carregando = null
 export function carregarHunt(ctxCalc) {
   carregando ??= (async () => {
     const nomes = Object.keys(MODULOS)
-    const [mods, hunts, ritmo, consts] = await Promise.all([
+    const [mods, hunts, ritmo, consts, medido] = await Promise.all([
       Promise.all(nomes.map((k) => import(new URL(MODULOS[k], JOGO).href))),
-      json('hunts.json'), json('ritmo.json'), json('constantes.json')
+      json('hunts.json'), json('ritmo.json'), json('constantes.json'), json('ritmo-medido.json', true)
     ])
+    if (medido?.mapas) ritmo.medido = { ...(ritmo.medido ?? {}), ...medido }
     const mod = Object.fromEntries(nomes.map((k, i) => [k, mods[i]]))
     const especies = ctxCalc.jogo
     try { mod.pedras.aplicarLootDePedras([...especies.values()]) } catch {}
@@ -98,20 +99,23 @@ export function bonusDoJogador(op, c) {
   if (op.vip) add('VIP', REGRAS.vipMult, { pokemon: true, treinador: true })
   if (op.xpBoost) add('XP Boost', boostDe('xp', 1.5), { treinador: true })
   if (op.xpBoostPokemon) add('XP Boost Pokémon', boostDe('pokexp', 1.5), { pokemon: true })
-  const guildPct = Math.max(0, Number(op.guildPct) || 0)
-  if (guildPct) add('Ranking da guild', 1 + guildPct / 100, { pokemon: true, treinador: true })
+  const posGuild = Math.floor(Number(op.guildPos) || 0)
+  const tabelaGuild = c.mod.guildPremios?.BONUS_RANKING_GP ?? { 1: 10, 2: 9, 3: 8, 4: 7, 5: 6, 6: 5, 7: 4, 8: 3, 9: 2, resto: 1 }
+  const guildPct = posGuild > 0 ? (tabelaGuild[posGuild] ?? tabelaGuild.resto ?? 1) : 0
+  if (guildPct) add(`Ranking da guild (${posGuild >= 10 ? '10º+' : `${posGuild}º`})`, 1 + guildPct / 100, { pokemon: true, treinador: true })
   if (op.boostGuild) add('Boost da Guild', c.mod.guild.BOOST_GUILD_MULT ?? 1.1, { pokemon: true, treinador: true })
   if (op.twitch) add('Twitch', 1 + (c.consts.lives?.pctTwitch ?? 15) / 100, { pokemon: true, treinador: true })
   if (op.kick) add('Kick', 1 + (c.consts.lives?.pctKick ?? 15) / 100, { pokemon: true, treinador: true })
-  const ev = Math.max(0, Number(op.eventoPct) || 0)
-  if (ev) add('Evento', 1 + ev / 100, { pokemon: true, treinador: true })
+  const ev = op.evento ?? null
+  if (ev?.xpPokemonPct > 0) add('Evento do servidor', 1 + ev.xpPokemonPct / 100, { pokemon: true })
+  if (ev?.xpTreinadorPct > 0) add('Evento do servidor ', 1 + ev.xpTreinadorPct / 100, { treinador: true })
   const alvo = Number(op.atrasadosAlvo) || 0
   if (op.atrasados && alvo > (Number(op.treinador) || 0)) add('Atrasados', c.mod.atrasados.ATRASADOS.mult ?? 10, { pokemon: true, treinador: true })
   const total = (lado) => itens.filter((i) => i[lado]).reduce((t, i) => t * i.mult, 1)
   if (op.sacrificio) add('Sacrifício', 1.2, { pokemon: true, treinador: true })
   const multLootBoost = op.lootBoost ? boostDe('loot', c.consts.lootBoostMult ?? 1.4) : 1
   const lootBoost = (multLootBoost - 1) * 100
-  const lootPct = lootBoost + guildPct + Math.max(0, Number(op.eventoLootPct) || 0)
+  const lootPct = lootBoost + guildPct + Math.max(0, Number(ev?.farmPct) || 0)
   return { pokemon: total('pokemon'), treinador: total('treinador'), itens, lootPct, multLootBoost }
 }
 
