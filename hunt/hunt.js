@@ -108,6 +108,27 @@ const IC_TOG = {
   atrasadosBoost: '<path d="M5 19 19 5M10 5h9v9"/>'
 }
 
+const IC_ELEM = {
+  NORMAL: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+  FIRE: '<path d="M12 3c.8 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2.6 1.5-3.8 2-6 1 1.2 1.6 2 2.8 2.2C12.5 7 11.6 5 12 3z"/>',
+  WATER: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
+  ELECTRIC: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+  GRASS: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
+  ICE: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+  FIGHTING: '<path d="M7 12V8a1.5 1.5 0 0 1 3 0v3M10 10V6.5a1.5 1.5 0 0 1 3 0V10M13 10V7a1.5 1.5 0 0 1 3 0v3.5M16 9.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-1.5c0-1 .5-1.5 1-1.5"/>',
+  POISON: '<circle cx="9" cy="14.5" r="5"/><circle cx="16.5" cy="7.5" r="3"/><circle cx="18.5" cy="16" r="1.6"/>',
+  GROUND: '<path d="M2.5 19.5h19M4.5 19.5l5-8.5 3 4 2.5-3.5 4.5 8"/>',
+  FLYING: '<path d="M20 4C11 4 6 9 6 18l-2 2"/><path d="M6 18c6 0 11-4 14-14M9 15h5M11 11h5"/>',
+  PSYCHIC: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  BUG: '<ellipse cx="12" cy="14" rx="5" ry="6"/><path d="M12 8v12M9 4.5l1.5 3.5M15 4.5 13.5 8M7 12H4M7 16H4.5M17 12h3M17 16h2.5"/>',
+  ROCK: '<path d="M8 4h8l5 8-5 8H8l-5-8z"/><path d="M8 4l4 8 4-8M3 12h18"/>',
+  GHOST: '<path d="M5 20v-9a7 7 0 0 1 14 0v9l-2.4-1.8L14.3 20 12 18.2 9.7 20l-2.3-1.8z"/><path d="M9.5 11h.01M14.5 11h.01"/>',
+  DRAGON: '<path d="M4 20c1-6 5-11 11-14l5-2-1.5 5c-1.5 3.5-4 5.5-7.5 6l2.5 3.5c-3.5.5-6.5.5-9.5 1.5z"/><path d="M13.5 9.5h.01"/>',
+  DARK: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+  STEEL: '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3.2"/>',
+  FAIRY: '<path d="M12 20s-7.5-4.5-7.5-10A4.2 4.2 0 0 1 12 7.5 4.2 4.2 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z"/><path d="M12 2.5v2M7.5 4l1 1.5M16.5 4l-1 1.5"/>'
+}
+
 const IC_RESUMO = {
   bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6.5l3 7.5M9 9l3.5 7.5M14 5.5h2.5L15.5 9"/>',
   xp: '<path d="M4 18.5 9.5 13l3.5 3.5L20 9.5"/><path d="M15 9.5h5v5"/>',
@@ -273,7 +294,7 @@ function resumos() {
     b ? chip(IC_RESUMO.xp, 'XP', `×${fmt2.format(b.pokemon)}`) : null,
     b?.lootPct ? chip(IC_TOG.lootBoost, 'Loot', `+${fmtInt.format(b.lootPct)}%`) : null,
     chip(IC_RESUMO.bola, 'Bola', bola ? bola.nome.replace(/ Ball$/, '') : 'Nenhuma'),
-    dia ? chip(IC_RESUMO.dia, 'Tipo do dia', tipoChip(dia.tipo), COR_TIPO[dia.tipo]) : null,
+    dia ? chip(IC_ELEM[dia.tipo] ?? IC_RESUMO.dia, 'Tipo do dia', tipoChip(dia.tipo), COR_TIPO[dia.tipo]) : null,
     Number(st.op.atrasadosAlvo) > (tr.nivel || 0) ? chip(IC_RESUMO.shield, 'Shield', st.op.atrasadosBoost ? 'Atrasados ×10' : 'Novato') : null
   ].filter(Boolean)
   $('cfg-resumo').replaceChildren(...itens)
