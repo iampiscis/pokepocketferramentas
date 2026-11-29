@@ -533,3 +533,7 @@ html.embed .envolve.largo { padding: 0; }
 .pas-txt.deb { box-shadow: inset 0 0 0 1.5px rgba(255, 111, 125, 0.65); }
 .pas-linha:hover, .pas-linha:focus-visible { transform: none; }
 .pt-membro-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: normal; word-break: normal; line-height: 1.15; }
+.pas-carga { background: transparent; box-shadow: none; opacity: 0; animation: carga-aparece 0.5s ease-out 0.9s forwards; }
+.pas-carga-bola, .pas-carga b { display: none; }
+.pas-carga i { width: 180px; height: 3px; }
+.pas-carga em { background: var(--ouro); }

@@ -756,3 +756,27 @@ details[open] .det-seta { transform: rotate(180deg); }
 .visor-id .tag, .id-hoje { font-size: 12px; }
 .marcador, .destino.ativo, .destino.ativo::before, a.estrela::after { box-shadow: none; }
 .destino .selo-novo { box-shadow: 0 0 0 2px var(--fundo); }
+
+@view-transition { navigation: auto; }
+.topo { view-transition-name: topo; }
+::view-transition-group(topo) { animation-duration: 0s; }
+::view-transition-old(root) { animation: vt-sai 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: vt-entra 0.46s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes vt-sai { to { opacity: 0; filter: blur(3px); } }
+@keyframes vt-entra { from { opacity: 0; filter: blur(6px); transform: translateY(10px); } }
+@supports (view-transition-name: none) { .sem-vt main { animation: none; } }
+
+.carga.vao { background: none; box-shadow: none; }
+.carga { min-height: 180px; align-content: center; opacity: 0; animation: carga-aparece 0.5s ease-out 0.9s forwards; }
+.carga .carga-bola, .carga > b { display: none; }
+.carga-trilho { width: 220px; height: 3px; border-radius: 2px; background: rgba(255, 233, 163, 0.1); box-shadow: none; }
+.carga-trilho i { border-radius: 2px; background: var(--ouro); }
+.carga.falhou { opacity: 1; animation: none; }
+.carga.falhou .carga-bola, .carga.falhou > b { display: block; }
+@keyframes carga-aparece { to { opacity: 1; } }
+#calc:not([hidden]), #tier:not([hidden]), #hunt:not([hidden]) { animation: conteudo-entra 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes conteudo-entra { from { opacity: 0; filter: blur(5px); transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  #calc:not([hidden]), #tier:not([hidden]), #hunt:not([hidden]) { animation: none; }
+}
