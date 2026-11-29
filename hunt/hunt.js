@@ -108,6 +108,14 @@ const IC_TOG = {
   atrasadosBoost: '<path d="M5 19 19 5M10 5h9v9"/>'
 }
 
+const IC_RESUMO = {
+  bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6.5l3 7.5M9 9l3.5 7.5M14 5.5h2.5L15.5 9"/>',
+  xp: '<path d="M4 18.5 9.5 13l3.5 3.5L20 9.5"/><path d="M15 9.5h5v5"/>',
+  bola: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>',
+  dia: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>'
+}
+
 function chipToggle(chave, rotulo, dica, efeito = '') {
   const ic = IC_TOG[chave]
   const b = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!st.op[chave]), title: dica || null }, [ic ? el('span', { class: 'hn-tog-ic', html: svg(ic, 2.1) }) : el('i', { 'aria-hidden': 'true' }), el('span', { text: rotulo }), efeito ? el('b', { class: 'hn-tog-ef', text: efeito }) : null])
@@ -259,15 +267,16 @@ function resumos() {
   const tr = treinadorEfetivo()
   const bola = (c.consts.bolas ?? []).find((x) => x.id === Number(st.op.bola))
   const dia = diaAtivo()
+  const chip = (ic, rot, valor, cor) => el('span', { class: 'hn-rz', style: cor ? `--c:${cor}` : null }, [el('span', { class: 'hn-rz-ic', html: svg(ic, 2.1) }), el('small', { text: rot }), typeof valor === 'string' ? el('b', { text: valor }) : valor])
   const itens = [
-    `Bike ${BIKES.find((x) => x.id === st.op.bike)?.rotulo.toLowerCase() ?? ''}`,
-    b ? `XP ×${fmt2.format(b.pokemon)}` : null,
-    b?.lootPct ? `loot +${fmtInt.format(b.lootPct)}%` : null,
-    bola ? bola.nome : 'sem bola',
-    dia ? `dia ${NOME_TIPO[dia.tipo] ?? dia.tipo}` : null,
-    Number(st.op.atrasadosAlvo) > (tr.nivel || 0) ? `Shield do Novato${st.op.atrasadosBoost ? ' · Atrasados ×10' : ''}` : null
+    chip(IC_RESUMO.bike, 'Bike', BIKES.find((x) => x.id === st.op.bike)?.rotulo ?? '—'),
+    b ? chip(IC_RESUMO.xp, 'XP', `×${fmt2.format(b.pokemon)}`) : null,
+    b?.lootPct ? chip(IC_TOG.lootBoost, 'Loot', `+${fmtInt.format(b.lootPct)}%`) : null,
+    chip(IC_RESUMO.bola, 'Bola', bola ? bola.nome.replace(/ Ball$/, '') : 'Nenhuma'),
+    dia ? chip(IC_RESUMO.dia, 'Tipo do dia', tipoChip(dia.tipo), COR_TIPO[dia.tipo]) : null,
+    Number(st.op.atrasadosAlvo) > (tr.nivel || 0) ? chip(IC_RESUMO.shield, 'Shield', st.op.atrasadosBoost ? 'Atrasados ×10' : 'Novato') : null
   ].filter(Boolean)
-  $('cfg-resumo').replaceChildren(...itens.map((t) => el('span', { text: t })))
+  $('cfg-resumo').replaceChildren(...itens)
   atualizarEfeitos()
 }
 
