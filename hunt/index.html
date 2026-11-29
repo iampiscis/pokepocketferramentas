@@ -28,8 +28,8 @@
   <link rel="stylesheet" href="../tier/tier.css" />
   <link rel="stylesheet" href="../posicionamento/posicionamento.css?v=20261127d" />
   <link rel="stylesheet" href="../farm/farm.css?v=10" />
-  <link rel="stylesheet" href="hunt.css?v=1" />
-  <script type="module" src="hunt.js?v=1"></script>
+  <link rel="stylesheet" href="hunt.css?v=2" />
+  <script type="module" src="hunt.js?v=2"></script>
 </head>
 <body>
   <div class="ceu" aria-hidden="true"></div>
@@ -103,13 +103,17 @@
               <h2 id="t-pk">Seu pokémon</h2>
               <button type="button" id="pk-trocar" class="botao-leve" hidden>Trocar</button>
             </div>
+            <div id="pk-equipe" class="hn-equipe" hidden></div>
             <div id="pk-id" class="hn-id" hidden></div>
             <div id="pk-entrada" class="hn-entrada">
-              <label class="hn-colar" for="pk-ficha">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg>
-                <span><b>Cole a ficha ou um print</b><small>Ctrl+V em qualquer lugar da página</small></span>
-              </label>
-              <textarea id="pk-ficha" rows="2" spellcheck="false" autocomplete="off" placeholder="Na ficha do jogo: Copiar p/ ChatGPT, depois cole aqui"></textarea>
+              <ol class="hn-passos">
+                <li><b>1</b><span>No jogo, abra a <em>ficha</em> do pokémon</span></li>
+                <li><b>2</b><span>Toque em <em>Copiar p/ ChatGPT</em></span></li>
+                <li><b>3</b><span>Volte aqui e cole</span></li>
+              </ol>
+              <button type="button" id="pk-colar" class="botao hn-colar-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg>Colar ficha</button>
+              <small class="hn-colar-dica">ou Ctrl+V em qualquer lugar · aceita várias fichas e print</small>
+              <textarea id="pk-ficha" rows="2" spellcheck="false" autocomplete="off" placeholder="Se preferir, cole o texto aqui"></textarea>
               <div class="hn-ou"><span>ou</span></div>
               <div class="hn-bts">
                 <button type="button" id="pk-imagem" class="botao-leve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Escolher print</button>
@@ -175,7 +179,7 @@
 
         <section class="hn-res" aria-labelledby="t-res">
           <div class="hn-res-topo">
-            <h2 id="t-res" class="hn-titulo">Hunts</h2>
+            <h2 id="t-res" class="hn-titulo"><span class="ico-cab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></span>Hunts</h2>
             <div id="ordem" class="farm-ordem hn-ordem" role="tablist" aria-label="Ordenar por"></div>
           </div>
           <div class="hn-filtros">

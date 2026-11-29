@@ -115,6 +115,11 @@ export const EVOLUCOES_ENTRE_GERACOES = {
   13296: { para: 297, nivel: 550 },
 
 
+
+
+  13356: { para: 477, nivel: 3_000 },
+
+
   203: { para: 981, nivel: 46_150 },
   206: { para: 982, nivel: 46_150 },
   234: { para: 899, nivel: 27_500 },

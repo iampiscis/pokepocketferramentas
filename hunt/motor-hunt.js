@@ -11,7 +11,7 @@ const MODULOS = {
 export const REGRAS = {
   stab: 1.5, gapJogadorMs: 900, gapSelvagemS: 1.4, investidaPower: 30, investidaCdMs: 2000, pisoCdMs: 400, msPorIvSpd: 10,
   hpCombateMult: 12, hpCombateMin: 24, ivSelvagemMedio: 16, poderMinimo: 15, amostrasHp: 32, maxAtaquesPorAbate: 4000,
-  respawnS: 3, distMorteTiles: 20.6, heroiSPorTile: 0.51, ruidoMapa: 0.07, folgaIntervaloS: 0.27, vipMult: 1.5,
+  respawnS: 3, maxArremessosH: 3000, distMorteTiles: 20.6, heroiSPorTile: 0.51, ruidoMapa: 0.07, folgaIntervaloS: 0.27, vipMult: 1.5,
   multHpSelvagem: 5, multDanoSelvagem: 1.8, ampliacaoHunt: 1.5, capturaNoCorpo: 1.4, minSegmentosMapa: 30
 }
 const FORMA_PADRAO = { caminhada: 0.83, piso: 1.41, tau: 2.8 }
@@ -281,7 +281,7 @@ function simularHunt(h, pk, golpesPk, ef, c, op) {
     xpKill += w * c.mod.recompensa.xpPorDerrota(h, nivel, esp)
     ouroKill += w * c.mod.recompensa.ouroPorDerrotaHunt(h, nivel, esp, op.bonus.lootPct)
     if (op.bola) {
-      const p = Math.min(c.consts.captura?.teto ?? 0.1, chanceNoCorpo(esp, op.bola, c) * (op.captureBoost ? (c.consts.captureBoostMult ?? 2) : 1) * c.mod.prey.multCapturaPrey(prey, esp.pokeId))
+      const p = Math.min(c.consts.captura?.teto ?? 0.1, chanceNoCorpo(esp, op.bola, c) * (op.captureBoost ? (c.consts.captureBoostMult ?? 2) : 1) * (op.twitchCaptura ? 1.15 : 1) * (op.kickCaptura ? 1.15 : 1) * c.mod.prey.multCapturaPrey(prey, esp.pokeId))
       captura += w * p
       if (temShiny(esp.pokeId, c.consts.shinyLooks)) shiny += w * p
     }
@@ -342,13 +342,15 @@ function simularHunt(h, pk, golpesPk, ef, c, op) {
   const kphFaixa = [(3600 / porAbate(mapa.faixa[1]).t) * uptime * Math.min(fK, kLo), (3600 / porAbate(mapa.faixa[0]).t) * uptime * Math.max(fK, kHi)]
   const fXp = 1
   const fCoins = 1
+  const xpDe = c.mod.atrasados.xpTotalDoNivel
+  const perdaMorte = (nv) => (mortesH > 0 && nv > 0 ? mortesH * (c.consts.perdaXpMortePct ?? 10) / 100 * (xpDe(nv + 1) - xpDe(nv)) : 0)
   const xpBaseH = kphEf * xpKill * fXp
   const coinsH = kphEf * ouroKill * fCoins
-  const bolasH = op.bola ? kphEf * (op.jogarTodas === false ? captura : 1) : 0
+  const bolasH = op.bola ? Math.min(kphEf, REGRAS.maxArremessosH) : 0
   const custoBolasH = op.bola ? bolasH * (Number(op.bola.priceGold) || 0) : 0
-  const shinyTaxa = (c.consts.chanceShiny ?? 1 / 24000) * (cal.shinyReal ?? 0.7) * (op.shinyLure ? (c.consts.shinyLureMult ?? 2) : 1)
-  const capturasH = kphEf * captura * (op.jogarTodas === false ? 1 : 1)
-  const shinyH = kphEf * shiny * shinyTaxa
+  const shinyTaxa = (c.consts.chanceShiny ?? 1 / 24000) * (cal.shinyReal ?? 0.7) * (op.shinyLure ? (c.consts.shinyLureMult ?? 2) : 1) * (op.twitchCaptura ? 1.15 : 1) * (op.kickCaptura ? 1.15 : 1)
+  const capturasH = bolasH * captura
+  const shinyH = bolasH * shiny * shinyTaxa
   const multDrop = op.bonus.multLootBoost ?? 1
   const fragOvoH = kphEf * c.mod.ovo.chanceFragmentoOvoShiny({ ...h, area: h.regiao }) * multDrop
   const tier = h.regiao === 'outland' ? ((c.consts.outlandTiers ?? []).filter(([nv]) => (op.treinador ?? 0) >= nv).pop()?.[1] ?? 1) : 0
@@ -363,7 +365,7 @@ function simularHunt(h, pk, golpesPk, ef, c, op) {
   return {
     ...base, inviavel: false, aoe, ttk: aoe ? pa.luta / (cal.aoe?.alvos ?? 2.3) : pa.luta, morto: pa.morto, porAbate: 3600 / kphEf, ataquesKill, kph: kphEf, kphFaixa,
     mortesH, umHit, hitPct: hitMax / hpPk, uptime, atacantes,
-    xpPokemonH: xpBaseH * op.bonus.pokemon, xpTreinadorH: xpBaseH * op.bonus.treinador,
+    xpPokemonH: Math.max(0, xpBaseH * op.bonus.pokemon - perdaMorte(pk.level)), xpTreinadorH: Math.max(0, xpBaseH * op.bonus.treinador - perdaMorte(op.treinador ?? 0)),
     xpFaixa: [kphFaixa[0] * xpKill * fXp * op.bonus.pokemon, kphFaixa[1] * xpKill * fXp * op.bonus.pokemon],
     coinsH, custoBolasH, bolasH, coinsLiqH: coinsH - custoBolasH, coinsFaixa: [kphFaixa[0] * ouroKill * fCoins - custoBolasH * (kphFaixa[0] / kphEf), kphFaixa[1] * ouroKill * fCoins - custoBolasH * (kphFaixa[1] / kphEf)],
     capturaChance: captura, capturasH, shinyH, horasPorShiny: shinyH > 0 ? 1 / shinyH : Infinity,

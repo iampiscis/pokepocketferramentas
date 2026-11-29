@@ -200,3 +200,6 @@ html.embed .ceu, html.embed .topo, html.embed .abre, html.embed .final { display
   .nv-saida .nl-monte { min-height: 220px; }
   .nl-cartao { padding: 11px 14px; }
 }
+
+.nv-hunt { color: var(--ouro); font-weight: 900; text-decoration: none; white-space: nowrap; }
+.nv-hunt:hover { text-decoration: underline; }

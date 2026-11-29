@@ -407,6 +407,31 @@ function iniciarCeu() {
   agendarVoo(9000)
 }
 
+function lerDaHunt() {
+  const q = new URLSearchParams(location.hash.slice(1))
+  if (!q.has('xph')) return
+  const xph = Math.round(Number(q.get('xph')))
+  if (!(xph > 0)) return
+  estado.xph = numCurto(xph)
+  estado.bonus = '1'
+  const nv = Math.floor(Number(q.get('nivel')))
+  if (nv >= 1 && nv < NV_MAX) {
+    estado.base = 'nivel'
+    estado.nivel = inteiro.format(nv)
+    estado.pct = ''
+    if (!(lerInteiro(estado.alvo) > nv)) estado.alvo = inteiro.format(atalhosDe(nv)[0] ?? nv + 100)
+  }
+  const hunt = q.get('hunt')
+  if (hunt) {
+    const d = document.getElementById('d-xph')
+    d.textContent = `XP/h da hunt ${hunt}, com os seus bônus, vindo de Onde caçar. `
+    d.append(Object.assign(document.createElement('a'), { className: 'nv-hunt', href: '../hunt/', textContent: 'Trocar hunt' }))
+  }
+  salvar()
+  try { history.replaceState(null, '', location.pathname + location.search) } catch {}
+}
+
+lerDaHunt()
 preencher()
 marcarSeg(ui.base, estado.base)
 marcarSeg(ui.modo, estado.modo)
