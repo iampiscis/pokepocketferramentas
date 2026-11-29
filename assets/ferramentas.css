@@ -320,3 +320,12 @@
 .ferr-lista .selo-novo, .ferr-selo { font-family: var(--texto); font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .so-ferr .marca-ferr { font-family: var(--texto); font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .ferr-lista a.ferr-top .ferr-ic { box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.6); }
+@media (min-width: 900px) {
+  .so-ferr .topo .secoes[data-ferr] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .so-ferr .topo .secoes[data-ferr] > a, .so-ferr .topo .secoes[data-ferr] .sec-botao { justify-content: center; width: 100%; }
+  .so-ferr .topo .secoes[data-ferr] > .sec-menu { min-width: 0; }
+}
+@media (min-width: 900px) and (max-width: 1180px) {
+  .so-ferr .topo .secoes[data-ferr] .sec-botao .seta { display: none; }
+  .so-ferr .topo .secoes[data-ferr] .sec-botao { padding: 0 10px; }
+}
