@@ -254,6 +254,8 @@ function exigirCarregado() {
   return ctx
 }
 
+export const contextoJogo = () => exigirCarregado()
+
 export function buscarEspecies(texto, limite = 12) {
   const c = exigirCarregado()
   const q = normalizar(texto)

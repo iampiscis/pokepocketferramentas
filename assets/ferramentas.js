@@ -1,10 +1,10 @@
 const RAIZ_PP = (() => { try { return new URL('../', document.currentScript.src).pathname } catch { return '/pokepocketferramentas/' } })()
 const SECOES_FERR = [
-  ['pokemon', 'Seu pokémon', ['calculadora', 'nivel'], '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>'],
+  ['pokemon', 'Seu pokémon', ['calculadora', 'hunt', 'nivel'], '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>'],
   ['pvp', 'PvP', ['tier', 'posicionamento', 'monte-seu-time'], '<path d="M14.5 4.5h5v5L9 20l-5-5z"/><path d="M5 13.5 10.5 19M3.5 20.5l2-2"/>'],
   ['servidor', 'Servidor agora', ['farm', 'shinies'], '<circle cx="12" cy="12" r="2"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 18.6a9.3 9.3 0 0 1 0-13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2"/>']
 ]
-const paginaFerr = (href) => { try { return new URL(href, document.baseURI).pathname.match(/\/(calculadora|nivel|tier|posicionamento|monte-seu-time|farm|shinies)\/(?:index\.html)?$/)?.[1] || null } catch { return null } }
+const paginaFerr = (href) => { try { return new URL(href, document.baseURI).pathname.match(/\/(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies)\/(?:index\.html)?$/)?.[1] || null } catch { return null } }
 const novoEl = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto != null) e.textContent = texto; return e }
 
 ;(() => {
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     if (u.origin !== location.origin || u.pathname.startsWith(isolado) || !u.pathname.startsWith(fonte)) return href
     const resto = u.pathname.slice(fonte.length)
     const ehRaiz = resto === '' || resto === 'index.html'
-    const pagina = ehRaiz ? '' : resto.match(/^(calculadora|nivel|tier|posicionamento|monte-seu-time|farm|shinies)\/$/)?.[1]
+    const pagina = ehRaiz ? '' : resto.match(/^(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies)\/$/)?.[1]
     if (pagina == null) return href
     return new URL(`${isolado}${pagina ? pagina + '/' : ''}${ehRaiz ? '' : u.search + u.hash}`, location.origin).toString()
   }
@@ -117,6 +117,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   const ITENS = [
     { p: '', n: 'Início', ic: svg('<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>') },
     { p: 'calculadora/', d: 'Nota, score e preço', n: 'Calculadora', ic: svg('<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M8.5 18h.01M12 18h.01M15.5 14.5V18"/>') },
+    { p: 'hunt/', d: 'Quanto rende cada hunt', n: 'Onde caçar', ic: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>') },
     { p: 'nivel/', d: 'Quando você chega lá', n: 'Nível', ic: svg('<path d="M2.5 20.5 9 9.5l3.6 5.6 2.4-3.4 6.5 8.8z"/><path d="M15 11.7V3.5l4.5 1.8L15 7.1"/>') },
     { p: 'tier/', d: 'O meta do ranqueado, todo dia', n: 'Tier PvP', ic: svg('<path d="M8 3.5h8V9a4 4 0 0 1-8 0z"/><path d="M8 5.5H5a3 3 0 0 0 3.2 4M16 5.5h3a3 3 0 0 1-3.2 4M12 13v3.5M8.5 20.5h7M9.5 16.5h5v4h-5z"/>') },
     { p: 'posicionamento/', d: 'Formações do top 200 do PvP', n: 'Posicionamento', ic: svg('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h17"/><circle cx="12" cy="12" r="3"/><path d="M8 7.5h.01M16 7.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/>') },

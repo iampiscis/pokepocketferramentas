@@ -61,6 +61,7 @@ import { basesComRefino } from './refino-stats.mjs';
 import { efetividade } from './tipo-efetividade.mjs';
 import { golpeTmElemental } from './tm-elemental.mjs';
 import { normalizarMapaDeCasas } from './pvp-tabuleiro.mjs';
+import { DANO_DESMORALIZADO, ehDesmoralizado } from './desmoralizado.mjs';
 
 
 export const TIPOS_GINASIO = [
@@ -247,6 +248,15 @@ const GOLPE_BASICO = { power: 30, cooldownMs: 2000, category: 'PHYSICAL' };
 
 
 
+const fatorDoDano = (pk) => (ehDesmoralizado(pk) ? DANO_DESMORALIZADO : 1);
+
+
+
+
+
+
+
+
 
 function notaGolpeGinasio(g, nivel, stats, tipos) {
   const atk = g.category === 'SPECIAL' ? stats.spAtk : stats.atk;
@@ -342,10 +352,12 @@ function ratingNoNivel(pk, esp, nivelBruto, pvp = false) {
   const g = melhorGolpeDoGinasio(esp, nivel, st, pk.tmElemental, pk.tmFisico, { pvp });
   const atk = Math.max(st.atk, st.spAtk);
   const def = (st.def + st.spDef) / 2;
+
   const dps =
     (((2 * nivel) / 5 + 2) * (g.power ?? GOLPE_BASICO.power) * atk)
     / 50
-    / (Math.max(400, g.cooldownMs ?? GOLPE_BASICO.cooldownMs) / 1000);
+    / (Math.max(400, g.cooldownMs ?? GOLPE_BASICO.cooldownMs) / 1000)
+    * fatorDoDano(pk);
   return dps * hpDeCombateGinasio(st.hp) * def;
 }
 
@@ -361,10 +373,12 @@ export function metricasDeCombate(pk, esp) {
   const g = melhorGolpeDoGinasio(esp, nivel, st, pk.tmElemental, pk.tmFisico, { pvp: true });
   const atk = Math.max(st.atk, st.spAtk);
   const def = (st.def + st.spDef) / 2;
+
   const dps =
     (((2 * nivel) / 5 + 2) * (g.power ?? GOLPE_BASICO.power) * atk)
     / 50
-    / (Math.max(400, g.cooldownMs ?? GOLPE_BASICO.cooldownMs) / 1000);
+    / (Math.max(400, g.cooldownMs ?? GOLPE_BASICO.cooldownMs) / 1000)
+    * fatorDoDano(pk);
   const ehp = hpDeCombateGinasio(st.hp);
   const rating = dps * ehp * def;
   return {
@@ -444,7 +458,8 @@ function metricasDeCombateContra(pk, esp, pkOpp, espOpp, tabela) {
   const stab = tiposAtq.includes(g.type) ? 1.5 : 1;
   const base =
     ((2 * nivel) / 5 + 2) * (g.power ?? GOLPE_BASICO.power) * atk / Math.max(1, defOpp) / 50 + 2;
-  const dano = base * stab * Math.max(0, ef);
+
+  const dano = base * stab * Math.max(0, ef) * fatorDoDano(pk);
   const cd = Math.max(400, g.cooldownMs ?? GOLPE_BASICO.cooldownMs) / 1000;
   const dps = dano / cd;
   const ehp = hpDeCombateGinasio(st.hp);

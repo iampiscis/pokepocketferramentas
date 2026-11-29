@@ -275,6 +275,14 @@ function gravarEstado() {
   const cod = `k=${codificarCompacto({ hoje: st.hoje, sim: st.sim })}`
   st.ultimoHash = cod
   try { history.replaceState(null, '', `${location.pathname}${location.search}#${cod}`) } catch {}
+  ligarHunt()
+}
+
+function ligarHunt() {
+  const a = $('ir-hunt')
+  if (!a || !st.hoje) return
+  const alvo = { ...st.hoje, ...(st.sim || {}), ivs: st.hoje.ivs, quality: st.hoje.quality }
+  try { a.href = `../hunt/#k=${codificarCompacto({ hoje: alvo, sim: alvo })}` } catch {}
 }
 
 function aplicarCodigo(txt) {
@@ -583,6 +591,7 @@ function mensagemVisor(txt, erro = false) {
   $('visor-id').hidden = true
   $('visor-cels').hidden = true
   $('copiar-topo').hidden = true
+  $('ir-hunt').hidden = true
   $('novo-calculo-topo').hidden = !st.hoje
 }
 
@@ -742,6 +751,8 @@ function pintarVisor() {
   $('visor-id').hidden = false
   $('visor-cels').hidden = false
   $('copiar-topo').hidden = false
+  $('ir-hunt').hidden = false
+  ligarHunt()
   $('novo-calculo-topo').hidden = false
 }
 

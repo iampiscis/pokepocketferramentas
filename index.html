@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="../assets/icone.png" />
   <link rel="stylesheet" href="../assets/ferramentas.css?v=20261128" />
-  <script src="../assets/ferramentas.js?v=20261128" defer></script>
+  <script src="../assets/ferramentas.js?v=20261129h" defer></script>
   <script>document.documentElement.classList.add('sem-vt'); document.documentElement.classList.add('so-ferr'); document.documentElement.dataset.isolado = '/pokepocketferramentas/'</script>
   <link rel="stylesheet" href="calc.css" />
   <style>
@@ -138,6 +138,19 @@
     .pv-barra { position: relative; flex: 1 1 auto; max-width: clamp(80px, 26cqw, 150px); min-width: 56px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #f87171 0 30%, #fb923c 30% 50%, #facc15 50% 70%, #4ade80 70%); opacity: 0.9; }
     .pv-barra::after { content: ""; position: absolute; top: 50%; left: calc(var(--p) * 100%); width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: #fff6ef; box-shadow: 0 0 0 2px #150b10; }
 
+    .pv-hunt { display: grid; align-content: center; padding: 22px; background: radial-gradient(ellipse 70% 60% at 30% 0%, rgba(255, 211, 77, 0.1), transparent 70%), linear-gradient(180deg, #1a0e16, #0d070a); }
+    .pv-hn { display: grid; gap: 8px; container-type: inline-size; }
+    .pv-hn-l { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 14px; background: rgba(21, 11, 16, 0.85); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.1); }
+    .pv-hn-l.t1 { box-shadow: inset 0 0 0 1px rgba(255, 111, 174, 0.5), 0 0 18px rgba(255, 111, 174, 0.15); }
+    .pv-hn-n { display: grid; place-items: center; height: 24px; border-radius: 999px; font-family: var(--display); font-weight: 400; font-size: 14px; color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); }
+    .pv-hn-l.t1 .pv-hn-n { background: linear-gradient(180deg, #ffc2dc, #ff6fae); }
+    .pv-hn-l img { width: 40px; height: 40px; object-fit: contain; }
+    .pv-hn-h, .pv-hn-x { display: grid; min-width: 0; }
+    .pv-hn-h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; font-size: 15px; color: #fff3df; }
+    .pv-hn-h small, .pv-hn-x small { font-size: 11px; font-weight: 800; color: var(--apagado); }
+    .pv-hn-x b { font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1.05; color: #ffe9a3; white-space: nowrap; }
+    .pv-hn-s { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 900; color: #d1fae5; background: rgba(16, 120, 70, 0.3); box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.35); }
+    @container (max-width: 330px) { .pv-hn-s { display: none; } .pv-hn-l { grid-template-columns: 26px 34px minmax(0, 1fr) auto; gap: 8px; } .pv-hn-l img { width: 34px; height: 34px; } }
     .pv-nivel { background: radial-gradient(ellipse 60% 70% at 70% 10%, rgba(120, 70, 110, 0.25), transparent 70%), linear-gradient(180deg, #1a0e16, #0d070a); }
     .pv-nivel svg { position: absolute; top: 0; bottom: 0; left: -26px; width: calc(100% + 52px); height: 100%; }
     .pv-nivel-txt { position: absolute; z-index: 2; top: clamp(12px, 4cqw, 24px); left: clamp(14px, 4.4cqw, 28px); display: grid; gap: 2px; }
@@ -265,7 +278,7 @@
                 </div>
               </a>
               <div class="sl-texto">
-                <span class="sl-num" aria-hidden="true">01 <i>/ 05</i></span>
+                <span class="sl-num" aria-hidden="true">01 <i>/ 06</i></span>
                 <div class="cartao-cab"><span class="cartao-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M8.5 18h.01M12 18h.01M15.5 14.5V18"/></svg></span><h2>Calculadora Pokémon</h2></div>
                 <p class="linha">Descubra quanto o seu pokémon vale e até onde ele chega.</p>
                 <ul>
@@ -275,6 +288,26 @@
                   <li>Simule nível, refino e Z-&#8288;Move</li>
                 </ul>
                 <a class="cartao-ir" href="/pokepocketferramentas/calculadora/" draggable="false" data-goatcounter-click="inicio-ferr-calculadora" data-goatcounter-title="inicio-ferr-calculadora">Abrir calculadora<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+            </article>
+
+            <article class="cr-slide" data-id="hunt" data-curto="Onde caçar">
+              <a class="vitrine" href="/pokepocketferramentas/hunt/" tabindex="-1" aria-hidden="true" data-goatcounter-click="inicio-ferr-hunt" data-goatcounter-title="inicio-ferr-hunt">
+                <div class="previa pv-hunt">
+                  <span class="pv-tag">Exemplo</span>
+                  <span class="pv-hn"><span class="pv-hn-l t1"><b class="pv-hn-n">1</b><img src="/pokepocketferramentas/calculadora/jogo/sprites-png/60459.png" alt="" decoding="async" draggable="false" onerror="this.style.visibility='hidden'" /><span class="pv-hn-h"><b>Snover</b><small>Nv 1.000</small></span><span class="pv-hn-x"><small>XP/h</small><b>98,9 mi</b></span><span class="pv-hn-s">Medido</span></span><span class="pv-hn-l"><b class="pv-hn-n">2</b><img src="/pokepocketferramentas/calculadora/jogo/sprites-png/60401.png" alt="" decoding="async" draggable="false" onerror="this.style.visibility='hidden'" /><span class="pv-hn-h"><b>Kricketot</b><small>Nv 1.000</small></span><span class="pv-hn-x"><small>XP/h</small><b>93,5 mi</b></span><span class="pv-hn-s">Medido</span></span><span class="pv-hn-l"><b class="pv-hn-n">3</b><img src="/pokepocketferramentas/calculadora/jogo/sprites-png/60415.png" alt="" decoding="async" draggable="false" onerror="this.style.visibility='hidden'" /><span class="pv-hn-h"><b>Combee</b><small>Nv 1.000</small></span><span class="pv-hn-x"><small>XP/h</small><b>89,6 mi</b></span><span class="pv-hn-s">Medido</span></span></span>
+                </div>
+              </a>
+              <div class="sl-texto">
+                <span class="sl-num" aria-hidden="true">02 <i>/ 06</i></span>
+                <div class="cartao-cab"><span class="cartao-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg></span><h2>Onde caçar</h2></div>
+                <p class="linha">Quanto o seu pokémon rende em cada hunt do jogo.</p>
+                <ul>
+                  <li>XP, coins líquido, captura e shiny por hora</li>
+                  <li>Ritmo medido em jogo, com bike e bônus</li>
+                  <li>Z-&#8288;Move, AoE, Prey e Bestiário</li>
+                </ul>
+                <a class="cartao-ir" href="/pokepocketferramentas/hunt/" draggable="false" data-goatcounter-click="inicio-ferr-hunt" data-goatcounter-title="inicio-ferr-hunt">Ver onde caçar<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
               </div>
             </article>
 
@@ -299,7 +332,7 @@
                 </div>
               </a>
               <div class="sl-texto">
-                <span class="sl-num" aria-hidden="true">02 <i>/ 05</i></span>
+                <span class="sl-num" aria-hidden="true">03 <i>/ 06</i></span>
                 <div class="cartao-cab"><span class="cartao-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 20.5 9 9.5l3.6 5.6 2.4-3.4 6.5 8.8z"/><path d="M15 11.7V3.5l4.5 1.8L15 7.1"/></svg></span><h2>Nível</h2></div>
                 <p class="linha">Saiba quando a sua conta chega no nível que você quer.</p>
                 <ul>
@@ -316,7 +349,7 @@
                 <div class="previa pv-tier carregando" id="pv-tier"></div>
               </a>
               <div class="sl-texto">
-                <span class="sl-num" aria-hidden="true">03 <i>/ 05</i></span>
+                <span class="sl-num" aria-hidden="true">04 <i>/ 06</i></span>
                 <div class="cartao-cab"><span class="cartao-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5h8V9a4 4 0 0 1-8 0z"/><path d="M8 5.5H5a3 3 0 0 0 3.2 4M16 5.5h3a3 3 0 0 1-3.2 4M12 13v3.5M8.5 20.5h7M9.5 16.5h5v4h-5z"/></svg></span><h2>Tier PvP</h2></div>
                 <p class="linha">O que está forte no ranqueado, a partir de partidas reais.</p>
                 <ul>
@@ -333,7 +366,7 @@
                 <div class="previa pv-pos carregando" id="pv-pos"></div>
               </a>
               <div class="sl-texto">
-                <span class="sl-num" aria-hidden="true">04 <i>/ 05</i></span>
+                <span class="sl-num" aria-hidden="true">05 <i>/ 06</i></span>
                 <div class="cartao-cab"><span class="cartao-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h17"/><circle cx="12" cy="12" r="3"/><path d="M8 7.5h.01M16 7.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span><h2>Posicionamento</h2></div>
                 <p class="linha">Como os melhores jogadores montam o time no tabuleiro.</p>
                 <ul>
@@ -350,7 +383,7 @@
                 <div class="previa pv-passivas" id="pv-passivas"></div>
               </a>
               <div class="sl-texto">
-                <span class="sl-num" aria-hidden="true">05 <i>/ 05</i></span>
+                <span class="sl-num" aria-hidden="true">06 <i>/ 06</i></span>
                 <div class="cartao-cab"><span class="cartao-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/><path d="M19.5 3.5v3M18 5h3M4.5 17.5v3M3 19h3"/></svg></span><h2>Monte seu time</h2></div>
                 <p class="linha">Monte os dois lados e veja as passivas do PvP agindo juntas.</p>
                 <ul>
@@ -365,7 +398,7 @@
         </div>
         <div class="cr-base">
           <button class="cr-seta cr-ant" type="button" aria-label="Ferramenta anterior" aria-controls="cr-trilho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></button>
-          <button class="cr-pausa" type="button" aria-label="Pausar troca automática"><svg class="ic-pausa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg><svg class="ic-toca" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4a1 1 0 0 0 1.5.9l10.6-6.7a1 1 0 0 0 0-1.7L9.5 4.4A1 1 0 0 0 8 5.3z"/></svg><b aria-hidden="true">1 <i>/ 5</i></b></button>
+          <button class="cr-pausa" type="button" aria-label="Pausar troca automática"><svg class="ic-pausa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg><svg class="ic-toca" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.3v13.4a1 1 0 0 0 1.5.9l10.6-6.7a1 1 0 0 0 0-1.7L9.5 4.4A1 1 0 0 0 8 5.3z"/></svg><b aria-hidden="true">1 <i>/ 6</i></b></button>
           <button class="cr-seta cr-prox" type="button" aria-label="Próxima ferramenta" aria-controls="cr-trilho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5 15.5 12 9 18.5"/></svg></button>
         </div>
       </div>
@@ -378,7 +411,7 @@
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>Direto no navegador</li>
       </ul>
       <nav class="atalhos" aria-label="Atalhos para as ferramentas">
-        <span class="at-grupo"><span>Seu pokémon</span><a href="/pokepocketferramentas/calculadora/">Calculadora</a><a href="/pokepocketferramentas/nivel/">Nível</a></span>
+        <span class="at-grupo"><span>Seu pokémon</span><a href="/pokepocketferramentas/calculadora/">Calculadora</a><a href="/pokepocketferramentas/hunt/">Onde caçar</a><a href="/pokepocketferramentas/nivel/">Nível</a></span>
         <span class="at-grupo"><span>PvP</span><a href="/pokepocketferramentas/tier/">Tier PvP</a><a href="/pokepocketferramentas/posicionamento/">Posicionamento</a><a href="/pokepocketferramentas/monte-seu-time/">Monte seu time</a></span>
         <span class="at-grupo"><span>Servidor agora</span><a href="/pokepocketferramentas/farm/">Top farm</a><a href="/pokepocketferramentas/shinies/">Shinies 24h</a></span>
       </nav>
