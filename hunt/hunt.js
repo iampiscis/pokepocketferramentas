@@ -322,7 +322,7 @@ function mostrarPk() {
   const statsTxt = sim?.stats ? Object.entries(nomes).map(([k, n]) => `${n} ${curto(sim.stats[k])}`).join(' · ') : ''
   box.replaceChildren(
     el('div', { class: 'hn-id-quem', title: statsTxt }, [
-      spriteImg(pk.speciesId, 56, pk.shiny),
+      spriteImg(pk.speciesId, 48, pk.shiny),
       el('div', { class: 'hn-id-txt' }, [
         el('b', { text: `${pk.shiny ? 'Shiny ' : ''}${e?.nome ?? '?'}` }),
         el('span', { class: 'tipos' }, tipos.map(tipoChip)),
