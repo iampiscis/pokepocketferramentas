@@ -21,14 +21,14 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://iampiscis.github.io/pokepocketferramentas/assets/previa-nivel.png?v=202611270007" />
   <link rel="icon" href="../assets/icone.png" />
-  <link rel="stylesheet" href="../assets/ferramentas.css?v=20261128" />
-  <script src="../assets/ferramentas.js?v=20261129j" defer></script>
+  <link rel="stylesheet" href="../assets/ferramentas.css?v=20261129k" />
+  <script src="../assets/ferramentas.js?v=20261129k" defer></script>
   <script>document.documentElement.classList.add('sem-vt'); document.documentElement.classList.add('so-ferr'); document.documentElement.dataset.isolado = '/pokepocketferramentas/'; if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed')</script>
-  <link rel="stylesheet" href="../calculadora/calc.css" />
+  <link rel="stylesheet" href="../calculadora/calc.css?v=20261129m" />
   <link rel="stylesheet" href="../assets/cresselia.css" />
-  <link rel="stylesheet" href="nivel.css" />
+  <link rel="stylesheet" href="nivel.css?v=20261129m" />
   <script src="../assets/cresselia.js" defer></script>
-  <script src="nivel.js" defer></script>
+  <script src="nivel.js?v=20261129m" defer></script>
 </head>
 <body>
   <div class="ceu" aria-hidden="true"></div>
@@ -101,6 +101,7 @@
           <div class="nv-campo">
             <label><span>XP por hora</span><input id="xph" class="campo" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 300 mi" aria-describedby="d-xph" /></label>
             <small id="d-xph">Aceita 300 mi, 1,5 bi ou 250k. <a class="nv-hunt" href="/pokepocketferramentas/hunt/" data-goatcounter-click="nivel-ir-hunt" data-goatcounter-title="nivel-ir-hunt">Ver o XP/h de cada hunt</a></small>
+            <div id="da-hunt" class="nv-da-hunt" hidden></div>
           </div>
           <div class="nv-campo">
             <span class="nv-rot" id="r-bonus">Bônus de XP <small>multiplicador</small></span>

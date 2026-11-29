@@ -309,3 +309,7 @@
 .so-ferr .topo .secoes[data-ferr] .sec-pop a.ativo .ferr-ic { color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); box-shadow: 0 2px 0 var(--ouro-esc); }
 .so-ferr .painel-menu nav[data-ferr] .nav-sec { padding: 12px 8px 4px; font-family: var(--display); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--apagado); }
 @media (prefers-reduced-motion: reduce) { .so-ferr .topo .secoes[data-ferr] .sec-botao .seta { transition: none; } }
+.ferr-lista a.ferr-top { background: linear-gradient(90deg, rgba(255, 211, 77, 0.1), rgba(255, 211, 77, 0.02) 75%); box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.3); }
+.ferr-lista a.ferr-top .ferr-ic { color: #ffe9a3; background: rgba(255, 211, 77, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.6), 0 0 14px rgba(255, 211, 77, 0.2); }
+.ferr-lista a.ferr-top[aria-current="page"] .ferr-ic { color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); box-shadow: 0 2px 0 var(--ouro-esc); }
+.ferr-selo { flex: none; padding: 1px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 900; line-height: 1.5; letter-spacing: 0.05em; text-transform: uppercase; color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); }

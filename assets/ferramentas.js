@@ -4,6 +4,7 @@ const SECOES_FERR = [
   ['pvp', 'PvP', ['tier', 'posicionamento', 'monte-seu-time'], '<path d="M14.5 4.5h5v5L9 20l-5-5z"/><path d="M5 13.5 10.5 19M3.5 20.5l2-2"/>'],
   ['servidor', 'Servidor agora', ['farm', 'shinies'], '<circle cx="12" cy="12" r="2"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 18.6a9.3 9.3 0 0 1 0-13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2"/>']
 ]
+const DESTAQUE_FERR = { calculadora: 'Mais usado', hunt: 'Novo', 'monte-seu-time': 'Mais usado' }
 const paginaFerr = (href) => { try { return new URL(href, document.baseURI).pathname.match(/\/(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies)\/(?:index\.html)?$/)?.[1] || null } catch { return null } }
 const novoEl = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto != null) e.textContent = texto; return e }
 
@@ -13,6 +14,13 @@ const novoEl = (tag, classe, texto) => { const e = document.createElement(tag); 
     const links = [...lista.querySelectorAll(':scope > a')]
     const gs = grupos(links)
     if (!gs.length) continue
+    for (const a of links) {
+      const selo = DESTAQUE_FERR[paginaFerr(a.href)]
+      if (!selo) continue
+      a.classList.add('ferr-top')
+      const b = a.querySelector('.ferr-txt b')
+      if (b && !b.querySelector('.selo-novo, .ferr-selo')) b.append(novoEl('span', 'ferr-selo', selo))
+    }
     const soltos = links.filter((a) => !gs.some((g) => g[2].includes(a)))
     lista.replaceChildren(...gs.flatMap(([, nome, as]) => [novoEl('span', 'ferr-sec', nome), ...as]), ...soltos)
   }
@@ -131,13 +139,17 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     a.href = isolado + it.p
     if (rico) {
       const ic = novoEl('span', 'ferr-ic'); ic.innerHTML = it.ic
-      const txt = novoEl('span', 'ferr-txt'); txt.append(novoEl('b', null, it.n), novoEl('small', null, it.d || ''))
+      const nome = novoEl('b', null, it.n)
+      const selo = DESTAQUE_FERR[it.p.replace(/\/$/, '')]
+      if (selo) nome.append(novoEl('span', 'ferr-selo', selo))
+      const txt = novoEl('span', 'ferr-txt'); txt.append(nome, novoEl('small', null, it.d || ''))
       a.append(ic, txt)
     } else {
       a.innerHTML = `<span class="ic">${it.ic}</span>`
       a.append(it.n)
     }
-    if (it.p === atual) { a.className = 'ativo'; a.setAttribute('aria-current', 'page') }
+    if (DESTAQUE_FERR[it.p.replace(/\/$/, '')]) a.classList.add('ferr-top')
+    if (it.p === atual) { a.classList.add('ativo'); a.setAttribute('aria-current', 'page') }
     return a
   }
   const doGrupo = (pags) => pags.map((p) => ITENS.find((it) => it.p === `${p}/`)).filter(Boolean)

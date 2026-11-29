@@ -431,7 +431,60 @@ function lerDaHunt() {
   try { history.replaceState(null, '', location.pathname + location.search) } catch {}
 }
 
+function mostrarDaHunt() {
+  const caixa = $('da-hunt')
+  let d = null
+  try { d = JSON.parse(localStorage.getItem('pokepocket-hunt-nivel')) } catch {}
+  const txt = (v, n = 40) => (typeof v === 'string' ? v.slice(0, n) : '')
+  const valida = (h) => h && typeof h === 'object' && txt(h.nome) && Number(h.xph) > 0 && Number(h.xph) < 1e15
+  const hunts = Array.isArray(d?.hunts) ? d.hunts.filter(valida).slice(0, 8) : []
+  const minha = valida(d?.minha) ? d.minha : null
+  if (!d || !(Date.now() - Number(d.em) < 30 * DIA) || (!hunts.length && !minha)) { caixa.hidden = true; return }
+  const rotulo = (h) => `${txt(h.nome)}${Number(h.nivel) > 0 ? ` (Nv ${fmtNv(h.nivel)})` : ''} · ${numCurto(h.xph)}/h`
+  const opcoes = [...(minha ? [{ h: minha, t: `Sua hunt: ${rotulo(minha)}` }] : []), ...hunts.filter((h) => !minha || h.nome !== minha.nome).map((h) => ({ h, t: rotulo(h) }))]
+  const sel = document.createElement('select')
+  sel.className = 'campo'
+  sel.setAttribute('aria-label', 'Usar o XP/h de uma hunt')
+  sel.append(Object.assign(document.createElement('option'), { value: '', textContent: 'Escolher hunt' }), ...opcoes.map((o, i) => Object.assign(document.createElement('option'), { value: String(i), textContent: o.t })))
+  sel.addEventListener('change', () => {
+    const o = opcoes[Number(sel.value)]
+    if (!o) return
+    estado.xph = numCurto(o.h.xph)
+    estado.bonus = '1'
+    ui.xph.value = estado.xph
+    ui.bonus.value = ''
+    marcarSeg(ui.bonusSeg, '1')
+    salvar()
+    agendar()
+  })
+  const cab = document.createElement('span')
+  cab.className = 'nv-da-hunt-cab'
+  cab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>'
+  cab.append(Object.assign(document.createElement('b'), { textContent: 'Do Onde caçar' }), Object.assign(document.createElement('small'), { textContent: `${txt(d.pk, 50)}${Number(d.nivel) > 0 ? ` Nv ${fmtNv(d.nivel)}` : ''} · com seus bônus` }))
+  const partes = [cab, sel]
+  const nvPk = Math.floor(Number(d.nivel))
+  if (nvPk >= 1 && nvPk < NV_MAX) {
+    const bt = Object.assign(document.createElement('button'), { type: 'button', className: 'chip-nv', textContent: `Usar Nv ${fmtNv(nvPk)} como atual` })
+    bt.addEventListener('click', () => {
+      estado.base = 'nivel'
+      estado.nivel = inteiro.format(nvPk)
+      estado.pct = ''
+      if (!(lerInteiro(estado.alvo) > nvPk)) estado.alvo = inteiro.format(atalhosDe(nvPk)[0] ?? nvPk + 100)
+      preencher()
+      marcarSeg(ui.base, 'nivel')
+      ui.grupoNivel.hidden = false
+      ui.grupoXp.hidden = true
+      salvar()
+      agendar()
+    })
+    partes.push(bt)
+  }
+  caixa.replaceChildren(...partes)
+  caixa.hidden = false
+}
+
 lerDaHunt()
+mostrarDaHunt()
 preencher()
 marcarSeg(ui.base, estado.base)
 marcarSeg(ui.modo, estado.modo)

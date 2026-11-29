@@ -696,6 +696,16 @@ function renderDestaques(lista) {
   box.hidden = false
 }
 
+function salvarParaNivel(r) {
+  try {
+    const e = motor.especie(st.pk.speciesId)
+    const item = (l) => ({ nome: l.nome, nivel: l.nivel, xph: Math.round(l.xpTreinadorH) })
+    const boas = r.linhas.filter((l) => !l.inviavel && l.liberada && l.xpTreinadorH > 0).sort((a, b) => b.xpTreinadorH - a.xpTreinadorH)
+    const minha = r.linhas.find((l) => l.slug === st.op.minhaHunt && !l.inviavel && l.xpTreinadorH > 0)
+    localStorage.setItem('pokepocket-hunt-nivel', JSON.stringify({ v: 1, em: Date.now(), pk: `${st.pk.shiny ? 'Shiny ' : ''}${e?.nome ?? ''}`, nivel: st.pk.level, minha: minha ? item(minha) : null, hunts: boas.slice(0, 8).map(item) }))
+  } catch {}
+}
+
 function render() {
   const r = st.r
   const temPk = !!st.pk
@@ -721,6 +731,7 @@ function render() {
   aviso.className = 'hn-aviso'
   aviso.replaceChildren(...avisos.map((a) => el('p', { text: a })))
   const lista = filtradas()
+  salvarParaNivel(r)
   renderDestaques(lista)
   const ordAtual = (ORDENS.find((o) => o.id === st.op.ordem) ?? ORDENS[0]).ch
   const ref = st.op.minhaHunt ? r.linhas.find((l) => l.slug === st.op.minhaHunt && !l.inviavel) ?? null : null
