@@ -238,6 +238,12 @@
     .pv-hn-l.t1 { box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.4); }
     .cartao-ir, .cartao-ir:hover { box-shadow: 0 3px 0 var(--ouro-esc); }
     .cartao-ir:hover, .cr-seta:hover { transform: none; }
+  
+    .cr-abas-linha .cr-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; overflow: visible; }
+    .cr-abas-linha .cr-aba { justify-content: center; min-width: 0; padding: 0 10px; }
+    .cr-abas-linha .cr-aba[aria-selected="true"] { box-shadow: 0 3px 0 var(--ouro-esc); }
+    @media (max-width: 1240px) { .cr-abas-linha .cr-aba { gap: 6px; padding: 0 6px; font-size: 13px; } .cr-abas-linha .cr-aba svg { width: 17px; height: 17px; } }
+    @media (min-width: 861px) and (max-width: 1080px) { .cr-abas-linha .cr-aba svg { display: none; } }
   </style>
 </head>
 <body>
