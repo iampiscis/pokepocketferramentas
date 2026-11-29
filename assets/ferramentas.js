@@ -192,9 +192,9 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   if (marca && !marca.querySelector('.marca-ferr')) {
     const tag = document.createElement('span')
     tag.className = 'marca-ferr'
-    tag.textContent = 'Ferramentas'
+    tag.textContent = 'Pokéidle'
     marca.append(tag)
-    marca.setAttribute('aria-label', 'PokePocket Ferramentas, início')
+    marca.setAttribute('aria-label', 'PokePocket Pokéidle, início')
   }
   const troca = (e) => {
     const a = e.target.closest?.('a[href]')

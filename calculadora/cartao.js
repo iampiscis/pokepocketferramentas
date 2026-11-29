@@ -498,3 +498,5 @@ export async function desenharCartao(d = {}) {
   quantizar(c, 4)
   return new Promise((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error('Falha ao gerar a imagem'))), 'image/png'))
 }
+
+export const pecas = { L, A, DISPLAY, TEXTO, fundo, pedestal, desenharSprite, brilho, texto, caberFonte, retArred, quantizar, carregarSprite }

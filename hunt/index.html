@@ -22,14 +22,14 @@
   <meta name="twitter:image" content="https://iampiscis.github.io/pokepocketferramentas/assets/previa-farm.png?v=202611280056" />
   <link rel="icon" href="../assets/icone.png" />
   <link rel="stylesheet" href="../assets/ferramentas.css?v=20261128" />
-  <script src="../assets/ferramentas.js?v=20261129h" defer></script>
+  <script src="../assets/ferramentas.js?v=20261129j" defer></script>
   <script>document.documentElement.classList.add('sem-vt'); document.documentElement.classList.add('so-ferr'); document.documentElement.dataset.isolado = '/pokepocketferramentas/'; if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed')</script>
   <link rel="stylesheet" href="../calculadora/calc.css" />
   <link rel="stylesheet" href="../tier/tier.css" />
   <link rel="stylesheet" href="../posicionamento/posicionamento.css?v=20261127d" />
   <link rel="stylesheet" href="../farm/farm.css?v=10" />
-  <link rel="stylesheet" href="hunt.css?v=6" />
-  <script type="module" src="hunt.js?v=7"></script>
+  <link rel="stylesheet" href="hunt.css?v=7" />
+  <script type="module" src="hunt.js?v=8"></script>
 </head>
 <body>
   <div class="ceu" aria-hidden="true"></div>
@@ -79,7 +79,6 @@
 
   <main>
     <section class="abre envolve">
-      <span class="rotulo">Pokéidle</span>
       <h1>Onde <span class="shiny">caçar</span></h1>
       <p>Cole a ficha e veja quanto seu pokémon rende em cada hunt: XP, coins líquido, captura, shiny e drops por hora.</p>
     </section>
@@ -101,6 +100,8 @@
             <span class="hn-editor-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span>
             <h2 id="t-pk">Editar cálculo</h2>
             <div id="pk-equipe" class="hn-equipe" hidden></div>
+            <span id="link-ok" class="hn-link-ok" role="status" aria-live="polite"></span>
+            <button type="button" id="copiar-link" class="botao pequeno hn-copiar" hidden data-goatcounter-click="hunt-copiar-link" data-goatcounter-title="hunt-copiar-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copiar link</span></button>
             <button type="button" id="pk-trocar" class="botao-leve hn-trocar" hidden>Trocar pokémon</button>
           </div>
           <div class="hn-pk">

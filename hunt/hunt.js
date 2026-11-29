@@ -42,6 +42,7 @@ const PADRAO = {
   podio: 0, escudo: false, prey: [{ pk: null, bonus: 'dano', est: 1 }, { pk: null, bonus: 'dano', est: 1 }],
   ordem: 'xp', soLiberadas: true, semMortes: false, regiao: ''
 }
+const PREVIA = 'https://pokepocket.piscis.workers.dev'
 const RAW_SERVIDOR = 'https://raw.githubusercontent.com/iampiscis/pokepocket/main/hunt/dados/servidor.json'
 const st = { c: null, pk: null, op: { ...PADRAO }, r: null, mostrar: PASSO_LISTA, aberto: null, especiesHunt: [], equipe: [], servidor: null }
 try {
@@ -53,7 +54,6 @@ try {
 } catch {}
 const salvar = () => {
   try { localStorage.setItem(CHAVE, JSON.stringify({ v: 2, op: st.op, pk: st.pk, equipe: st.equipe })) } catch {}
-  if (st.pk) try { history.replaceState(null, '', `${location.pathname}${location.search}#k=${codificarCompacto({ hoje: st.pk, sim: st.pk })}`) } catch {}
 }
 
 function el(tag, attrs = {}, filhos = []) {
@@ -92,8 +92,25 @@ function mudar(chave, valor) {
   agendar()
 }
 
-function chipToggle(chave, rotulo, dica) {
-  const b = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!st.op[chave]), title: dica || null }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: rotulo })])
+const IC_TOG = {
+  vip: '<path d="M3.5 8 8 12l4-6.5 4 6.5 4.5-4-2 10.5h-13z"/>',
+  pocao: '<path d="M9.5 3h5M10.5 3v5.5L5.5 17a2.2 2.2 0 0 0 2 3.2h9a2.2 2.2 0 0 0 2-3.2l-5-8.5V3"/><path d="M8 14h8"/>',
+  boostGuild: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M12 8v7M9 11.5h6"/>',
+  sacrificio: '<path d="M12 3c.8 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2.6 1.5-3.8 2-6 1 1.2 1.6 2 2.8 2.2C12.5 7 11.6 5 12 3z"/>',
+  xpBoost: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M18.5 14V5M15.5 8l3-3 3 3"/>',
+  xpBoostPokemon: '<circle cx="10" cy="13" r="7"/><path d="M3 13h14"/><path d="M19 9V2.5M16.5 5 19 2.5 21.5 5"/>',
+  twitch: '<path d="M4 4h16v11h-6.5L9 19.5V15H4z"/><path d="M10 8v3.5M14.5 8v3.5"/>',
+  kick: '<path d="M4 4h16v11h-6.5L9 19.5V15H4z"/><path d="m12.5 6.5-3 3.5h4l-3 3.5"/>',
+  lootBoost: '<path d="M6 8.5h12L17 20H7z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5M12 12v4M10 14h4"/>',
+  captureBoost: '<circle cx="10" cy="14" r="6.5"/><path d="M3.5 14h13"/><circle cx="10" cy="14" r="1.8"/><path d="M19 3v6M16 6h6"/>',
+  shinyLure: '<path d="M12 2.5c.9 4.6 2.9 6.6 7.5 7.5-4.6.9-6.6 2.9-7.5 7.5-.9-4.6-2.9-6.6-7.5-7.5 4.6-.9 6.6-2.9 7.5-7.5z"/><path d="M19 16v4.5M16.75 18.25h4.5"/>',
+  liveCaptura: '<circle cx="12" cy="12" r="2.2"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 18.6a9.3 9.3 0 0 1 0-13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2"/>',
+  atrasadosBoost: '<path d="M5 19 19 5M10 5h9v9"/>'
+}
+
+function chipToggle(chave, rotulo, dica, efeito = '') {
+  const ic = IC_TOG[chave]
+  const b = el('button', { type: 'button', class: 'hn-tog', 'aria-pressed': String(!!st.op[chave]), title: dica || null }, [ic ? el('span', { class: 'hn-tog-ic', html: svg(ic, 2.1) }) : el('i', { 'aria-hidden': 'true' }), el('span', { text: rotulo }), efeito ? el('b', { class: 'hn-tog-ef', text: efeito }) : null])
   b.addEventListener('click', () => {
     const v = !st.op[chave]
     b.setAttribute('aria-pressed', String(v))
@@ -113,11 +130,31 @@ function campoNum(chave, rotulo, { ph = '', sufixo = '', min = 0, max = 1e9, lar
   return el('label', { class: `hn-campo${largo ? ' largo' : ''}` }, [el('span', { text: rotulo }), el('span', { class: 'hn-campo-in' }, [inp, sufixo ? el('small', { text: sufixo }) : null])])
 }
 
-function seletor(chave, rotulo, opcoes, { largo = false, num = false } = {}) {
+function seletor(chave, rotulo, opcoes, { largo = false, num = false, efeito = null } = {}) {
   const s = el('select', { class: 'campo', 'aria-label': rotulo }, opcoes.map(([v, t]) => el('option', { value: v, text: t })))
   s.value = String(st.op[chave] ?? '')
-  s.addEventListener('change', () => { mudar(chave, num ? Number(s.value) : s.value); resumos() })
-  return el('label', { class: `hn-campo${largo ? ' largo' : ''}` }, [el('span', { text: rotulo }), s])
+  const ef = efeito ? el('b', { class: 'hn-campo-ef', text: efeito(st.op[chave]) }) : null
+  s.addEventListener('change', () => { mudar(chave, num ? Number(s.value) : s.value); if (ef) ef.textContent = efeito(st.op[chave]); resumos() })
+  return el('label', { class: `hn-campo${largo ? ' largo' : ''}` }, [el('span', { class: 'hn-campo-rot' }, [el('span', { text: rotulo }), ef]), s])
+}
+
+function efeitoBike(id) {
+  const c = st.c?.ritmo?.calibracao?.bikeCaminhada ?? 0.35
+  const vel = BIKES.find((b) => b.id === id)?.vel ?? 0
+  const f = (v) => 1 - c + (c * 2) / (1 + v)
+  const d = 1 - f(vel) / f(0)
+  return d > 0.005 ? `−${fmtInt.format(d * 100)}% andando` : 'a pé'
+}
+const efeitoPodio = (v) => (['', '+25% dano', '+10% dano', '+5% dano'][Number(v)] || 'sem bônus')
+const efeitoGuild = (v) => {
+  const n = Number(v) || 0
+  if (!n) return 'sem bônus'
+  const t = st.c?.mod?.guildPremios?.BONUS_RANKING_GP ?? {}
+  return `+${t[n] ?? t.resto ?? 1}% XP e loot`
+}
+const efeitoBola = (v) => {
+  const b = (st.c?.consts?.bolas ?? []).find((x) => x.id === Number(v))
+  return b ? `força ${fmtInt.format(b.catchRate)}` : 'sem captura'
 }
 
 const ICONES = {
@@ -129,7 +166,19 @@ const ICONES = {
 }
 
 function cartao(ic, titulo, partes, classe = '') {
-  return el('section', { class: `hn-bloco ${classe}` }, [el('h3', { class: 'hn-bloco-cab', html: `<span class="ico-cab" aria-hidden="true">${svg(ICONES[ic])}</span><span>${esc(titulo)}</span>` }), ...partes.filter(Boolean)])
+  return el('section', { class: `hn-bloco ${classe}` }, [el('h3', { class: 'hn-bloco-cab', html: `<span class="ico-cab" aria-hidden="true">${svg(ICONES[ic])}</span><span>${esc(titulo)}</span><em class="hn-bloco-ef" data-ef="${ic}"></em>` }), ...partes.filter(Boolean)])
+}
+
+function atualizarEfeitos() {
+  const b = st.r?.bonus
+  const o = st.op
+  const val = {
+    conta: (() => { const m = (o.vip ? 1.5 : 1) * (o.boostGuild ? 1.1 : 1) * (o.sacrificio ? 1.2 : 1); return m > 1.001 ? `XP ×${fmt2.format(m)}` : '' })(),
+    xp: b ? `pokémon ×${fmt2.format(b.pokemon)}${Math.abs(b.treinador - b.pokemon) > 0.001 ? ` · treinador ×${fmt2.format(b.treinador)}` : ''}` : '',
+    captura: [o.captureBoost || o.liveCaptura ? `captura ×${fmt2.format((o.captureBoost ? 2 : 1) * (o.liveCaptura ? 1.15 : 1))}` : null, o.shinyLure || o.liveCaptura ? `shiny ×${fmt2.format((o.shinyLure ? 2 : 1) * (o.liveCaptura ? 1.15 : 1))}` : null, b?.lootPct ? `loot +${fmtInt.format(b.lootPct)}%` : null].filter(Boolean).join(' · '),
+    prey: (o.prey || []).filter((p) => p?.pk).length ? `${(o.prey || []).filter((p) => p?.pk).length} ativa${(o.prey || []).filter((p) => p?.pk).length > 1 ? 's' : ''}` : 'nenhuma'
+  }
+  for (const e of document.querySelectorAll('[data-ef]')) e.textContent = val[e.dataset.ef] ?? ''
 }
 const campos = (...f) => el('div', { class: 'hn-campos' }, f)
 const togs = (...t) => el('div', { class: 'hn-togs' }, t)
@@ -158,23 +207,23 @@ function montarConfig() {
   const evTxt = ev ? (ev.xpPokemonPct === ev.xpTreinadorPct ? `+${fmtInt.format(ev.xpPokemonPct)}% XP` : `+${fmtInt.format(ev.xpPokemonPct)}% / +${fmtInt.format(ev.xpTreinadorPct)}%`) : 'Nenhum'
   $('cfg').replaceChildren(
     cartao('conta', 'Conta', [
-      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo])), seletor('podio', 'Pódio no ginásio', [['0', 'Nenhum'], ['1', '1º · +25% dano'], ['2', '2º · +10%'], ['3', '3º · +5%']], { num: true })),
-      togs(chipToggle('vip', 'VIP', 'XP ×1,5 para pokémon e treinador'), chipToggle('pocao', 'Auto-poção', 'Só morre quem leva mais que a vida inteira num golpe'), chipToggle('boostGuild', 'Boost da Guild', 'XP +10% para todos da guild'), chipToggle('sacrificio', 'Sacrifício', 'XP +20% depois do Sacrifício'))
+      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo]), { efeito: efeitoBike }), seletor('podio', 'Pódio', [['0', 'Nenhum'], ['1', '1º lugar'], ['2', '2º lugar'], ['3', '3º lugar']], { num: true, efeito: efeitoPodio })),
+      togs(chipToggle('vip', 'VIP', 'XP ×1,5 para pokémon e treinador', '×1,5'), chipToggle('pocao', 'Auto-poção', 'Só morre quem leva mais que a vida inteira num golpe', 'vida'), chipToggle('boostGuild', 'Boost Guild', 'XP +10% para todos da guild', '+10%'), chipToggle('sacrificio', 'Sacrifício', 'XP +20% depois do Sacrifício', '+20%'))
     ]),
     cartao('xp', 'Bônus de XP', [
-      campos(seletor('guildPos', 'Ranking da guild', posicoes, { num: true, largo: true })),
-      togs(chipToggle('xpBoost', 'XP Boost', 'Loja: XP do treinador ×1,5'), chipToggle('xpBoostPokemon', 'XP Pokémon', 'Loja: XP do pokémon ×1,5'), chipToggle('twitch', 'Twitch', 'Hora de bônus de XP da Twitch: +15%'), chipToggle('kick', 'Kick', 'Hora de bônus de XP da Kick: +15%'))
+      campos(seletor('guildPos', 'Ranking da guild', posicoes, { num: true, largo: true, efeito: efeitoGuild })),
+      togs(chipToggle('xpBoost', 'XP Boost', 'Loja: XP do treinador ×1,5', '×1,5'), chipToggle('xpBoostPokemon', 'XP Pokémon', 'Loja: XP do pokémon ×1,5', '×1,5'), chipToggle('twitch', 'Twitch', 'Hora de bônus de XP da Twitch', '+15%'), chipToggle('kick', 'Kick', 'Hora de bônus de XP da Kick', '+15%'))
     ]),
     cartao('captura', 'Captura e loot', [
-      campos(seletor('bola', 'Bola', [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)}` : ''}`])], { largo: true, num: true })),
-      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops'), chipToggle('captureBoost', 'Capture Boost', 'Loja: captura ×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2'), chipToggle('liveCaptura', 'Live captura', 'Bônus de captura e shiny da Twitch ou Kick: +15%'))
+      campos(seletor('bola', 'Bola', [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)}` : ''}`])], { largo: true, num: true, efeito: efeitoBola })),
+      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops', '×1,4'), chipToggle('captureBoost', 'Capture', 'Capture Boost da Loja: captura ×2', '×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2', '×2'), chipToggle('liveCaptura', 'Live', 'Bônus de captura e shiny da Twitch ou Kick', '+15%'))
     ]),
     cartao('servidor', 'Servidor agora', [
       el('div', { class: 'hn-tiles' }, [
         tileServidor('Tipo do dia', dia ? NOME_TIPO[dia.tipo] ?? dia.tipo : '—', dia ? `até ${horaBr(dia.fim)}` : 'sem dado', dia ? COR_TIPO[dia.tipo] : null),
         tileServidor('Evento', evTxt, ev ? `até ${horaBr(ev.terminaEm)}${ev.farmPct ? ` · +${fmtInt.format(ev.farmPct)}% farm` : ''}` : 'sem evento agora')
       ]),
-      campos(campoNum('atrasadosAlvo', 'Alvo dos Atrasados', { ph: 'nível do dia', max: 1e6 }), el('div', { class: 'hn-campo' }, [el('span', { text: 'Boost dos Atrasados' }), chipToggle('atrasadosBoost', 'Comprei (×10)', 'XP ×10 até chegar ao alvo do dia')]))
+      campos(campoNum('atrasadosAlvo', 'Alvo dos Atrasados', { ph: 'nível do dia', max: 1e6 }), el('div', { class: 'hn-campo' }, [el('span', { text: 'Boost dos Atrasados' }), chipToggle('atrasadosBoost', 'Comprei', 'XP ×10 até chegar ao alvo do dia', '×10')]))
     ]),
     cartao('prey', 'Prey (cartelas completas)', [el('div', { class: 'hn-preys' }, [opcaoEspecie(0), opcaoEspecie(1)])], 'largo')
   )
@@ -219,6 +268,7 @@ function resumos() {
     Number(st.op.atrasadosAlvo) > (tr.nivel || 0) ? `Shield do Novato${st.op.atrasadosBoost ? ' · Atrasados ×10' : ''}` : null
   ].filter(Boolean)
   $('cfg-resumo').replaceChildren(...itens.map((t) => el('span', { text: t })))
+  atualizarEfeitos()
 }
 
 function treinadorEfetivo() {
@@ -304,6 +354,7 @@ function mostrarPk() {
     box.hidden = true
     $('pk-entrada').hidden = false
     $('pk-trocar').hidden = true
+    $('copiar-link').hidden = true
     return
   }
   const e = motor.especie(pk.speciesId)
@@ -337,6 +388,7 @@ function mostrarPk() {
   box.hidden = false
   $('pk-entrada').hidden = true
   $('pk-trocar').hidden = false
+  $('copiar-link').hidden = false
 }
 
 async function lerTexto(t) {
@@ -694,6 +746,7 @@ function ligar() {
   })
   $('pk-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerImagem(f); e.target.value = '' })
   $('pk-busca').addEventListener('input', buscarEspecie)
+  $('copiar-link').addEventListener('click', copiarLink)
   $('pk-trocar').addEventListener('click', () => { $('pk-entrada').hidden = false; $('pk-id').hidden = true; $('pk-trocar').hidden = true; $('pk-ficha').focus() })
   $('busca-hunt').addEventListener('input', () => { st.mostrar = PASSO_LISTA; render() })
   $('mais').addEventListener('click', () => { st.mostrar += PASSO_LISTA; render() })
@@ -717,6 +770,128 @@ function progresso(p, texto) {
   const f = typeof p === 'number' ? p : null
   if (f != null) $('carga-barra').style.width = `${Math.max(8, Math.min(90, f * 90)).toFixed(1)}%`
   if (texto) $('carga-txt').textContent = texto
+}
+
+const b64url = (txt) => btoa(String.fromCharCode(...new TextEncoder().encode(txt))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const deB64url = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), (c) => c.charCodeAt(0)))
+const CHAVES_LINK = { b: 'bike', v: 'vip', p: 'pocao', g: 'boostGuild', s: 'sacrificio', gp: 'guildPos', x: 'xpBoost', xk: 'xpBoostPokemon', t: 'twitch', kk: 'kick', l: 'lootBoost', cb: 'captureBoost', sl: 'shinyLure', lc: 'liveCaptura', bo: 'bola', po: 'podio', aa: 'atrasadosAlvo', ab: 'atrasadosBoost', so: 'soLiberadas', sm: 'semMortes', re: 'regiao' }
+
+function melhorDoCriterio() {
+  const ord = ORDENS.find((o) => o.id === st.op.ordem) ?? ORDENS[0]
+  const l = filtradas().find((x) => !x.inviavel && !perigosa(x)) ?? null
+  if (!l) return null
+  const valor = ord.id === 'shiny' ? `1 a cada ${tempoCurto(1 / l.shinyH)}` : ord.id === 'ovo' ? `${fmt2.format(l.fragOvoH)} frag./h` : ord.id === 'cap' ? `${fmt1.format(l.capturasH)} capturas/h` : ord.id === 'coins' ? `${curto(l.coinsLiqH)} coins/h` : `${curto(l.xpPokemonH)} XP/h`
+  return { l, ord, valor }
+}
+
+function payloadLink() {
+  const c = {}
+  for (const [k, campo] of Object.entries(CHAVES_LINK)) {
+    const v = st.op[campo]
+    if (v === PADRAO[campo] || v === '' || v == null) continue
+    c[k] = typeof v === 'boolean' ? +v : v
+  }
+  const prey = (st.op.prey || []).filter((x) => x?.pk).map((x) => [x.pk, x.bonus, x.est])
+  if (prey.length) c.pr = prey
+  if (st.op.minhaHunt) c.mh = st.op.minhaHunt
+  const m = melhorDoCriterio()
+  const e = motor.especie(st.pk.speciesId)
+  return { k: codificarCompacto({ hoje: st.pk, sim: st.pk }), c, o: st.op.ordem, r: { p: `${st.pk.shiny ? 'Shiny ' : ''}${e?.nome ?? ''}`, n: st.pk.level, h: m ? `${m.l.nome} (Nv ${fmtInt.format(m.l.nivel)})` : '', v: m?.valor ?? '' } }
+}
+
+function aplicarLink(token) {
+  let d = null
+  try { d = JSON.parse(deB64url(token)) } catch { return false }
+  if (!d?.k) return false
+  let pk = null
+  try { pk = decodificarCompacto(d.k)?.hoje } catch {}
+  if (!pk?.speciesId) return false
+  st.op = { ...PADRAO, bola: st.op.bola }
+  for (const [k, campo] of Object.entries(CHAVES_LINK)) if (k in (d.c || {})) st.op[campo] = typeof PADRAO[campo] === 'boolean' ? !!d.c[k] : d.c[k]
+  if (Array.isArray(d.c?.pr)) d.c.pr.slice(0, 2).forEach(([p, bonus, est], i) => { st.op.prey[i] = { pk: Number(p) || null, bonus: BONUS_PREY[bonus] ? bonus : 'dano', est: Number(est) || 1 } })
+  st.op.minhaHunt = d.c?.mh || ''
+  if (ORDENS.some((o) => o.id === d.o)) st.op.ordem = d.o
+  definirPk(pk, 'link')
+  status('Cálculo aberto pelo link compartilhado.', 'ok')
+  try { history.replaceState(null, '', location.pathname + location.search) } catch {}
+  return true
+}
+
+const linksFeitos = new Map()
+const comPrazo = (p, ms) => Promise.race([p, new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), ms))])
+
+async function imagemDoLink(dados) {
+  const { desenharCartaoHunt } = await import('./cartao-hunt.js')
+  const m = melhorDoCriterio()
+  const e = motor.especie(st.pk.speciesId)
+  const lt = st.pk.shiny && e?.lookShiny != null ? e.lookShiny : e?.looktype
+  const principal = m?.l.especies.slice().sort((a, b) => b.w - a.w)[0]
+  const lh = principal ? motor.especie(principal.id)?.looktype : null
+  const pot = ['', 'P1', 'P2', 'P3', 'P4', 'P5'][st.pk.potencia] || ''
+  const b = st.r?.bonus
+  const bola = (st.c.consts.bolas ?? []).find((x) => x.id === Number(st.op.bola))
+  return desenharCartaoHunt({
+    nome: e?.nome ?? dados.r.p, shiny: !!st.pk.shiny, sub: `Nv ${fmtInt.format(st.pk.level)} · ${pot}${st.pk.tmElemental ? ' · Z-Move' : ''}${st.pk.tmAoe ? ' · AoE' : ''}`,
+    spritePk: lt != null ? new URL(`../calculadora/jogo/sprites-png/${lt}.png`, import.meta.url).href : null,
+    spriteHunt: lh != null ? new URL(`../calculadora/jogo/sprites-png/${lh}.png`, import.meta.url).href : null,
+    criterio: `Melhor hunt para ${m?.ord.rot ?? 'XP'}`, hunt: m?.l.nome, huntSub: m ? `Nv ${fmtInt.format(m.l.nivel)} · ${REGIOES[m.l.regiao] || ''}` : '',
+    rotuloValor: m?.ord.id === 'shiny' ? '1 shiny a cada' : m?.ord.id === 'ovo' ? 'Fragmento de ovo' : m?.ord.id === 'cap' ? 'Capturas por hora' : m?.ord.id === 'coins' ? 'Coins líquido por hora' : 'XP por hora',
+    valor: m ? (m.ord.id === 'shiny' ? tempoCurto(1 / m.l.shinyH) : m.ord.id === 'ovo' ? `${fmt2.format(m.l.fragOvoH)}/h` : m.ord.id === 'cap' ? `${fmt1.format(m.l.capturasH)}/h` : m.ord.id === 'coins' ? curto(m.l.coinsLiqH) : curto(m.l.xpPokemonH)) : '—',
+    valorSub: m ? (m.ord.id === 'xp' ? `faixa ${faixaTxt(m.l.xpFaixa) ?? ''}` : `${curto(m.l.xpPokemonH)} XP/h`) : '',
+    valor2: m ? curto(m.l.kph) : '—', valor2Sub: m ? (m.l.origem === 'medido' ? 'ritmo medido em jogo' : 'ritmo simulado') : '',
+    rodape: [`Bike ${BIKES.find((x) => x.id === st.op.bike)?.rotulo.toLowerCase() ?? ''}`, b ? `XP ×${fmt2.format(b.pokemon)}` : null, bola?.nome ?? 'sem bola', diaAtivo() ? `dia ${NOME_TIPO[diaAtivo().tipo] ?? ''}` : null].filter(Boolean).join(' · ')
+  })
+}
+
+async function linkCurto() {
+  const dados = payloadLink()
+  const token = `H${document.documentElement.dataset.isolado ? 'i' : 'o'}_${b64url(JSON.stringify(dados))}`
+  if (linksFeitos.has(token)) return linksFeitos.get(token)
+  const longo = `${PREVIA}/p/${token}`
+  const tarefa = (async () => {
+    try {
+      const r = await comPrazo(fetch(`${PREVIA}/s`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: token }), 5000)
+      if (!r.ok) return longo
+      const { id, temImagem } = await r.json()
+      if (!/^[0-9A-Za-z]{7}$/.test(id || '')) return longo
+      if (!temImagem) {
+        const enviar = async () => {
+          const img = await comPrazo(imagemDoLink(dados), 15000)
+          const ri = await comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: img }), 15000)
+          if (!ri.ok) throw new Error(`imagem ${ri.status}`)
+        }
+        await enviar().catch(() => setTimeout(() => enviar().catch(() => {}), 3000))
+      }
+      return `${PREVIA}/${id}`
+    } catch {
+      return longo
+    }
+  })()
+  linksFeitos.set(token, tarefa)
+  tarefa.then((l) => { if (l.includes('/p/')) linksFeitos.delete(token) })
+  return tarefa
+}
+
+let timerLinkOk = 0
+async function copiarLink() {
+  const bt = $('copiar-link')
+  if (!st.pk || !st.r?.linhas) return
+  bt.classList.add('gerando')
+  const texto = linkCurto()
+  let ok = false
+  try {
+    if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': texto.then((t) => new Blob([t], { type: 'text/plain' })) })])
+      ok = true
+    }
+  } catch {}
+  if (!ok) { try { await navigator.clipboard.writeText(await texto); ok = true } catch {} }
+  bt.classList.remove('gerando')
+  const aviso = $('link-ok')
+  aviso.textContent = ok ? 'Link copiado' : await texto
+  aviso.classList.toggle('erro', !ok)
+  clearTimeout(timerLinkOk)
+  timerLinkOk = setTimeout(() => { aviso.textContent = '' }, ok ? 2500 : 15000)
 }
 
 async function carregarServidor() {
@@ -764,7 +939,9 @@ async function iniciar() {
   montarConfig(); montarOrdem(); montarFiltros()
   ligar()
   const doLink = location.hash
-  if (/k=/.test(doLink)) await lerTexto(doLink)
+  const h = /[#&]h=([A-Za-z0-9_-]+)/.exec(doLink)
+  if (h && aplicarLink(h[1])) { montarConfig(); montarOrdem(); montarFiltros() }
+  else if (/k=/.test(doLink)) await lerTexto(doLink)
   else if (st.pk) { if (!motor.especie(st.pk.speciesId)) st.pk = null; mostrarPk() }
   resumos()
   agendar(0)
