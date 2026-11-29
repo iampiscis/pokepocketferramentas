@@ -147,7 +147,7 @@
       matchMedia('(min-width: 1181px)').addEventListener('change', (m) => { if (m.matches) abre(false) });
     })();
     if (!document.documentElement.classList.contains('embed')) (() => {
-      const guarda = (k) => { try { const c = JSON.parse(sessionStorage.getItem(k)); if (c && Date.now() - c.t < 600000) return c } catch {} return null };
+      const guarda = (k, ms = 600000) => { try { const c = JSON.parse(sessionStorage.getItem(k)); if (c && Date.now() - c.t < ms) return c } catch {} return null };
       const salva = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), v })) } catch {} };
       (async () => {
         let c = guarda('pp-estrelas');
@@ -161,8 +161,8 @@
       (async () => {
         const el = document.getElementById('visitas');
         if (!el) return;
-        let c = guarda('pp-visitas');
-        if (!c) { try { const r = await fetch(`https://pokepocket.goatcounter.com/counter/TOTAL.json?start=2025-01-01&t=${Math.floor(Date.now() / 600000)}`); if (r.ok) { const j = await r.json(); c = { v: String(j.count_unique ?? j.count ?? '').trim().replace(/,/g, '.') }; salva('pp-visitas', c.v) } } catch {} }
+        let c = guarda('pp-visitas', 60000);
+        if (!c) { try { const r = await fetch(`https://pokepocket.goatcounter.com/counter/TOTAL.json?t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { const j = await r.json(); const n = Number(String(j.count ?? j.count_unique ?? '').replace(/\D/g, '')); c = { v: n > 0 ? n.toLocaleString('pt-BR') : '' }; salva('pp-visitas', c.v) } } catch {} }
         const v = c && c.v;
         if (!v || !/[1-9]/.test(v)) return;
         el.querySelector('b').textContent = v;
