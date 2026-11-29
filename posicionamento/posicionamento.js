@@ -1,4 +1,4 @@
-import { abrirFicha } from './ficha.js?v=20261129'
+import { abrirFicha } from './ficha.js?v=20261129b'
 
 const SPRITES = '../calculadora/jogo/sprites-png/'
 const BOLA = '../assets/pokebola.svg'
@@ -149,7 +149,8 @@ function pintar() {
   const grade = el('div', { class: 'pos-grade' }, js.map(cartao))
   const secao = outrosSecao(outros)
   const busca = buscaCampo(grade, secao)
-  corpo.replaceChildren(linha, resumo(dados.resumo || [], n), busca.campo, busca.vazio, grade, secao)
+  const todas = [...js, ...outros].filter((x) => Array.isArray(x?.pks) && x.pks.length)
+  corpo.replaceChildren(linha, resumo(maisUsados(todas, 10), todas.length), busca.campo, busca.vazio, grade, secao)
   aplicarFiltro()
   abrirDoLink()
 }
@@ -268,10 +269,28 @@ function bloco(icone, titulo, texto) {
   return el('div', { class: 'ex-bloco' }, [el('span', { class: 'ex-ico', 'aria-hidden': 'true', text: icone }), el('b', { text: titulo }), el('span', { text: texto })])
 }
 
+function maisUsados(formacoes, limite) {
+  const por = new Map()
+  for (const j of formacoes) {
+    const vistos = new Set()
+    for (const p of j.pks) {
+      const id = Number(p.speciesId)
+      if (vistos.has(id)) continue
+      vistos.add(id)
+      const r = por.get(id) || { speciesId: id, nome: p.nome, looktype: p.looktype, shiny: !!p.shiny, usos: 0, fileiras: [0, 0, 0, 0, 0] }
+      r.usos++
+      const f = CASAS[p.casa]?.fileira
+      if (f != null) r.fileiras[f]++
+      por.set(id, r)
+    }
+  }
+  return [...por.values()].sort((a, b) => b.usos - a.usos || a.nome.localeCompare(b.nome)).slice(0, limite)
+}
+
 function resumo(lista, n) {
   if (!lista.length) return null
   return el('section', { class: 'pos-usos', 'aria-labelledby': 'pos-usos-t' }, [
-    el('h2', { id: 'pos-usos-t', class: 'pos-sub' }, [ico('usados'), el('span', { text: `Mais usados nos ${n} times` }), el('span', { class: 'pos-sub-dica', text: 'toque para filtrar' })]),
+    el('h2', { id: 'pos-usos-t', class: 'pos-sub' }, [ico('usados'), el('span', { text: 'Mais usados no top 200' }), el('span', { class: 'pos-sub-dica', text: 'toque para filtrar' })]),
     el('div', { class: 'pos-usos-lista' }, lista.map((r) => {
       const f = r.fileiras || []
       const z = [['frente', f[0] || 0], ['meio', (f[1] || 0) + (f[2] || 0)], ['fundo', (f[3] || 0) + (f[4] || 0)]].sort((a, b) => b[1] - a[1])[0][0]
@@ -494,14 +513,13 @@ function cartao(j) {
     }
     tab.classList.toggle('mirando', !!o)
     if (!o) {
-      legenda.replaceChildren(el('span', { class: 'pos-legenda-dica', text: nossas.some((x) => x.p.f) ? 'Toque num pokémon para ver a ficha' : 'Toque num pokémon para ver o alcance' }))
+      legenda.replaceChildren(el('span', { class: 'pos-legenda-dica', text: 'Toque num pokémon para ver a ficha' }))
       return
     }
     legenda.replaceChildren(
       el('b', { text: o.p.nome }),
       seloTier(o.p),
-      el('span', { class: `pos-legenda-alc${o.n > 1 ? ' longe' : ''}` }, [ico(o.n > 1 ? 'arco' : 'espada'), o.n > 1 ? `${o.n} casas` : 'corpo a corpo']),
-      el('span', { class: 'pos-legenda-n', text: total ? `alcança ${total} ${total === 1 ? 'casa' : 'casas'} do adversário` : 'precisa andar para alcançar' })
+      el('span', { class: `pos-legenda-alc${o.n > 1 ? ' longe' : ''}` }, [ico(o.n > 1 ? 'arco' : 'espada'), o.n > 1 ? `${o.n} casas` : 'corpo a corpo'])
     )
   }
   for (const o of nossas) {
@@ -510,15 +528,10 @@ function cartao(j) {
     o.el.addEventListener('focus', () => { if (!fixo) mostrar(o) })
     o.el.addEventListener('blur', () => { if (!fixo) mostrar(null) })
     o.el.addEventListener('click', () => {
-      if (o.p.f) {
-        fixo = o
-        mostrar(o)
-        const t = tierDe(o.p)
-        abrirFicha({ p: o.p, j, alcanceTxt: { valor: o.n > 1 ? `${o.n} casas` : '1 casa', sub: o.n > 1 ? 'ataca de longe' : 'corpo a corpo' }, tier: t ? { t, cor: COR_TIER[t] } : null, criar: el, spriteDe: sprite })
-        return
-      }
-      fixo = fixo === o ? null : o
-      mostrar(fixo || o)
+      fixo = o
+      mostrar(o)
+      const t = tierDe(o.p)
+      abrirFicha({ p: o.p, j, alcance: o.n, tier: t ? { t, cor: COR_TIER[t] } : null, criar: el, spriteDe: sprite, icone: ico })
     })
   }
   mostrar(null)

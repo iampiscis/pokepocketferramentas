@@ -1,6 +1,6 @@
 {
  "versaoJogo": "1.496.0",
- "atualizadoEm": "2026-11-27T16:14:09.594Z",
+ "atualizadoEm": "2026-11-29T14:48:15.350Z",
  "modulos": [
   "ajustes-especie-espelho.mjs",
   "cooldown-golpes.mjs",
@@ -70,6 +70,7 @@
   "sell-value.mjs": "53f0ac53ff751e83",
   "spawns-filtro.mjs": "e849e1c637ba3e81",
   "sprite-jogo.mjs": "1b46b3e112c6ce3c",
+  "sprites-anim.json": "309b13ef604100b4",
   "sprites-manifestos.json": "621fdae6c0190950",
   "sprites.json": "cb9209c23ba8d462",
   "teto-captura.mjs": "7e74310e50da93f9",

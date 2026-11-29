@@ -3,7 +3,7 @@
 .pos-sub { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-family: var(--display); font-weight: 400; font-size: 16px; line-height: 1.2; letter-spacing: 0.02em; text-transform: uppercase; color: var(--suave); }
 .pos-sub svg { width: 17px; height: 17px; color: var(--ouro); }
 .pos-usos { padding: 10px; border-radius: 16px; background: rgba(21, 11, 16, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.12); }
-.pos-usos-lista { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pos-usos-lista { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .pos-uso { --cor: var(--ouro); position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; min-width: 0; padding: 5px 10px 9px 5px; border-radius: 10px; color: #fff; text-decoration: none; background: rgba(8, 4, 6, 0.45); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.08); overflow: hidden; transition: transform .15s, box-shadow .15s; }
 .pos-uso-txt { display: grid; gap: 1px; min-width: 0; }
 .pos-uso-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 800; }
@@ -208,6 +208,7 @@ button.pos-uso:hover { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.35); }
 .pf-tier { position: absolute; top: 14px; left: 14px; min-width: 30px; padding: 3px 7px; border-radius: 8px; font-weight: 800; font-size: 13px; color: #1b0d12; background: var(--t); }
 .pf-anel { position: relative; display: grid; place-items: center; width: 150px; height: 150px; margin-bottom: 6px; border-radius: 50%; background: radial-gradient(circle, #2a1219 58%, #1d0d13 100%); box-shadow: 0 0 0 4px #c9973a, 0 0 0 8px rgba(201, 151, 58, 0.18); }
 .pf-anel img { width: 108px; height: 108px; object-fit: contain; image-rendering: pixelated; }
+.pf-anel .pf-vivo { width: 108px; height: 108px; object-fit: contain; image-rendering: pixelated; }
 .pf-anel img.bola { width: 56px; height: 56px; image-rendering: auto; opacity: .7; }
 .pf-brilho { position: absolute; top: 2px; right: 4px; color: #ffe27a; font-size: 22px; text-shadow: 0 0 10px rgba(255, 226, 122, 0.7); }
 .pf-nome { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; color: #fff6ef; }
@@ -274,7 +275,7 @@ button.pos-uso:hover { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.35); }
   .pf-caixa { grid-template-columns: 1fr; }
   .pf-lado { border-right: 0; border-bottom: 1px solid rgba(255, 233, 163, 0.1); border-radius: 20px 20px 0 0; padding-top: 18px; }
   .pf-anel { width: 112px; height: 112px; }
-  .pf-anel img { width: 82px; height: 82px; }
+  .pf-anel img, .pf-anel .pf-vivo { width: 82px; height: 82px; }
   .pf-topo { grid-template-columns: 1fr; }
   .pf-score { grid-row: auto; }
   .pf-secs { grid-template-columns: 1fr; }
@@ -289,4 +290,22 @@ button.pos-uso:hover { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.35); }
   .pf-topo .pf-linha dd { font-size: 15px; }
   .pf-main { padding: 14px 12px 18px; }
   .pf-tab th, .pf-tab td { padding: 7px 6px; }
+}
+.pf-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; color: #f1e4da; font-size: 14px; background: rgba(255, 233, 163, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.12); }
+.pf-tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+
+.pf-alc { gap: 6px; }
+.pf-alc-topo { display: flex; align-items: center; gap: 8px; }
+.pf-alc-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; background: #a8492a; }
+.pf-alc.longe .pf-alc-ic { background: #2b7a6c; }
+.pf-alc-ic svg { width: 17px; height: 17px; }
+.pf-alc-trilha { display: flex; align-items: center; gap: 3px; }
+.pf-alc-trilha i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255, 233, 163, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.14); }
+.pf-alc-trilha i.on { background: #a8492a; box-shadow: none; }
+.pf-alc.longe .pf-alc-trilha i.on { background: #3fa892; }
+.pf-alc-trilha i.eu { border-radius: 50%; background: #f2c46b; box-shadow: none; }
+@media (max-width: 480px) {
+  .pf-alc-ic { width: 24px; height: 24px; }
+  .pf-alc-ic svg { width: 14px; height: 14px; }
+  .pf-alc-trilha i { width: 9px; height: 9px; }
 }

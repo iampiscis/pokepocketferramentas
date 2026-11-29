@@ -20,6 +20,65 @@ function grande(v) {
 }
 
 let el = null
+let ico = null
+let animJson = null
+const lerJogo = (nome) => fetch(new URL(`../calculadora/jogo/${nome}`, import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
+
+async function animar(caixa, look) {
+  if (semMovimento.matches || !(Number(look) > 0)) return
+  animJson ??= lerJogo('sprites-anim.json')
+  const a = await animJson
+  const e = a?.looks?.[String(look)]
+  if (!Array.isArray(e) || e.length < 14) return
+  const url = a.paginas?.[e[0]]
+  const ms = Number(e[1]) || 150
+  const q = []
+  for (let i = 6; i + 3 < e.length; i += 4) q.push(e.slice(i, i + 4))
+  const W = Math.max(...q.map((x) => x[2]))
+  const H = Math.max(...q.map((x) => x[3]))
+  const [x0, y0, x1, y1] = [Math.max(0, e[2] - 3), Math.max(0, e[3] - 3), Math.min(W, e[4] + 3), Math.min(H, e[5] + 1)]
+  const img = new Image()
+  img.decoding = 'async'
+  img.src = url
+  try { await img.decode() } catch { return }
+  const tela = document.createElement('canvas')
+  tela.width = x1 - x0
+  tela.height = y1 - y0
+  tela.className = 'pf-vivo'
+  tela.setAttribute('aria-hidden', 'true')
+  const ctx = tela.getContext('2d')
+  ctx.imageSmoothingEnabled = false
+  let i = 0
+  const quadro = () => {
+    if (!tela.isConnected && i) return
+    const [qx, qy, qw, qh] = q[i % q.length]
+    ctx.clearRect(0, 0, tela.width, tela.height)
+    ctx.drawImage(img, qx, qy, qw, qh, Math.round((W - qw) / 2) - x0, H - qh - y0, qw, qh)
+    i++
+    setTimeout(quadro, ms)
+  }
+  const parada = caixa.querySelector('img')
+  if (!caixa.isConnected) return
+  quadro()
+  parada?.replaceWith(tela)
+}
+
+function anel(p, spriteDe) {
+  const caixa = el('div', { class: `pf-anel${p.shiny ? ' shiny' : ''}` }, [spriteDe(p), p.shiny ? el('span', { class: 'pf-brilho', 'aria-label': 'Shiny', text: '✦' }) : null])
+  requestAnimationFrame(() => animar(caixa, p.looktype))
+  return caixa
+}
+
+function tileAlcance(n) {
+  const longe = n > 1
+  const casas = Math.max(1, Math.min(6, Number(n) || 1))
+  return el('div', { class: `pf-tile pf-alc${longe ? ' longe' : ''}`, title: longe ? `Ataca a ${n} casas de distância` : 'Luta colado no adversário' }, [
+    el('span', { class: 'pf-alc-topo' }, [el('span', { class: 'pf-alc-ic', 'aria-hidden': 'true' }, [ico ? ico(longe ? 'arco' : 'espada') : null]), el('b', { class: 'pf-tile-v', text: `${n} ${n === 1 ? 'casa' : 'casas'}` })]),
+    el('span', { class: 'pf-tile-r', text: 'Alcance' }),
+    el('span', { class: 'pf-alc-trilha', 'aria-hidden': 'true' }, [el('i', { class: 'eu' }), ...Array.from({ length: 6 }, (_, i) => el('i', { class: i < casas ? 'on' : null }))])
+  ])
+}
 let motor = null
 let carregandoMotor = null
 const carregarMotor = () => (carregandoMotor ??= import('../calculadora/motor.js').then(async (m) => { await m.carregar(); motor = m; return m }).catch((e) => { carregandoMotor = null; throw e }))
@@ -61,7 +120,7 @@ function corIv(v) {
   return v >= 26 ? '#51cf66' : v >= 18 ? '#ffd34d' : v >= 10 ? '#ffa94d' : '#ff6b6b'
 }
 
-function corpo(p, j, s, alcanceTxt, tier, spriteDe, semZ) {
+function corpo(p, j, s, alcance, tier, spriteDe, semZ) {
   const f = p.f
   const ref = f.refino || {}
   const refTotal = STATS.reduce((t, [k]) => t + (k === 'speed' ? 0 : Number(ref[k]) || 0), 0)
@@ -78,7 +137,7 @@ function corpo(p, j, s, alcanceTxt, tier, spriteDe, semZ) {
   if (f.tmElemental) golpes.push({ tipo: f.tmElemental, nome: `Z-Move ${nomeTipo(f.tmElemental)}`, sub: ['Z-Move', fisico ? 'Físico' : 'Especial', f.tmAoe ? 'em área' : null].filter(Boolean).join(' · '), z: true, pw: s?.golpe?.zmove ? s.golpe.power : null, cd: s?.golpe?.zmove ? s.golpe.cdMs : null })
   const lado = el('aside', { class: 'pf-lado' }, [
     tier ? el('span', { class: 'pf-tier', style: `--t:${tier.cor}`, title: `Tier ${tier.t} no tier de hoje`, text: tier.t }) : null,
-    el('div', { class: `pf-anel${p.shiny ? ' shiny' : ''}` }, [spriteDe(p), p.shiny ? el('span', { class: 'pf-brilho', 'aria-label': 'Shiny', text: '✦' }) : null]),
+    anel(p, spriteDe),
     el('h2', { class: 'pf-nome', id: 'pf-titulo', text: s?.nome || p.nome }),
     el('p', { class: 'pf-nv' }, [el('b', { text: `Nv ${fmt.format(f.level)}` }), el('span', { class: 'pf-dono', text: `de ${j.nick}` })]),
     el('p', { class: 'pf-id', text: `#${p.speciesId}${p.shiny ? ' · Shiny' : ''}` }),
@@ -96,7 +155,7 @@ function corpo(p, j, s, alcanceTxt, tier, spriteDe, semZ) {
     el('div', { class: 'pf-tiles' }, [
       tile(ehNum(nota) ? fmt2.format(nota) : '—', 'Nota', fxNota?.[1] || '', { style: fxNota ? `--c:${fxNota[2]}` : null, class: 'pf-nota' }),
       tile(grande(s?.pvp), 'Poder no PvP', ehNum(s?.nivelPvp) ? [el('span', { class: 'pf-longo', text: 'conta ' }), `como Nv ${fmt.format(s.nivelPvp)}`] : ''),
-      tile(alcanceTxt.valor, 'Alcance', alcanceTxt.sub)
+      tileAlcance(alcance)
     ]),
     el('dl', { class: 'pf-linha' }, [
       ['Potência', `P${fmt.format(f.potencia || 1)}`],
@@ -133,10 +192,35 @@ function corpo(p, j, s, alcanceTxt, tier, spriteDe, semZ) {
   return [lado, el('div', { class: 'pf-main' }, [el('p', { class: 'pf-aba', text: 'Avaliação' }), topo, el('div', { class: 'pf-secs' }, [atributos, golpesSec])])]
 }
 
+function corpoSemFicha(p, j, e, alcance, tier, spriteDe) {
+  const lado = el('aside', { class: 'pf-lado' }, [
+    tier ? el('span', { class: 'pf-tier', style: `--t:${tier.cor}`, title: `Tier ${tier.t} no tier de hoje`, text: tier.t }) : null,
+    anel(p, spriteDe),
+    el('h2', { class: 'pf-nome', id: 'pf-titulo', text: e?.nome || p.nome }),
+    el('p', { class: 'pf-nv' }, [el('span', { class: 'pf-dono', text: `de ${j.nick}` })]),
+    el('p', { class: 'pf-id', text: `#${p.speciesId}${p.shiny ? ' · Shiny' : ''}` }),
+    tipos(e?.tipos)
+  ])
+  const base = e?.base ? el('section', { class: 'pf-sec' }, [
+    el('header', { class: 'pf-sec-cab' }, [el('h3', { text: 'Atributos base' })]),
+    el('table', { class: 'pf-tab' }, [
+      el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: 'Stat' }), el('th', { scope: 'col', class: 'pf-n', text: 'Base' })])]),
+      el('tbody', {}, STATS.map(([k, rot]) => el('tr', {}, [el('th', { scope: 'row', text: rot }), el('td', { class: 'pf-n', text: ehNum(e.base[k]) ? fmt.format(e.base[k]) : '—' })])))
+    ])
+  ]) : null
+  return [lado, el('div', { class: 'pf-main' }, [
+    el('p', { class: 'pf-aba', text: 'Avaliação' }),
+    el('p', { class: 'pf-aviso', text: `Sem ficha: esse pokémon não está no time de PvP atual de ${j.nick}, então nível, IVs e refino não aparecem.` }),
+    el('div', { class: 'pf-tiles pf-tiles-2' }, [tileAlcance(alcance), tile(tier ? tier.t : '—', 'Tier', tier ? 'no tier de hoje' : 'fora do tier')]),
+    base
+  ])]
+}
+
 let dlg = null
-export async function abrirFicha({ p, j, alcanceTxt, tier, criar, spriteDe }) {
+export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone }) {
   el = criar
-  if (!p?.f) return false
+  ico = icone || null
+  if (!p) return false
   if (!dlg) {
     dlg = el('dialog', { class: 'pf-dlg', 'aria-labelledby': 'pf-titulo' })
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close() })
@@ -149,11 +233,15 @@ export async function abrirFicha({ p, j, alcanceTxt, tier, criar, spriteDe }) {
   if (!dlg.open) dlg.showModal()
   try {
     const m = motor || await carregarMotor()
+    if (!p.f) {
+      caixa.replaceChildren(...corpoSemFicha(p, j, m.especie(p.speciesId), alcance, tier, spriteDe))
+      return true
+    }
     const pk = { speciesId: p.speciesId, shiny: !!p.shiny, level: p.f.level, potencia: p.f.potencia, quality: p.f.quality, ivs: p.f.ivs, refino: p.f.refino, tmElemental: p.f.tmElemental, tmFisico: false, tmAoe: !!p.f.tmAoe }
     let s = m.simular(pk)
     if (pk.tmElemental && !s?.erro && (s.stats?.atk ?? 0) >= (s.stats?.spAtk ?? 0)) s = m.simular({ ...pk, tmFisico: true })
     const semZ = pk.tmElemental ? m.simular({ ...pk, tmElemental: null, tmFisico: false }) : s
-    caixa.replaceChildren(...corpo(p, j, s?.erro ? null : s, alcanceTxt, tier, spriteDe, semZ?.erro ? null : semZ))
+    caixa.replaceChildren(...corpo(p, j, s?.erro ? null : s, alcance, tier, spriteDe, semZ?.erro ? null : semZ))
   } catch {
     caixa.replaceChildren(el('div', { class: 'pf-carga' }, [el('b', { text: 'Não deu para montar a ficha agora.' })]))
   }
