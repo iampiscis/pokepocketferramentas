@@ -25,6 +25,14 @@ function numero(t) {
   return Number.isFinite(v) ? v : null
 }
 
+function decimal(t, max) {
+  const v = numero(t)
+  if (v == null || v <= max) return v
+  const m = /(\d+)[.,](\d+)/.exec(String(t ?? ''))
+  const d = m ? Number(`${m[1]}.${m[2]}`) : null
+  return d != null && d <= max ? d : null
+}
+
 function celulas(linha) {
   return linha.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
 }
@@ -68,7 +76,7 @@ export function lerTextoFicha(texto) {
   const linhas = bruto.replace(/\r/g, '').split('\n')
   const v = {}
   for (const l of linhas) {
-    const m = /^\s*[-*•]\s*([^:]+?)\s*:\s*(.+?)\s*$/.exec(l.replace(/\*\*|__/g, ''))
+    const m = /^\s*(?:[-*•·◦▪‣–—+>]\s*|\d{1,2}[.)]\s+)?([^:：|]{2,40}?)\s*[:：]\s*(.+?)\s*$/.exec(l.replace(/\*\*|__/g, '').replace(/[\u200b-\u200d\ufeff]/g, ''))
     if (!m) continue
     const rot = semAcento(m[1])
     const campo = CAMPOS.find(([, re]) => re.test(rot))?.[0]
@@ -95,8 +103,8 @@ export function lerTextoFicha(texto) {
     shiny: SIM.test(semAcento(v.shiny || '')) || /✨/.test(v.especie || ''),
     level: numero(v.nivel),
     potencia: pot ? Number(pot[1]) : null,
-    quality: numero(v.qualidade),
-    nota: numero(v.nota),
+    quality: decimal(v.qualidade, 3),
+    nota: decimal(v.nota, 10),
     ivs,
     refino,
     tmElemental: tipoZ && TIPOS.includes(tipoZ[1]) ? tipoZ[1] : null,

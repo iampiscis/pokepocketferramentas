@@ -23,6 +23,7 @@ const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const fmtCurto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumSignificantDigits: 3 })
 const fmt1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const fmt2 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+const fmt3 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 })
 const curto = (v) => (Number.isFinite(v) ? (Math.abs(v) < 10000 ? fmtInt.format(v) : fmtCurto.format(v)) : '—')
 const pct = (v, casas = 1) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: casas })}%`
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -406,7 +407,7 @@ function mostrarPk() {
       spriteImg(pk.speciesId, 92, pk.shiny),
       el('div', { class: 'hn-id-txt' }, [
         el('b', { text: `${pk.shiny ? 'Shiny ' : ''}${e?.nome ?? '?'}` }),
-        el('span', { class: 'hn-id-linha' }, [el('span', { class: 'tipos' }, tipos.map(tipoChip)), el('small', { text: `${pot} · qualidade ${fmt2.format(pk.quality)}${pk.ivsSupostos ? ' · IVs supostos' : ''}` })]),
+        el('span', { class: 'hn-id-linha' }, [el('span', { class: 'tipos' }, tipos.map(tipoChip)), el('small', { text: `${pot} · qualidade ${fmt3.format(pk.quality)}${pk.ivsSupostos ? ' · IVs supostos' : ''}` })]),
         sim?.stats ? el('span', { class: 'hn-id-stats' }, Object.entries(nomes).map(([k, n]) => el('span', {}, [el('small', { text: n }), el('b', { text: sim.stats[k] < 1e6 ? fmtInt.format(sim.stats[k]) : curto(sim.stats[k]) })]))) : null
       ].filter(Boolean))
     ]),
@@ -424,7 +425,7 @@ function mostrarPk() {
 async function lerTexto(t) {
   t = String(t || '').trim()
   if (!t) return false
-  const partes = t.split(/(?=^#\s[^#])/m).filter((x) => /^\s*[-*•]\s*\**(Esp[eé]cie|Species)/mi.test(x))
+  const partes = t.split(/(?=^#\s[^#])/m).filter((x) => /^\s*(?:[-*•·◦▪‣–—+>]\s*)?\**(Esp[eé]cie|Species)\**\s*[:：]/mi.test(x))
   if (partes.length > 1) {
     const lidos = []
     for (const parte of partes.reverse()) if (await lerTexto(parte)) lidos.push(st.pk)
@@ -444,6 +445,9 @@ async function lerTexto(t) {
   let sid = Number(f.speciesId) || null
   if (!sid && f.nome) sid = Number(motor.buscarEspecies(f.nome, 1)?.[0]?.speciesId) || null
   if (!sid) { status(`Não achei a espécie${f.nome ? ` "${f.nome}"` : ''}.`, 'erro'); return false }
+  if (!(Number(f.quality) > 0) && Number(f.nota) > 0) {
+    try { leitorMod ??= import('../calculadora/leitor.js'); const d = (await leitorMod).completarPelosStats?.({ ...f, speciesId: sid }, motor); if (d?.quality) f.quality = d.quality } catch {}
+  }
   definirPk({ ...f, speciesId: sid }, 'ficha')
   const faltam = !f.ivs || Object.keys(f.ivs).length < 6
   status(faltam ? 'Lido, mas a ficha não trouxe os IVs: usei 16 em todos.' : `Lido: Nv ${fmtInt.format(st.pk.level)}${f.tmElemental ? ' com Z-Move' : ''}${f.tmAoe ? ' e AoE' : ''}.`, faltam ? 'aviso' : 'ok')
@@ -461,6 +465,9 @@ async function lerImagem(arquivo) {
     const r = await m.lerPrint(arquivo, { buscarEspecies: motor.buscarEspecies, aoProgresso: (f) => { $('leitura-barra').style.width = `${Math.max(8, Math.min(100, (Number(f) || 0) * 100))}%` } })
     const f = r?.ficha
     if (!f?.speciesId || !motor.especie(f.speciesId)) throw new Error('espécie')
+    const completo = m.completarPelosStats?.(f, motor)
+    if (completo?.quality) f.quality = completo.quality
+    if (completo?.refino) f.refino = completo.refino
     definirPk(f, 'print')
     status(r.avisos?.length ? `Lido do print (${r.avisos.join('; ')}). Confira o nível.` : 'Lido do print. Confira o nível.', 'aviso')
   } catch {

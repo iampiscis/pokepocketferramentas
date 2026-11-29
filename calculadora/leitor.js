@@ -1154,6 +1154,73 @@ export function refinoPelosStats(pk, stats, motor) {
   return final && REFINAVEIS.every((k) => opcoes[k].includes(final[k]) || (base[k] === final[k] && (teste[k] - base[k]) / PASSO < 1)) ? refino : null
 }
 
+const QUAL_MIN = 500
+const QUAL_MAX = 2500
+
+function notaDe(motor, pk) {
+  const n = motor.simular(pk)?.nota
+  return Number.isFinite(n) ? n : null
+}
+
+export function qualidadePelosStats(pk, stats, nota, motor) {
+  if (!pk || typeof motor?.simular !== 'function') return null
+  const lista = (v) => (Array.isArray(v) ? v : [v]).map(Number).filter((x) => x > 0)
+  const velocidades = lista(stats?.speed)
+  const cache = new Map()
+  const vel = (q) => {
+    if (!cache.has(q)) cache.set(q, motor.simular({ ...pk, quality: q / 1000, refino: {} })?.stats?.speed ?? null)
+    return cache.get(q)
+  }
+  const notaLida = Number.isFinite(nota) && nota > 0 && nota <= 10 ? nota : null
+  const candidatos = []
+  for (const alvo of velocidades) {
+    if (!(vel(QUAL_MAX) >= alvo) || !(vel(QUAL_MIN) <= alvo)) continue
+    let lo = QUAL_MIN, hi = QUAL_MAX
+    while (lo < hi) {
+      const m = (lo + hi) >> 1
+      if (vel(m) >= alvo) hi = m
+      else lo = m + 1
+    }
+    for (let q = lo; q <= QUAL_MAX && vel(q) === alvo && candidatos.length < 60; q++) candidatos.push(q)
+  }
+  if (candidatos.length) {
+    const opcoes = candidatos.map((q) => {
+      const comQ = { ...pk, quality: q / 1000 }
+      const refino = stats ? refinoPelosStats(comQ, stats, motor) : null
+      const n = notaDe(motor, { ...comQ, refino: refino || {} })
+      return { q, refino, erro: notaLida != null && n != null ? Math.abs(n - notaLida) : 0 }
+    })
+    opcoes.sort((a, b) => (b.refino ? 1 : 0) - (a.refino ? 1 : 0) || a.erro - b.erro)
+    const o = opcoes[0]
+    if (notaLida != null && o.erro > 0.05 && !o.refino) return null
+    return { quality: o.q / 1000, refino: o.refino }
+  }
+  if (velocidades.length || notaLida == null) return null
+  let lo = QUAL_MIN, hi = QUAL_MAX
+  const n = (q) => notaDe(motor, { ...pk, quality: q / 1000, refino: pk.refino || {} }) ?? -1
+  if (n(QUAL_MAX) < notaLida || n(QUAL_MIN) > notaLida) return null
+  while (lo < hi) {
+    const m = (lo + hi) >> 1
+    if (n(m) >= notaLida) hi = m
+    else lo = m + 1
+  }
+  const q = Math.abs(n(lo) - notaLida) <= Math.abs(n(lo - 1) - notaLida) || lo <= QUAL_MIN ? lo : lo - 1
+  return Math.abs(n(q) - notaLida) <= 0.01 ? { quality: q / 1000, refino: null, soPelaNota: true } : null
+}
+
+export function completarPelosStats(ficha, motor) {
+  if (!ficha?.speciesId || typeof motor?.simular !== 'function') return null
+  const stats = ficha.statsOpcoes || ficha.stats
+  const lida = Number(ficha.quality) > 0 ? Number(ficha.quality) : null
+  if (lida && stats) {
+    const refino = refinoPelosStats(ficha, stats, motor)
+    if (refino) return { quality: lida, refino, deduzida: false }
+  }
+  const d = qualidadePelosStats(ficha, stats, Number(ficha.nota), motor)
+  if (d) return { quality: d.quality, refino: d.refino, deduzida: d.quality !== lida, soPelaNota: !!d.soPelaNota }
+  return lida ? { quality: lida, refino: null, deduzida: false } : null
+}
+
 const URL_IA = 'https://pokepocket-leitor.piscis.workers.dev/ler'
 const PIXELS_IA = 1150000
 const PRAZO_IA = 40000

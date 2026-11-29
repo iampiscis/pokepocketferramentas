@@ -1021,6 +1021,9 @@ async function carregarFicha(t) {
     statusFicha(`Não achei a espécie${f.nome ? ` "${f.nome}"` : ''}.`, 'erro')
     return false
   }
+  if (!(Number(f.quality) > 0) && Number(f.nota) > 0) {
+    try { const d = (await leitor()).completarPelosStats?.({ ...f, speciesId: sid }, motor); if (d?.quality) f.quality = d.quality } catch {}
+  }
   trocarPokemon({ ...f, speciesId: sid })
   statusFicha(`Lido: ${st.nomeHoje}, Nv ${fmt.format(st.hoje.level)}`, 'ok')
   return true
@@ -1143,12 +1146,14 @@ async function lerImagem(arquivo) {
   }
   let refino = f.refino || {}
   let refinoAviso = ''
-  if (f.stats) {
-    let deduzido = null
-    try { deduzido = (await leitor()).refinoPelosStats?.({ ...f, speciesId: sid }, f.statsOpcoes || f.stats, motor) } catch {}
-    if (deduzido) refino = deduzido
-    else refinoAviso = ' Não deu para conferir o refino; ajuste à mão.'
+  let completo = null
+  try { completo = (await leitor()).completarPelosStats?.({ ...f, speciesId: sid }, motor) } catch {}
+  if (completo?.quality) {
+    f.quality = completo.quality
+    if (r.faltando) r.faltando = r.faltando.filter((k) => k !== 'quality')
   }
+  if (completo?.refino) refino = completo.refino
+  else if (f.stats) refinoAviso = ' Não deu para conferir o refino; ajuste à mão.'
   if (f.zMove && !f.tmElemental) f.tmElemental = especie(sid)?.tipos?.[0] ?? null
   let ivsEstimados = null
   try { ivsEstimados = estimarIvs({ ...f, speciesId: sid, refino }) } catch {}
