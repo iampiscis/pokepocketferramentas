@@ -425,9 +425,8 @@ function pintarPerfil() {
       t?.o ? el('span', { class: 'jg-cab-ic outfit' }, [el('img', { src: `${BASE}o/${t.o}.png`, alt: '', onerror: (e) => { e.target.parentNode.classList.remove('outfit'); e.target.parentNode.innerHTML = svg(IC.jogador) } })]) : el('span', { class: 'jg-cab-ic', html: svg(IC.jogador) }),
       el('div', { class: 'jg-cab-txt' }, [
         el('div', { class: 'jg-cab-nome' }, [el('h2', { text: j.n }), g ? el('span', { class: 'jg-guild', style: /^#[0-9a-f]{3,8}$/i.test(g[2] || '') ? `--g:${g[2]}` : null, title: g[1] || g[0], text: g[0] }) : null]),
-
+        resumoTreinador(t, stats)
       ]),
-      resumoTreinador(t, stats),
       el('div', { class: 'jg-cab-acoes' }, [
         el('button', { type: 'button', class: 'jg-copiar', title: `Copiar o link do perfil de ${j.n}`, onclick: (e) => copiarLinkPerfil(e.currentTarget, j) }, [el('i', { class: 'jg-copiar-ic', html: svg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>') }), el('span', { text: 'Copiar link' })]),
         el('button', { type: 'button', class: 'jg-fechar', title: 'Fechar e voltar aos destaques', 'aria-label': 'Fechar perfil', onclick: voltarAosDestaques }, [el('span', { class: 'jg-fechar-x', html: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4) })])
