@@ -61,7 +61,6 @@ function sprite(p) {
   return img
 }
 const zona = (casa) => { const f = CASAS[casa]?.fileira ?? 0; return f === 0 ? 'frente' : f <= 2 ? 'meio' : 'fundo' }
-const alcance = (a) => (a > 1 ? `alcance ${a}` : 'corpo a corpo')
 function indicador(icone, texto, titulo) {
   return el('li', { class: `ind ind-${icone}`, title: titulo || null }, [ico(icone), el('span', { text: texto })])
 }
@@ -132,8 +131,8 @@ function pintar() {
     el('div', { class: 'ex-grade' }, [
       bloco('⚔', 'Formações vistas', 'Todas as formações do top 200 vistas em partidas contra as nossas contas.'),
       bloco('★', 'Ranking', 'Os 10 mais bem colocados em destaque; abaixo, o resto até o top 200.'),
-      bloco('↑', 'Tabuleiro', 'Adversário em cima. Passe o mouse num pokémon para ver o alcance e toque para abrir a ficha.'),
-      bloco('➶', 'Alcance', 'Espada luta colado, arco ataca de longe.')
+      bloco('↑', 'Tabuleiro', 'Lado do jogador, com a frente em cima.'),
+      bloco('➶', 'Ficha', 'Toque num pokémon para ver score, nota e golpes.')
     ])
   ])
   const info = el('button', { type: 'button', class: 'info', 'aria-expanded': 'false', 'aria-controls': 'pos-explica', 'aria-label': 'Como as formações são escolhidas', text: 'i' })
@@ -445,9 +444,6 @@ function usadoEm(dia) {
   return el('li', { class: 'pos-usado', title: 'Última partida em que essa formação foi usada' }, [ico('semana'), el('span', { text: `usada em ${fmtDia.format(d)}` })])
 }
 
-const CY_NOSSO = (f) => 13 + f
-const CY_DELES = (f) => 12 - f
-const distancia = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))
 const alcanceN = (a) => Math.max(1, Math.min(4, Math.round(Number(a) || 1)))
 
 const BOLA_SVG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff3df" fill-opacity=".34"/><path d="M2 50a48 48 0 0 1 96 0z" fill="#e0505c" fill-opacity=".5"/><rect x="2" y="46.5" width="96" height="7" fill="#10070c"/><circle cx="50" cy="50" r="14" fill="#10070c"/><circle cx="50" cy="50" r="8.5" fill="#f3e4cf" fill-opacity=".85"/></svg>')}")`
@@ -471,20 +467,7 @@ const observaBola = new ResizeObserver((itens) => { for (const it of itens) pint
 function cartao(j) {
   const ocupa = new Map(j.pks.map((p) => [p.casa, p]))
   const nossas = []
-  const deles = []
-  const tab = el('div', { class: 'pos-tab', role: 'group', 'aria-label': `Formação de ${j.nick}` }, [
-    el('span', { class: 'pos-canto deles', 'aria-hidden': 'true', text: 'Adversário' }),
-    el('span', { class: 'pos-canto nosso', 'aria-hidden': 'true', text: 'Formação' })
-  ])
-  for (let f = FILEIRAS.length - 2; f >= 0; f--) {
-    for (let cx = 11; cx <= 18; cx++) {
-      const c = CASAS.find((x) => x.fileira === f && x.cx === 29 - cx)
-      if (!c) { tab.append(el('span', { class: 'pos-fora', 'aria-hidden': 'true' })); continue }
-      const s = el('span', { class: `pos-casa inimiga${(cx + f) % 2 ? ' alt' : ''}`, 'aria-hidden': 'true' })
-      deles.push({ el: s, xy: [cx, CY_DELES(f)] })
-      tab.append(s)
-    }
-  }
+  const tab = el('div', { class: 'pos-tab so-nosso', role: 'group', 'aria-label': `Formação de ${j.nick}` })
   const meio = el('span', { class: 'pos-meio', 'aria-hidden': 'true' })
   tab.append(meio)
   observaBola.observe(tab)
@@ -497,11 +480,11 @@ function cartao(j) {
       if (!p) { tab.append(el('span', { class: `pos-casa nossa${alt}`, 'aria-hidden': 'true' })); continue }
       const n = alcanceN(p.alcance)
       const t = tierDe(p)
-      const b = el('button', { type: 'button', style: t ? `--t:${COR_TIER[t]}` : null, class: `pos-casa nossa ocupada${alt}${n > 1 ? ' longe' : ''}`, title: `${p.nome}${t ? ` · tier ${t}` : ''} · ${alcance(n)}`, 'aria-label': `${p.nome}${t ? `, tier ${t}` : ''}, ${alcance(n)}`, 'aria-pressed': 'false' }, [
+      const b = el('button', { type: 'button', style: t ? `--t:${COR_TIER[t]}` : null, class: `pos-casa nossa ocupada${alt}`, title: `${p.nome}${t ? ` · tier ${t}` : ''}`, 'aria-label': `${p.nome}${t ? `, tier ${t}` : ''}`, 'aria-pressed': 'false' }, [
         sprite(p),
         t ? el('span', { class: 'pos-casa-info', 'aria-hidden': 'true' }, [seloTier(p, 'pos-tier mini')]) : null
       ])
-      nossas.push({ el: b, p, n, xy: [cx, CY_NOSSO(f)] })
+      nossas.push({ el: b, p, n })
       tab.append(b)
     }
   }
@@ -509,22 +492,12 @@ function cartao(j) {
   let fixo = null
   const mostrar = (o) => {
     for (const x of nossas) { x.el.classList.toggle('sel', x === o); x.el.setAttribute('aria-pressed', String(x === o)) }
-    let total = 0
-    for (const d of deles) {
-      const ok = !!o && distancia(o.xy, d.xy) <= o.n
-      d.el.classList.toggle('alcanca', ok)
-      if (ok) total++
-    }
     tab.classList.toggle('mirando', !!o)
     if (!o) {
       legenda.replaceChildren(el('span', { class: 'pos-legenda-dica', text: 'Toque num pokémon para ver a ficha' }))
       return
     }
-    legenda.replaceChildren(
-      el('b', { text: o.p.nome }),
-      seloTier(o.p),
-      el('span', { class: `pos-legenda-alc${o.n > 1 ? ' longe' : ''}` }, [ico(o.n > 1 ? 'arco' : 'espada'), o.n > 1 ? `${o.n} casas` : 'corpo a corpo'])
-    )
+    legenda.replaceChildren(el('b', { text: o.p.nome }), seloTier(o.p))
   }
   for (const o of nossas) {
     o.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !fixo) mostrar(o) })
