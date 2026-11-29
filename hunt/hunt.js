@@ -446,7 +446,7 @@ async function lerTexto(t) {
   if (!sid && f.nome) sid = Number(motor.buscarEspecies(f.nome, 1)?.[0]?.speciesId) || null
   if (!sid) { status(`Não achei a espécie${f.nome ? ` "${f.nome}"` : ''}.`, 'erro'); return false }
   if (!(Number(f.quality) > 0) && Number(f.nota) > 0) {
-    try { leitorMod ??= import('../calculadora/leitor.js'); const d = (await leitorMod).completarPelosStats?.({ ...f, speciesId: sid }, motor); if (d?.quality) f.quality = d.quality } catch {}
+    try { leitorMod ??= import('../calculadora/leitor.js?v=20261129c'); const d = (await leitorMod).completarPelosStats?.({ ...f, speciesId: sid }, motor); if (d?.quality) f.quality = d.quality } catch {}
   }
   definirPk({ ...f, speciesId: sid }, 'ficha')
   const faltam = !f.ivs || Object.keys(f.ivs).length < 6
@@ -460,7 +460,7 @@ async function lerImagem(arquivo) {
   $('leitura').hidden = false
   $('leitura-barra').style.width = '8%'
   try {
-    leitorMod ??= import('../calculadora/leitor.js')
+    leitorMod ??= import('../calculadora/leitor.js?v=20261129c')
     const m = await leitorMod
     const r = await m.lerPrint(arquivo, { buscarEspecies: motor.buscarEspecies, aoProgresso: (f) => { $('leitura-barra').style.width = `${Math.max(8, Math.min(100, (Number(f) || 0) * 100))}%` } })
     const f = r?.ficha

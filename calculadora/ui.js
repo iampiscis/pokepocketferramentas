@@ -1038,7 +1038,7 @@ async function lerColado() {
 
 let leitorMod = null
 function leitor() {
-  leitorMod ??= import('./leitor.js').catch((err) => {
+  leitorMod ??= import('./leitor.js?v=20261129c').catch((err) => {
     leitorMod = null
     throw err
   })
