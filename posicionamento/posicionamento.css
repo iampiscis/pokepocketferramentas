@@ -13,6 +13,7 @@
 .pos-uso-barra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: inherit; background: linear-gradient(90deg, #e2a93f, #ffe9a3); }
 
 .pos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: stretch; }
+@media (min-width: 1500px) { .pos-grade { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .pos-card { --cor: #c9a24c; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: 8px; min-width: 0; padding: 10px 12px 8px; border-radius: 16px; background: rgba(21, 11, 16, 0.72); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor) 22%, rgba(255, 233, 163, 0.08)); }
 .pos-card.p1 { --cor: #ff6fae; }
 .pos-card.p2 { --cor: #b495ff; }
