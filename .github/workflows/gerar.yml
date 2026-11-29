@@ -27,6 +27,7 @@ jobs:
             /ferramentas/gerar-isolado.mjs
             /ferramentas/inicio.html
             /calculadora/
+            /hunt/
             /assets/
             !/assets/*.mp4
             !/assets/prints/
