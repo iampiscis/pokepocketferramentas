@@ -129,7 +129,7 @@ function pintar() {
   const explica = el('div', { id: 'pos-explica', class: 'explica explica-pop', role: 'dialog', 'aria-label': 'Como as formações são escolhidas', hidden: true }, [
     el('div', { class: 'ex-cab' }, [el('b', { text: 'Como as formações são escolhidas' })]),
     el('div', { class: 'ex-grade' }, [
-      bloco('⚔', 'Formações vistas', 'Todas as formações do top 200 vistas em partidas contra as nossas contas.'),
+      bloco('⚔', 'Formações reais', 'Formações que os jogadores do top 200 usaram em partidas de verdade.'),
       bloco('★', 'Ranking', 'Os 10 mais bem colocados em destaque; abaixo, o resto até o top 200.'),
       bloco('↑', 'Tabuleiro', 'Lado do jogador, com a frente em cima.'),
       bloco('➶', 'Ficha', 'Toque num pokémon para ver score, nota e golpes.')
