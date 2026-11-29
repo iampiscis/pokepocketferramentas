@@ -1291,10 +1291,10 @@ async function linkCurto(s, resumo) {
       if (!temImagem) {
         const enviar = async () => {
           const img = await comPrazo(imagemPrevia(s, resumo), 15000)
-          const ri = await comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: img }), 15000)
+          const ri = await comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': 'image/png', 'x-token': token }, body: img }), 15000)
           if (!ri.ok) throw new Error(`imagem ${ri.status}`)
         }
-        try { await enviar() } catch { setTimeout(() => enviar().catch(() => {}), 3000) }
+        try { await enviar() } catch { await new Promise((ok) => setTimeout(ok, 1500)); await enviar().catch(() => setTimeout(() => enviar().catch(() => {}), 4000)) }
       }
       return `${PREVIA}/${id}`
     } catch {

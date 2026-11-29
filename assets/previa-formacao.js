@@ -184,8 +184,10 @@ export function linkCurto(token, desenhar, reserva) {
       if (!/^[0-9A-Za-z]{7}$/.test(id || '')) return reserva
       if (!temImagem) {
         const png = await comPrazo(desenhar(), 15000)
-        const ri = await comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': png.type || 'image/jpeg' }, body: png }), 15000)
-        if (!ri.ok && ri.status !== 204) return reserva
+        const subir = () => comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': png.type || 'image/jpeg', 'x-token': token }, body: png }), 15000)
+        let ri = await subir().catch(() => null)
+        if (!ri?.ok) { await new Promise((ok) => setTimeout(ok, 1500)); ri = await subir().catch(() => null) }
+        if (!ri?.ok) return reserva
       }
       return `${PREVIA}/${id}`
     } catch {

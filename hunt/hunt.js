@@ -372,13 +372,13 @@ function mostrarPk() {
   const pot = ['', 'P1', 'P2', 'P3', 'P4', 'P5'][pk.potencia] || `P${pk.potencia}`
   const statsTxt = sim?.stats ? Object.entries(nomes).map(([k, n]) => `${n} ${curto(sim.stats[k])}`).join(' · ') : ''
   box.replaceChildren(
-    el('div', { class: 'hn-id-quem', title: statsTxt }, [
-      spriteImg(pk.speciesId, 48, pk.shiny),
+    el('div', { class: `hn-id-quem${pk.shiny ? ' shiny' : ''}`, title: statsTxt }, [
+      spriteImg(pk.speciesId, 92, pk.shiny),
       el('div', { class: 'hn-id-txt' }, [
         el('b', { text: `${pk.shiny ? 'Shiny ' : ''}${e?.nome ?? '?'}` }),
-        el('span', { class: 'tipos' }, tipos.map(tipoChip)),
-        el('small', { text: `${pot} · qualidade ${fmt2.format(pk.quality)}${pk.ivsSupostos ? ' · IVs supostos' : ''}` })
-      ])
+        el('span', { class: 'hn-id-linha' }, [el('span', { class: 'tipos' }, tipos.map(tipoChip)), el('small', { text: `${pot} · qualidade ${fmt2.format(pk.quality)}${pk.ivsSupostos ? ' · IVs supostos' : ''}` })]),
+        sim?.stats ? el('span', { class: 'hn-id-stats' }, Object.entries(nomes).map(([k, n]) => el('span', {}, [el('small', { text: n }), el('b', { text: sim.stats[k] < 1e6 ? fmtInt.format(sim.stats[k]) : curto(sim.stats[k]) })]))) : null
+      ].filter(Boolean))
     ]),
     el('label', { class: 'hn-campo' }, [el('span', { text: 'Nível (pokémon e treinador)' }), passo(pk.level, (n) => { st.pk.level = n; guardarNaEquipe(st.pk); salvar(); agendar() }, { rot: 'nível do pokémon', max: 200000 })]),
     el('label', { class: 'hn-campo' }, [el('span', { text: 'Z-Move' }), zSel]),
@@ -855,12 +855,13 @@ async function linkCurto() {
       const { id, temImagem } = await r.json()
       if (!/^[0-9A-Za-z]{7}$/.test(id || '')) return longo
       if (!temImagem) {
-        const enviar = async () => {
-          const img = await comPrazo(imagemDoLink(dados), 15000)
-          const ri = await comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': 'image/png' }, body: img }), 15000)
-          if (!ri.ok) throw new Error(`imagem ${ri.status}`)
+        const img = await comPrazo(imagemDoLink(dados), 15000).catch(() => null)
+        for (const espera of [0, 1200, 3000, 6000]) {
+          if (!img) break
+          if (espera) await new Promise((ok) => setTimeout(ok, espera))
+          const ri = await comPrazo(fetch(`${PREVIA}/i/${id}`, { method: 'POST', headers: { 'content-type': 'image/png', 'x-token': token }, body: img }), 15000).catch(() => null)
+          if (ri && (ri.ok || ri.status === 400 || ri.status === 413)) break
         }
-        await enviar().catch(() => setTimeout(() => enviar().catch(() => {}), 3000))
       }
       return `${PREVIA}/${id}`
     } catch {

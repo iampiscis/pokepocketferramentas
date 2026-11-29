@@ -147,7 +147,7 @@ a.estrela:hover::after { opacity: 1; }
 .abre { padding: 12px 0 10px; text-align: center; }
 .rotulo { display: inline-block; padding: 3px 12px; border-radius: 999px; font-family: var(--display); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); }
 h1 { margin-top: 6px; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 3.2vw, 40px); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; background: linear-gradient(180deg, #fffbe0 0%, #ffe066 40%, #ffb020 65%, #e8650f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 var(--linha)); }
-.abre p { max-width: 700px; margin: 6px auto 0; color: var(--suave); font-size: 15px; }
+.abre p { max-width: 700px; margin: 6px auto 0; color: var(--suave); font-size: 15px; text-wrap: balance; }
 
 .placa { position: relative; border-radius: 20px; padding: 14px 14px 18px; background: linear-gradient(var(--madeira-esc) 0 10px, var(--madeira) 10px calc(100% - 14px), var(--madeira-luz) calc(100% - 14px) calc(100% - 7px), var(--madeira) calc(100% - 7px)); box-shadow: inset 0 0 0 3px #480e1e, inset 0 0 0 6px var(--friso), inset 0 0 0 9px var(--madeira), 0 7px 0 var(--base), 0 11px 0 #480e1e, 0 24px 50px rgba(0, 0, 0, 0.45); }
 .vao { border-radius: 14px; background: var(--vao); box-shadow: inset 0 0 0 3px #480e1e, 0 3px 0 #e7a86d; }
