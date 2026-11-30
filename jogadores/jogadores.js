@@ -433,6 +433,8 @@ function pintarPerfil() {
       ])
     ]),
     fichaTreinador(t),
+    el('div', { class: 'jg-periodo' }, [
+    st.indice?.desde ? el('span', { class: 'jg-ficha-rot', text: `Pokémon · desde ${diaMes(st.indice.desde)}` }) : null,
     el('div', { class: 'jg-kpis' }, [
       kpi(IC.compra, `Compras · ${fmt.format(j.c.length)}`, [linha('o', c.o), linha('g', c.g)]),
       kpi(IC.venda, `Vendas · ${fmt.format(j.v.length)}`, [linha('o', v.o), linha('g', v.g)]),
@@ -443,6 +445,7 @@ function pintarPerfil() {
         el('span', { class: 'jg-kpi-linha num' }, [el('b', { text: fmt.format(j.s.length) }), el('small', { text: st.indice?.shiniesDesde ? `desde ${new Date(st.indice.shiniesDesde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : '' })]),
         melhorShiny ? el('span', { class: 'jg-kpi-linha nota', style: `--c:${faixa(melhorShiny[5])[2]}`, title: `Maior nota entre os shinies capturados: ${melhorShiny[2]}` }, [el('small', { class: 'rot', text: 'Maior nota' }), el('b', { text: fmt3.format(melhorShiny[5]) }), el('small', { class: 'shiny', text: melhorShiny[2] })]) : el('span', { class: 'jg-kpi-linha vazio' }, [el('small', { text: 'Sem nota registrada' })])
       ])
+    ])
     ]),
     ...[periodoComparado(j, kpi, linha)].filter(Boolean),
     el('div', { class: 'jg-barra' }, [
@@ -483,20 +486,28 @@ function resumoTreinador(t, stats) {
   return celulas.length ? el('div', { class: 'jg-resumo' }, celulas) : null
 }
 
+const diaMes = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+
 function periodoComparado(j, kpi, linha) {
   const desde = st.indice?.itensDesde
   if (!desde || !Array.isArray(j?.it)) return null
   const soma = (lista, m) => (lista || []).reduce((t, x) => t + (x[0] >= desde && x[7] === m ? Number(x[8]) || 0 : 0), 0)
   const [icg, ico, ivg, ivo] = j.it.map((x) => Number(x) || 0)
-  const data = new Date(desde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-  const trio = (nome, cg, co, vg, vo) => [
-    kpi(IC.compra, `${nome} comprados`, [linha('o', co), linha('g', cg)]),
-    kpi(IC.venda, `${nome} vendidos`, [linha('o', vo), linha('g', vg)]),
-    kpi(IC.saldo, `Saldo em ${nome.toLowerCase()}`, [linha('o', vo - co, { sinal: true }), linha('g', vg - cg, { sinal: true })])
+  const trio = ([cg, co, vg, vo], [rc, rv, rs]) => [
+    kpi(IC.compra, rc, [linha('o', co), linha('g', cg)]),
+    kpi(IC.venda, rv, [linha('o', vo), linha('g', vg)]),
+    kpi(IC.saldo, rs, [linha('o', vo - co, { sinal: true }), linha('g', vg - cg, { sinal: true })])
   ]
+  const pk = [soma(j.c, 'g'), soma(j.c, 'o'), soma(j.v, 'g'), soma(j.v, 'o')]
+  const it = [icg, ico, ivg, ivo]
+  const total = pk.map((x, i) => x + it[i])
   return el('div', { class: 'jg-periodo' }, [
-    el('span', { class: 'jg-ficha-rot', text: `Mesmo período · desde ${data}` }),
-    el('div', { class: 'jg-kpis' }, [...trio('Pokémon', soma(j.c, 'g'), soma(j.c, 'o'), soma(j.v, 'g'), soma(j.v, 'o')), ...trio('Itens', icg, ico, ivg, ivo)])
+    el('span', { class: 'jg-ficha-rot', text: `Pokémon e itens · desde ${diaMes(desde)}` }),
+    el('div', { class: 'jg-kpis' }, [
+      ...trio(pk, ['Pokémon comprados', 'Pokémon vendidos', 'Saldo em pokémon']),
+      ...trio(it, ['Itens comprados', 'Itens vendidos', 'Saldo em itens']),
+      ...trio(total, ['Total comprado', 'Total vendido', 'Saldo total'])
+    ])
   ])
 }
 
