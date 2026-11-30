@@ -433,7 +433,7 @@ function pintarPerfil() {
       ])
     ]),
     fichaTreinador(t),
-    el('div', { class: 'jg-periodo' }, [
+    ...(st.indice?.itensDesde ? [] : [el('div', { class: 'jg-periodo' }, [
     st.indice?.desde ? el('span', { class: 'jg-ficha-rot', text: `Pokémon · desde ${diaMes(st.indice.desde)}` }) : null,
     el('div', { class: 'jg-kpis' }, [
       kpi(IC.compra, `Compras · ${fmt.format(j.c.length)}`, [linha('o', c.o), linha('g', c.g)]),
@@ -446,7 +446,7 @@ function pintarPerfil() {
         melhorShiny ? el('span', { class: 'jg-kpi-linha nota', style: `--c:${faixa(melhorShiny[5])[2]}`, title: `Maior nota entre os shinies capturados: ${melhorShiny[2]}` }, [el('small', { class: 'rot', text: 'Maior nota' }), el('b', { text: fmt3.format(melhorShiny[5]) }), el('small', { class: 'shiny', text: melhorShiny[2] })]) : el('span', { class: 'jg-kpi-linha vazio' }, [el('small', { text: 'Sem nota registrada' })])
       ])
     ])
-    ]),
+    ])]),
     ...[periodoComparado(j, kpi, linha)].filter(Boolean),
     el('div', { class: 'jg-barra' }, [
       el('div', { class: 'jg-abas', role: 'tablist' }, ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.aba === id), class: 'jg-aba', onclick: () => { st.aba = id; st.mostrar = POR_PAGINA; pintarPerfil() } }, [
@@ -490,9 +490,9 @@ const diaMes = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', 
 
 function periodoComparado(j, kpi, linha) {
   const desde = st.indice?.itensDesde
-  if (!desde || !Array.isArray(j?.it)) return null
+  if (!desde) return null
   const soma = (lista, m) => (lista || []).reduce((t, x) => t + (x[0] >= desde && x[7] === m ? Number(x[8]) || 0 : 0), 0)
-  const [icg, ico, ivg, ivo] = j.it.map((x) => Number(x) || 0)
+  const [icg, ico, ivg, ivo] = (Array.isArray(j?.it) ? j.it : [0, 0, 0, 0]).map((x) => Number(x) || 0)
   const trio = ([cg, co, vg, vo], [rc, rv, rs]) => [
     kpi(IC.compra, rc, [linha('o', co), linha('g', cg)]),
     kpi(IC.venda, rv, [linha('o', vo), linha('g', vg)]),
