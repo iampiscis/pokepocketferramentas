@@ -497,21 +497,34 @@ function periodoComparado(j) {
   const itn = { c: { g: icg, o: ico }, v: { g: ivg, o: ivo } }
   const saldo = (x) => ({ g: x.v.g - x.c.g, o: x.v.o - x.c.o })
   const txt = (n, sinal) => (!n && !sinal ? '—' : `${sinal ? (n > 0 ? '+' : n < 0 ? '−' : '') : ''}${curto(Math.abs(n))}`)
-  const num = (m, n, { sinal = false, grande = false } = {}) => el('span', { class: `jg-cmp-num ${m === 'o' ? 'gema' : 'coin'}${grande ? ' grande' : ''}${sinal && n ? (n > 0 ? ' pos' : ' neg') : ''}` }, [moedaIc(m), el('b', { text: txt(n, sinal) })])
+  const tom = (n, sinal) => (sinal && n ? (n > 0 ? ' pos' : ' neg') : '')
   const pct = (a, t) => (t > 0 ? Math.round((100 * a) / t) : 0)
-  const barra = (m, p, i) => {
-    const t = p + i
-    return el('div', { class: 'jg-cmp-barra', title: t > 0 ? `Pokémon ${pct(p, t)}% · Itens ${pct(i, t)}%` : 'Sem valores no período' }, [
-      moedaIc(m),
-      el('span', { class: 'jg-cmp-trilho' }, t > 0 ? [el('i', { class: 'pk', style: `width:${(100 * p) / t}%` }), el('i', { class: 'it', style: `width:${(100 * i) / t}%` })] : [])
+  const trilho = (p, i, sinal) => {
+    const seg = (cls, esq, larg) => el('i', { class: cls, style: `left:${esq}%;width:${larg}%` })
+    if (!sinal) {
+      const t = p + i
+      return el('span', { class: 'jg-cmp-trilho', title: t > 0 ? `Pokémon ${pct(p, t)}% · Itens ${pct(i, t)}%` : 'Sem valores no período' }, t > 0 ? [seg('pk', 0, (100 * p) / t), seg('it', (100 * p) / t, (100 * i) / t)] : [])
+    }
+    const t = Math.abs(p) + Math.abs(i)
+    const wp = t > 0 ? (50 * Math.abs(p)) / t : 0
+    const wi = t > 0 ? (50 * Math.abs(i)) / t : 0
+    const esqP = p >= 0 ? 50 : 50 - wp
+    const esqI = i >= 0 ? (p >= 0 ? 50 + wp : 50) : (p < 0 ? 50 - wp - wi : 50 - wi)
+    return el('span', { class: 'jg-cmp-trilho saldo', title: 'Centro = zero; à direita ganhou, à esquerda gastou' }, [el('b', { class: 'zero' }), ...(t > 0 ? [seg('pk', esqP, wp), seg('it', esqI, wi)] : [])])
+  }
+  const parte = (cls, nome, m, n, sinal) => el('span', { class: `jg-cmp-parte ${cls}` }, [el('span', { class: 'jg-cmp-pt' }), el('small', { text: nome }), el('b', { class: `${m === 'o' ? 'gema' : 'coin'}${tom(n, sinal)}`, text: txt(n, sinal) })])
+  const coluna = (m, p, i, sinal) => {
+    const tot = p + i
+    return el('div', { class: `jg-cmp-col ${m === 'o' ? 'gema' : 'coin'}` }, [
+      el('span', { class: `jg-cmp-tot${tom(tot, sinal)}` }, [moedaIc(m), el('b', { text: txt(tot, sinal) })]),
+      trilho(p, i, sinal),
+      parte('pk', 'Pokémon', m, p, sinal),
+      parte('it', 'Itens', m, i, sinal)
     ])
   }
-  const legenda = (cls, nome, x, sinal) => el('div', { class: `jg-cmp-leg ${cls}` }, [el('span', { class: 'jg-cmp-pt' }), el('span', { class: 'jg-cmp-nome', text: nome }), num('o', x.o, { sinal }), num('g', x.g, { sinal })])
-  const bloco = (ic, titulo, p, i, { sinal = false } = {}) => el('div', { class: 'jg-cmp-bloco' }, [
+  const bloco = (ic, titulo, p, i, { sinal = false } = {}) => el('div', { class: `jg-cmp-bloco${sinal ? ' saldo' : ''}` }, [
     el('span', { class: 'jg-kpi-rot', html: `${svg(ic)}<span>${titulo}</span>` }),
-    el('div', { class: 'jg-cmp-total' }, [num('o', p.o + i.o, { sinal, grande: true }), num('g', p.g + i.g, { sinal })]),
-    sinal ? el('p', { class: 'jg-cmp-nota', text: 'Vendido menos comprado, somando pokémon e itens.' }) : el('div', { class: 'jg-cmp-barras' }, [barra('o', p.o, i.o), barra('g', p.g, i.g)]),
-    el('div', { class: 'jg-cmp-legs' }, [legenda('pk', 'Pokémon', p, sinal), legenda('it', 'Itens', i, sinal)])
+    el('div', { class: 'jg-cmp-cols' }, [coluna('o', p.o, i.o, sinal), coluna('g', p.g, i.g, sinal)])
   ])
   return el('div', { class: 'jg-periodo' }, [
     el('span', { class: 'jg-ficha-rot', text: `Pokémon e itens · desde ${diaMes(desde)}` }),
