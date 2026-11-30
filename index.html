@@ -17,10 +17,10 @@
   <meta name="twitter:image" content="https://iampiscis.github.io/pokepocketferramentas/assets/previa-ferramentas.png?v=202611291824" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="../assets/icone.png" />
-  <link rel="stylesheet" href="../assets/ferramentas.css?v=20261129x" />
+  <link rel="stylesheet" href="../assets/ferramentas.css?v=20261130m" />
   <script src="../assets/ferramentas.js?v=20261129m" defer></script>
   <script>document.documentElement.classList.add('sem-vt'); document.documentElement.classList.add('so-ferr'); document.documentElement.dataset.isolado = '/pokepocketferramentas/'</script>
-  <link rel="stylesheet" href="calc.css?v=20261129w" />
+  <link rel="stylesheet" href="calc.css?v=20261130a" />
   <style>
     .inicio-abre { padding: 24px 0 4px; }
     .inicio-abre h1 { font-size: clamp(34px, 4.4vw, 52px); }
@@ -244,6 +244,34 @@
     .cr-abas-linha .cr-aba[aria-selected="true"] { box-shadow: 0 3px 0 var(--ouro-esc); }
     @media (max-width: 1240px) { .cr-abas-linha .cr-aba { gap: 6px; padding: 0 6px; font-size: 13px; } .cr-abas-linha .cr-aba svg { width: 17px; height: 17px; } }
     @media (min-width: 861px) and (max-width: 1080px) { .cr-abas-linha .cr-aba svg { display: none; } }
+    @media (max-width: 560px) {
+      .cr { --espia: 16px; --vao: 8px; }
+      .cr-abas-linha .cr-aba { padding: 0; }
+      .cr-abas-linha .cr-aba .cr-aba-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .cr-slide { padding: 10px 10px 18px; }
+      .sl-texto { padding: 0 4px; }
+      .cr-slide h2 { font-size: 22px; }
+      .cartao-ir { min-height: 44px; }
+      .pv-tag, .pv-nota em, .pv-hn-h small, .pv-hn-x small, .pv-hn-s, .pv-linha, .pv-nivel-txt small, .pv-pos-info small { font-size: 12px; }
+      .cr-pausa { height: 40px; }
+      .pv-hunt { padding: 12px; }
+      .pv-hn-l { padding: 6px 10px 6px 6px; }
+      .atalhos { display: grid; gap: 8px; font-size: 13px; }
+      .at-grupo { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 0 2px; padding: 6px 4px 4px; border-radius: 16px; }
+      .at-grupo > span { flex: 1 0 100%; margin: 0; padding: 0 8px; font-size: 12px; text-align: center; }
+      .atalhos a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; }
+    }
+    @media (max-width: 400px) { .atalhos a { padding: 0 4px; } }
+    @container (max-width: 300px) {
+      .pv-calc { gap: 10px; padding: 10px 12px; }
+      .pv-calc-arte { --s: 76px; }
+      .pv-linha { gap: 5px; font-size: 12px; }
+      .pv-linha b { font-size: 16px; }
+      .pv-barra { min-width: 36px; }
+      .pv-nota em { font-size: 12px; }
+      .pv-pos { --cel: 17px; gap: 8px; padding: 10px; }
+      .pv-pos-info small, .pv-pos-info span { white-space: nowrap; }
+    }
   </style>
 </head>
 <body>

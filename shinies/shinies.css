@@ -143,3 +143,31 @@ html.embed .sh-rodape { display: none; }
 .sh-pilula-txt small, .sh-score small, .sh-d small, .sh-novo { font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .sh-score b { text-shadow: none; }
 .sh-cartao.sh-recente { box-shadow: inset 0 0 0 1.5px rgba(94, 230, 154, 0.55), 0 10px 26px rgba(0, 0, 0, 0.5); }
+@media (max-width: 600px) {
+  .sh .ind { height: 28px; font-size: 12px; }
+  .sh-seg button { height: 40px; }
+  .sh-seg button small, .sh-pilula-txt small, .sh-contador { font-size: 12px; }
+  .sh-campo { height: 40px; }
+  .sh-grupo .sh-seg button { height: 36px; font-size: 13px; }
+  .sh-limpar { height: 40px; }
+  .sh-chip { height: 36px; font-size: 13px; }
+  .sh-topo { grid-template-areas: "arte nome score" "linha2 linha2 linha2" "meta meta meta"; row-gap: 8px; }
+  .sh-arte { grid-area: arte; }
+  .sh-id { display: contents; }
+  .sh-nome { grid-area: nome; align-self: center; }
+  .sh-linha2 { grid-area: linha2; align-self: start; }
+  .sh-meta { grid-area: meta; }
+  .sh-score { grid-area: score; }
+  .sh-tipo { font-size: 12px; }
+  .sh-meta .sh-origem, .sh-novo, .sh-score small, .sh-d small, .sh-fora { font-size: 12px; }
+  .sh-faixa { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .sh-faixa small { max-width: none; white-space: normal; font-size: 12px; }
+  .sh-d { height: 28px; line-height: 28px; }
+  .sh-d b { font-size: 13px; }
+}
+@media (max-width: 400px) {
+  .sh-rodape { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sh-d { justify-content: center; padding: 0 4px; }
+  .sh-lado { grid-column: 1 / -1; }
+  .sh-pilula { gap: 6px; padding: 0 10px; }
+}

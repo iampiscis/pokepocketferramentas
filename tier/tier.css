@@ -211,3 +211,17 @@ html.embed, html.embed body { height: auto; overflow: visible; overscroll-behavi
 .poke-nome.n3, .parcial { font-size: 11px; }
 .poke:hover, .chip-tipo:hover, .ir-pos:hover { transform: none; }
 .poke:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor) 55%, transparent); }
+
+@media (max-width: 560px) {
+  #todas { height: 44px; }
+  .ind { font-size: 12px; }
+  .parcial { font-size: 12px; }
+  .poke { grid-template-rows: auto 1fr auto; }
+  .poke-nome, .poke-nome.n1, .poke-nome.n2, .poke-nome.n3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: center; white-space: normal; text-overflow: clip; font-size: 12px; letter-spacing: 0; }
+  .poke-shiny { font-size: 12px; }
+  .chip-tipo, .limpa-tipos { padding-top: 8px; padding-bottom: 8px; }
+  .ficha .f-score small, .ficha .f-def-tipos .tipo, .ficha .f-mult small, .ficha .f-def-nota { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .faixa-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -122,7 +122,8 @@ function podio(ord) {
   const cartao = (j, i) => {
     if (!j) return el('div', { class: 'farm-pod vazio' })
     const pk = j.pk
-    const mini = [m !== 'xph' ? `${curto(j.xph)} XP/h` : null, m !== 'coinsh' && ehNum(j.coinsh) ? `≈${curto(j.coinsh)} coins/h` : null, m !== 'kph' ? `${fmt.format(Math.round(j.kph))} abates/h` : null].filter(Boolean)
+    const mini = [m !== 'xph' ? [curto(j.xph), 'XP/h'] : null, m !== 'coinsh' && ehNum(j.coinsh) ? [`≈${curto(j.coinsh)}`, 'coins/h'] : null, m !== 'kph' ? [fmt.format(Math.round(j.kph)), 'abates/h'] : null].filter(Boolean)
+    const par = (v, u) => [el('span', { class: 'pod-v', text: v }), ' ', el('span', { class: 'pod-u', text: u })]
     return el('div', { class: `farm-pod p${i + 1}` }, [
       i === 0 ? el('i', { class: 'pod-brilho', 'aria-hidden': 'true' }) : null,
       el('span', { class: 'pod-lugar', text: `${i + 1}º` }),
@@ -130,8 +131,8 @@ function podio(ord) {
       el('span', { class: 'pod-nome' }, [el('strong', { class: 'pos-nick' }, [el('span', { text: j.nick })]), guildTag(j.guild)]),
       el('small', { class: 'pod-pkn', text: pk ? `${pk.shiny ? 'Shiny ' : ''}${pk.nome}` : 'Pokémon não exposto' }),
       el('b', { class: 'pod-valor' }, [valor(j), el('small', { text: rot })]),
-      el('span', { class: 'pod-mini' }, mini.map((t) => el('span', { text: t }))),
-      el('span', { class: 'pod-hunt', text: ehNum(j.hunt) ? `Hunt Nv ${fmt.format(j.hunt)}` : '' })
+      el('span', { class: 'pod-mini' }, mini.map(([v, u]) => el('span', {}, par(v, u)))),
+      el('span', { class: 'pod-hunt' }, ehNum(j.hunt) ? [el('span', { class: 'pod-u', text: 'Hunt' }), ' ', el('span', { class: 'pod-v', text: `Nv ${fmt.format(j.hunt)}` })] : [])
     ])
   }
   return [cartao(ord[1], 1), cartao(ord[0], 0), cartao(ord[2], 2)]

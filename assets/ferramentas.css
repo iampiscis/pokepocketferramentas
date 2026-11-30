@@ -329,3 +329,14 @@
   .so-ferr .topo .secoes[data-ferr] .sec-botao .seta { display: none; }
   .so-ferr .topo .secoes[data-ferr] .sec-botao { padding: 0 10px; }
 }
+@media (max-width: 600px) {
+  .so-ferr .topo .marca { min-height: 40px; }
+  .so-ferr .marca-ferr { font-size: 12px; }
+  .apoie-pop .apoie-fechar { width: 40px; height: 40px; top: 10px; right: 10px; }
+  .apoie-pop .apoie-rot2, .apoie-pop .apoie-ou, .apoie-pop .apoie-nome small, .apoie-pop .apoie-op .apoie-alerta, .apoie-pop .apoie-campo code.apoie-end { font-size: 12px; }
+}
+@media (max-width: 400px) {
+  .so-ferr .topo .envolve { gap: 6px; }
+  .so-ferr .acoes-topo .coracao { margin-left: 0; }
+  .so-ferr .marca { gap: 6px; }
+}

@@ -537,3 +537,46 @@ html.embed .envolve.largo { padding: 0; }
 .pas-carga-bola, .pas-carga b { display: none; }
 .pas-carga i { width: 180px; height: 3px; }
 .pas-carga em { background: var(--ouro); }
+main > .pas-como-pop { margin: auto; }
+@media (max-width: 600px) {
+  .pas-modos button, .pt-lados button { height: 40px; }
+  .pt-lados button em, .pas-canto, .pas-gat, .pas-linha .pas-gat, .pas-pk-nome, .pas-achado-txt small, .pt-membro-txt small, .pt-regra-txt small, .pt-estado, .pcp-hp span, .pcp-golpes span, .pcp-card small, .pt-membro .pas-achado-pas, .modo-time .pt-rodada { font-size: 12px; }
+  .pas-linha .pas-gat { line-height: 16px; }
+  .pas-txt, .modo-time .pas-txt { font-size: 12px; }
+  .pas-busca input, .modo-time .pt-lado .pas-busca input { height: 44px; font-size: 16px; }
+  .pas-achado { min-height: 44px; }
+  .pas-filtros button { height: 40px; }
+  .pas-como { height: 44px; }
+  .pas-bt { width: 40px; height: 40px; }
+  .pcp-fechar { width: 40px; height: 40px; }
+  .pt-cab button { height: 40px; padding: 0 14px; font-size: 13px; }
+  .pt-cab .pt-copiar span { font-size: 13px; }
+  .pt-lista { grid-template-rows: none; grid-auto-rows: auto; }
+  .pt-membro { grid-template-columns: 40px minmax(0, 1fr) 40px 40px; grid-template-areas: "img txt shiny tirar" "img pas shiny tirar"; align-items: center; row-gap: 4px; height: auto; min-height: 56px; padding: 6px 4px 6px 6px; }
+  .pt-membro > .pas-pk-img { grid-area: img; width: 40px; height: 40px; }
+  .pt-membro > .pt-membro-txt { grid-area: txt; }
+  .pt-membro > .pas-achado-pas { grid-area: pas; justify-self: start; width: auto; max-width: 100%; }
+  .pt-membro > .pt-shiny { grid-area: shiny; width: 40px; height: 40px; }
+  .pt-membro > .pt-shiny svg { width: 17px; height: 17px; }
+  .pt-membro > .pt-tirar { grid-area: tirar; width: 40px; height: 40px; }
+  .pt-membro > .pt-tirar svg { width: 15px; height: 15px; }
+  .pt-membro-txt b { -webkit-line-clamp: 1; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pt-vaga { height: 48px; }
+  .pt-regra-txt b, .pt-regra-txt small { white-space: normal; overflow-wrap: normal; }
+  .pt-alertas li.pt-regra { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .pt-estado { width: auto; min-width: 64px; height: 24px; padding: 0 8px; }
+  .pas-resumo { display: block; -webkit-line-clamp: none; white-space: normal; overflow: visible; }
+  .pas-quem-lista { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: 320px; }
+  .pas-pk { padding: 5px 4px 6px; }
+  .pas-pk-nome { white-space: normal; overflow-wrap: normal; text-align: center; line-height: 1.15; }
+  .pas-quando li { border-radius: 14px; text-align: center; }
+  #pt-achados .pas-achado { grid-template-columns: 30px 36px minmax(0, 1fr) auto; }
+  #pt-achados .pt-shiny { width: 36px; height: 36px; }
+  .pas-achado-txt b, .pas-achado-txt small { white-space: normal; overflow-wrap: normal; }
+}
+@media (max-width: 400px) {
+  .pas-palco { padding: 12px 8px; }
+  .pas-cab { gap: 10px; }
+  .pas-ic.grande { width: 40px; height: 40px; font-size: 22px; }
+  .pas-cab h2 { font-size: 21px; }
+}

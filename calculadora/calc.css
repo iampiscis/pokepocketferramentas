@@ -784,3 +784,32 @@ main { display: flex; flex-direction: column; min-height: calc(100vh - var(--alt
 main > * { flex: none; }
 main > .final { margin-top: auto; }
 main > :has(+ .final) { margin-bottom: 56px; }
+
+@media (max-width: 560px) {
+  #calc .visor-acoes { gap: 6px; }
+  #calc .visor-hunt { width: 40px; height: 40px; padding: 0; }
+  #calc .visor-hunt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #calc .visor-id { gap: 8px; }
+  #calc .id-nome-linha strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #calc .v-tier { position: relative; }
+  #calc .v-tier::after { content: ""; position: absolute; inset: -10px -8px; }
+  #calc .v-nome, #calc .tipo, #calc .etiqueta, #calc .id-dados small, #calc .id-ivs small, #calc .id-sub, #calc .golpe-num small, #calc .luta-rot, #calc .v-melhor, #calc .pr-hoje span, #calc .v-cel .delta, #calc .celula > span, #calc .stat-c small, #calc .pd-chip { font-size: 12px; }
+  .calc-incerto #calc .visor-topo::after { font-size: 12px; }
+  #calc .v-cel.preco-v .v-val.rosa { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+  #calc .novo-rot small { display: none; }
+}
+@media (max-width: 400px) {
+  #calc .visor-id .sprite { zoom: 0.55; }
+  #calc .visor-topo { column-gap: 8px; }
+  #calc .v-cel.preco-v .v-rot .ico-v { display: none; }
+  #calc .v-melhor { margin-left: 4px; padding: 1px 5px; }
+  #calc .pc { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "rot valor" "desc valor"; row-gap: 0; }
+}
+@media (max-width: 359px) {
+  #calc .visor-id .sprite, #calc .novo-colar svg { display: none; }
+  #calc .novo-colar .campo { padding: 0 10px; }
+  #calc .novo-colar .campo::placeholder { font-size: 14px; }
+  #calc .cab-cartao { column-gap: 8px; }
+  #calc .cab-cartao h2 { font-size: 15px; }
+  #calc .cab-cartao .botao-leve { padding: 6px 8px; }
+}

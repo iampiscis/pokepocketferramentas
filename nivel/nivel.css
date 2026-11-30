@@ -216,3 +216,14 @@ html.embed .ceu, html.embed .topo, html.embed .abre, html.embed .final { display
 .nl-rt-rot { font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .nv-rot, .nv-campos label > span:first-child { font-family: var(--texto); font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .chip-nv:hover { transform: none; }
+
+@media (max-width: 560px) {
+  .nv .nv-rot small, .nv .nv-campos label > span small, .nv .nl-marco-pct { font-size: 12px; }
+  .nv .chip-nv { min-height: 40px; padding: 4px 13px; }
+  .nv .nv-da-hunt .chip-nv { height: auto; }
+  .nv .nv-hunt { display: inline-block; padding: 10px 0; margin: -10px 0; }
+  .nv .nv-da-hunt-cab small { overflow: visible; white-space: normal; text-overflow: clip; }
+}
+@media (max-width: 400px) {
+  .nv .nl-marcos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

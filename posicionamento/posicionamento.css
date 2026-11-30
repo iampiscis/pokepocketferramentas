@@ -317,3 +317,32 @@ button.pos-uso:hover { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.35); }
 .pos-lado { font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .pos-canto { font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .pos-tier.mini { width: 26px; min-width: 26px; height: 15px; font-size: 11px; }
+
+@media (max-width: 560px) {
+  .pos-uso-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.2; }
+  .pos-card-cab .pos-nick { flex-shrink: 0; max-width: 100%; }
+  .pos-tab.so-nosso { max-width: 400px; }
+  .pos-casa-info .pos-tier.mini { width: 26px; min-width: 26px; height: 16px; font-size: 12px; }
+  .pos-link { position: relative; }
+  .pos-link::after, .pos-aviso-fechar::after { content: ""; position: absolute; inset: -7px; }
+  .pos-pop-fechar, .pf-fechar { width: 40px; height: 40px; }
+  .pos-chip, .pos-chip-limpar { height: 40px; }
+  .pos-pk-op { min-height: 44px; }
+  .pos-outro-meta, .pos-outro-nome .pos-guild { font-size: 12px; }
+  .pos-outro-nome .pos-guild { height: 22px; }
+  .pos-uso-txt { grid-template-columns: minmax(0, 1fr); align-self: stretch; align-content: space-between; }
+  .pos-outro-nome { flex-wrap: wrap; row-gap: 2px; }
+  .pos-outro .pos-nick { flex-shrink: 0; max-width: 100%; }
+  .pos-outro-meta { flex-wrap: wrap; row-gap: 0; overflow: visible; }
+}
+@media (max-width: 480px) {
+  .pf-tab th, .pf-tab td { padding: 7px 4px; }
+  .pf-barra { min-width: 36px; }
+  .pf-tile-s { font-size: 12px; }
+  .pf-golpe-nome b { white-space: normal; }
+}
+@media (max-width: 360px) {
+  .pos-usos-lista { grid-template-columns: minmax(0, 1fr); }
+  .pf-tab { font-size: 13px; }
+  .pf-iv .pf-barra { display: none; }
+}
