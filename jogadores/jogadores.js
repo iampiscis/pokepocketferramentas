@@ -22,7 +22,8 @@ const IC = {
   topo: '<path d="M8 3.5h8V9a4 4 0 0 1-8 0z"/><path d="M8 5.5H5a3 3 0 0 0 3.2 4M16 5.5h3a3 3 0 0 1-3.2 4M12 13v3.5M8.5 20.5h7M9.5 16.5h5v4h-5z"/>',
   maior: '<path d="M4 19.5h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/>',
   ordem: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
-  jogador: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'
+  jogador: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  item: '<path d="M9.5 3.5h5M10.5 3.5v4.6l-4.4 7.6a4 4 0 0 0 3.5 5.8h4.8a4 4 0 0 0 3.5-5.8l-4.4-7.6V3.5"/><path d="M7.6 14.5h8.8"/>'
 }
 
 const st = { indice: null, nomes: [], fatias: new Map(), atual: null, aba: 'c', moeda: '', busca: '', ordem: 'recentes', mostrar: POR_PAGINA, motorPronto: false }
@@ -444,6 +445,7 @@ function pintarPerfil() {
         melhorShiny ? el('span', { class: 'jg-kpi-linha nota', style: `--c:${faixa(melhorShiny[5])[2]}`, title: `Maior nota entre os shinies capturados: ${melhorShiny[2]}` }, [el('small', { class: 'rot', text: 'Maior nota' }), el('b', { text: fmt3.format(melhorShiny[5]) }), el('small', { class: 'shiny', text: melhorShiny[2] })]) : el('span', { class: 'jg-kpi-linha vazio' }, [el('small', { text: 'Sem nota registrada' })])
       ])
     ]),
+    ...[itensDoPeriodo(j.it)].filter(Boolean),
     el('div', { class: 'jg-barra' }, [
       el('div', { class: 'jg-abas', role: 'tablist' }, ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.aba === id), class: 'jg-aba', onclick: () => { st.aba = id; st.mostrar = POR_PAGINA; pintarPerfil() } }, [
         el('span', { html: svg(id === 'c' ? IC.compra : id === 'v' ? IC.venda : IC.shiny) }), el('span', { text: nome }), el('em', { text: fmt.format(j[id].length) })
@@ -480,6 +482,18 @@ function resumoTreinador(t, stats) {
   if (gm != null) celulas.push(moeda('o', gm, 'Gemas'))
   if (cn != null) celulas.push(moeda('g', cn, 'Coins'))
   return celulas.length ? el('div', { class: 'jg-resumo' }, celulas) : null
+}
+
+function itensDoPeriodo(it) {
+  const desde = st.indice?.itensDesde
+  if (!desde || !Array.isArray(it)) return null
+  const [cg, co, vg, vo] = it.map((x) => Number(x) || 0)
+  const data = new Date(desde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const celula = (rot, m, v) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${rot} ${fmt.format(v)} ${m === 'o' ? 'Gemas' : 'Coins'} em itens desde ${data}` }, [el('small', { text: rot }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: !v ? '—' : v < 100 && !Number.isInteger(v) ? fmt1.format(v) : curto(v) })])])
+  return el('div', { class: 'jg-resumo jg-itens' }, [
+    el('div', { class: 'jg-res jg-itens-rot' }, [el('span', { class: 'jg-itens-ic', html: svg(IC.item) }), el('span', {}, [el('b', { text: 'Itens' }), el('small', { text: `desde ${data}` })])]),
+    celula('Comprou', 'o', co), celula('Comprou', 'g', cg), celula('Vendeu', 'o', vo), celula('Vendeu', 'g', vg)
+  ])
 }
 
 function fichaTreinador(t) {

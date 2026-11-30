@@ -202,3 +202,9 @@
 .jg-res.gema { background: rgba(255, 158, 210, 0.06); }
 .jg-res.coin { background: rgba(233, 212, 154, 0.05); }
 @media (max-width: 900px) { .jg-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .jg-res:nth-child(n + 4) { box-shadow: inset 0 1px 0 rgba(255, 233, 163, 0.1); } .jg-res:nth-child(5), .jg-res:nth-child(6), .jg-res:nth-child(2), .jg-res:nth-child(3) { box-shadow: inset 1px 0 0 rgba(255, 233, 163, 0.1), inset 0 1px 0 rgba(255, 233, 163, 0); } }
+.jg-itens-rot { display: flex; align-items: center; gap: 8px; }
+.jg-itens-rot > span:last-child { display: grid; gap: 2px; }
+.jg-itens-rot b { font-family: var(--texto); font-size: 13px; font-weight: 800; color: var(--ouro); }
+.jg-itens-ic { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--ouro); background: rgba(255, 211, 77, 0.12); }
+.jg-itens-ic svg { width: 14px; height: 14px; }
+@media (max-width: 900px) { .jg-resumo.jg-itens { display: inline-flex; flex-wrap: wrap; } }
