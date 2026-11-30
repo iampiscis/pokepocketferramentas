@@ -44,7 +44,7 @@ const PADRAO = {
   ordem: 'xp', soLiberadas: true, semMortes: false, regiao: ''
 }
 const PREVIA = 'https://pokepocket.piscis.workers.dev'
-const RAW_SERVIDOR_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocket/servidor/servidor.json'
+const RAW_SERVIDOR_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/servidor/servidor.json'
 const st = { c: null, pk: null, op: { ...PADRAO }, r: null, mostrar: PASSO_LISTA, aberto: null, especiesHunt: [], equipe: [], servidor: null }
 try {
   const salvo = JSON.parse(localStorage.getItem(CHAVE)) || {}

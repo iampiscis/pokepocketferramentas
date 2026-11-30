@@ -380,7 +380,7 @@ async function versaoDoCodigo(nome) {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12)
 }
 
-const MODELO_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocket/modelo/preco-mercado.json'
+const MODELO_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/modelo/preco-mercado.json'
 
 async function carregarModeloPreco() {
   const [prever, entrada] = await Promise.all([versaoDoCodigo('preco-mercado.js'), versaoDoCodigo('preco-mercado-entrada.js')])
@@ -397,7 +397,7 @@ async function carregarModeloPreco() {
   return pub
 }
 
-const CAMBIO_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocket/cambio/cambio.json'
+const CAMBIO_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/cambio/cambio.json'
 let cambioCache = null
 async function cambioMercado() {
   if (!cambioCache || Date.now() - cambioCache.lido > 10 * 60000) {

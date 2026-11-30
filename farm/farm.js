@@ -71,7 +71,7 @@ const indicador = (icone, texto, titulo) => el('li', { class: `ind ind-${icone}`
 let dados = null
 let ordem = 'xph'
 
-const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocket/contents/farm.json?ref=farm'
+const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocketferramentas/contents/farm.json?ref=farm'
 async function lerJson(url, headers = {}) {
   const r = await fetch(url, { cache: 'no-cache', headers })
   if (!r.ok) throw new Error(`HTTP ${r.status}`)

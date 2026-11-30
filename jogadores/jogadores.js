@@ -1,7 +1,7 @@
 import * as motor from '../calculadora/motor.js'
 
 const LOCAL = new URLSearchParams(location.search).get('dados') === 'local'
-const BASE = LOCAL ? '/jogteste/' : 'https://raw.githubusercontent.com/iampiscis/pokepocket/jogadores/'
+const BASE = LOCAL ? '/jogteste/' : 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/jogadores/'
 const POR_PAGINA = 40
 const FAIXAS = [[1, 'Extremamente fraco', '#b0b5bc'], [2, 'Fraco', '#c94444'], [3, 'Mediano', '#f08830'], [4, 'Razoável', '#3a9a5c'], [5, 'Bom', '#8ee4a8'], [6, 'Forte', '#42ff9a'], [7, 'Poderoso', '#c8b4ff'], [8, 'Mítico', '#d896ff'], [9, 'Lendário', '#ffb8dc'], [Infinity, 'Divino', '#ff7ec8']]
 const ABAS = [['c', 'Compras'], ['v', 'Vendas'], ['s', 'Shinies capturados']]

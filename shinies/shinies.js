@@ -17,7 +17,7 @@ const CURVA = 1.8
 const ORDENS = [['recentes', 'Captura recente'], ['favoritos', 'Mais favoritados'], ['nota', 'Maior nota'], ['pvp', 'Maior Score PvP'], ['pvpJogo', 'Maior Score PvE'], ['preco', 'Menor preço']]
 const LADOS = [['todos', 'Todos'], ['venda', 'À venda'], ['fora', 'Fora']]
 const POR_PAGINA = 30
-const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocket/contents/shinies.json?ref=shinies'
+const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocketferramentas/contents/shinies.json?ref=shinies'
 const A_CADA = 60000
 const NOVO_POR = 10 * 60000
 const DIA = 24 * 3600000
