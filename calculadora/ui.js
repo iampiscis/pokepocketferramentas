@@ -935,6 +935,7 @@ async function pintarPreco(seq, pkH, rh, pkS, rs) {
     detalhes.push(el('span', { class: 'pd-conf' }, ['Confiança', el('span', { class: 'pd-barra', 'aria-hidden': 'true' }, [el('i', { style: `width:${c}%` })]), el('b', { text: `${c}%` })]))
   }
   if (Number(ds.vendas) > 0) detalhes.push(el('span', { class: 'pd-txt', text: `${fmt.format(ds.vendas)} vendas da espécie` }))
+  detalhes.push(el('span', { class: 'pd-txt', text: 'sem trocas entre contas do mesmo dono' }))
   detalhes.push(el('span', { class: 'pd-vivo', title: `Ofertas do mercado e vendas fechadas${ds.versaoModelo ? ` · versão ${ds.versaoModelo}` : ''}` }, [el('i', { 'aria-hidden': 'true' }), el('span', { class: 'pd-vivo-txt', text: textoVivo() })]))
   for (const a of ds.adicionais || []) {
     if (!(Number(a?.total) > 0)) continue
