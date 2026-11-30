@@ -207,4 +207,6 @@
 .jg-itens-rot b { font-family: var(--texto); font-size: 13px; font-weight: 800; color: var(--ouro); }
 .jg-itens-ic { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--ouro); background: rgba(255, 211, 77, 0.12); }
 .jg-itens-ic svg { width: 14px; height: 14px; }
+.jg-itens .jg-res:not(.jg-itens-rot) { min-width: 104px; }
+.jg-itens .jg-itens-rot { min-width: 124px; }
 @media (max-width: 900px) { .jg-resumo.jg-itens { display: inline-flex; flex-wrap: wrap; } }

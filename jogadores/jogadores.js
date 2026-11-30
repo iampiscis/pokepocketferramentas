@@ -23,6 +23,7 @@ const IC = {
   maior: '<path d="M4 19.5h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/>',
   ordem: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
   jogador: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  pokebola: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>',
   item: '<path d="M9.5 3.5h5M10.5 3.5v4.6l-4.4 7.6a4 4 0 0 0 3.5 5.8h4.8a4 4 0 0 0 3.5-5.8l-4.4-7.6V3.5"/><path d="M7.6 14.5h8.8"/>'
 }
 
@@ -445,7 +446,7 @@ function pintarPerfil() {
         melhorShiny ? el('span', { class: 'jg-kpi-linha nota', style: `--c:${faixa(melhorShiny[5])[2]}`, title: `Maior nota entre os shinies capturados: ${melhorShiny[2]}` }, [el('small', { class: 'rot', text: 'Maior nota' }), el('b', { text: fmt3.format(melhorShiny[5]) }), el('small', { class: 'shiny', text: melhorShiny[2] })]) : el('span', { class: 'jg-kpi-linha vazio' }, [el('small', { text: 'Sem nota registrada' })])
       ])
     ]),
-    ...[itensDoPeriodo(j.it)].filter(Boolean),
+    ...[pokemonDoPeriodo(j), itensDoPeriodo(j.it)].filter(Boolean),
     el('div', { class: 'jg-barra' }, [
       el('div', { class: 'jg-abas', role: 'tablist' }, ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.aba === id), class: 'jg-aba', onclick: () => { st.aba = id; st.mostrar = POR_PAGINA; pintarPerfil() } }, [
         el('span', { html: svg(id === 'c' ? IC.compra : id === 'v' ? IC.venda : IC.shiny) }), el('span', { text: nome }), el('em', { text: fmt.format(j[id].length) })
@@ -484,16 +485,26 @@ function resumoTreinador(t, stats) {
   return celulas.length ? el('div', { class: 'jg-resumo' }, celulas) : null
 }
 
-function itensDoPeriodo(it) {
-  const desde = st.indice?.itensDesde
-  if (!desde || !Array.isArray(it)) return null
-  const [cg, co, vg, vo] = it.map((x) => Number(x) || 0)
-  const data = new Date(desde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-  const celula = (rot, m, v) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${rot} ${fmt.format(v)} ${m === 'o' ? 'Gemas' : 'Coins'} em itens desde ${data}` }, [el('small', { text: rot }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: !v ? '—' : v < 100 && !Number.isInteger(v) ? fmt1.format(v) : curto(v) })])])
+function blocoDoPeriodo(rotulo, icone, [cg, co, vg, vo], data) {
+  const celula = (rot, m, v) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${rot} ${fmt.format(v)} ${m === 'o' ? 'Gemas' : 'Coins'} em ${rotulo.toLowerCase()} desde ${data}` }, [el('small', { text: rot }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: !v ? '—' : v < 100 && !Number.isInteger(v) ? fmt1.format(v) : curto(v) })])])
   return el('div', { class: 'jg-resumo jg-itens' }, [
-    el('div', { class: 'jg-res jg-itens-rot' }, [el('span', { class: 'jg-itens-ic', html: svg(IC.item) }), el('span', {}, [el('b', { text: 'Itens' }), el('small', { text: `desde ${data}` })])]),
+    el('div', { class: 'jg-res jg-itens-rot' }, [el('span', { class: 'jg-itens-ic', html: svg(icone) }), el('span', {}, [el('b', { text: rotulo }), el('small', { text: `desde ${data}` })])]),
     celula('Comprou', 'o', co), celula('Comprou', 'g', cg), celula('Vendeu', 'o', vo), celula('Vendeu', 'g', vg)
   ])
+}
+
+const dataDoPeriodo = () => (st.indice?.itensDesde ? new Date(st.indice.itensDesde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : null)
+
+function pokemonDoPeriodo(j) {
+  const desde = st.indice?.itensDesde
+  if (!desde || !Array.isArray(j?.it)) return null
+  const soma = (lista, m) => (lista || []).reduce((t, x) => t + (x[0] >= desde && x[7] === m ? Number(x[8]) || 0 : 0), 0)
+  return blocoDoPeriodo('Pokémon', IC.pokebola, [soma(j.c, 'g'), soma(j.c, 'o'), soma(j.v, 'g'), soma(j.v, 'o')], dataDoPeriodo())
+}
+
+function itensDoPeriodo(it) {
+  if (!st.indice?.itensDesde || !Array.isArray(it)) return null
+  return blocoDoPeriodo('Itens', IC.item, it.map((x) => Number(x) || 0), dataDoPeriodo())
 }
 
 function fichaTreinador(t) {
