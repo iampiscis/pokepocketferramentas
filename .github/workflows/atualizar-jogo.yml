@@ -1,0 +1,56 @@
+name: Atualizar dados do jogo
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: atualizar-jogo
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: iampiscis/pokepocket-fonte
+          ssh-key: ${{ secrets.POKEPOCKET_SSH }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar decodificador de imagens
+        run: npm i --no-save --no-package-lock sharp@0.34
+
+      - name: Baixar módulos e catálogos
+        run: node ferramentas/atualizar-jogo.mjs
+
+      - name: Publicar se mudou
+        id: publicar
+        run: |
+          git add -A calculadora/jogo calculadora/jogo/sprites-png
+          if git diff --cached --quiet; then
+            echo "nada mudou"
+            exit 0
+          fi
+          versao=$(node -p "require('./calculadora/jogo/versao.json').versaoJogo || '?'")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: dados do jogo ${versao}"
+          git push origin HEAD:main
+          echo mudou=sim >> "$GITHUB_OUTPUT"
+
+      - name: Gerar as páginas
+        if: steps.publicar.outputs.mudou == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gerar.yml --repo "$GITHUB_REPOSITORY"
