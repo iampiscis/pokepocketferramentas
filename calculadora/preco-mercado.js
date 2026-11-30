@@ -160,14 +160,28 @@
     }
   }
 
+  function bandaRotulo(p50, orb, sh) {
+    if (orb) return sh ? 'sh' : p50 < 20 ? 'a' : p50 < 150 ? 'b' : 'c'
+    return p50 < 1e8 ? 'a' : 'c'
+  }
+
+  function rotular(pub, r, x) {
+    const q = pub.rot && (pub.rot[`${x.orb}|${bandaRotulo(r.p50, x.orb, x.sh)}`] || pub.rot[`${x.orb}|*`])
+    if (!q) return r
+    const p20 = r.p50 * Math.exp(q[0])
+    const p50 = r.p50 * Math.exp(q[1])
+    const p80 = r.p50 * Math.exp(q[2])
+    return { ...r, p10: Math.min(r.p10 * Math.exp(q[1]), p20), p20, p50, p80, p90: Math.max(r.p90 * Math.exp(q[1]), p80) }
+  }
+
   function prever(pub, pk, moeda) {
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
     if (!x) return null
-    const r = preverLinha(pub, x)
+    const r = rotular(pub, preverLinha(pub, x), x)
     const arred = (v) => (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, preverLinha, linha, atributos, faixaNivel, faixaNeff, FORMATO: 1 }
+  return { prever, preverLinha, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })
