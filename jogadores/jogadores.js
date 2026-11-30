@@ -480,7 +480,10 @@ function resumoTreinador(t, stats) {
   const gm = t?.gm ?? doRank('gemas')
   const cn = t?.cn ?? doRank('coins')
   const celulas = stats.map(([rot, v]) => el('div', { class: 'jg-res' }, [el('small', { text: rot }), el('b', { text: v })]))
-  const moeda = (m, v, rot) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${fmt.format(v)} ${rot.toLowerCase()} na conta` }, [el('small', { text: rot }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: v < 1e6 ? fmt.format(v) : curto(v) })])])
+  const lido = t?.pem > 0 ? t.pem : null
+  const ha = (ms) => { const min = Math.max(1, Math.round(ms / 60000)); return min < 60 ? `há ${min} min` : min < 2880 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} d` }
+  const quando = lido ? ` · ${ha(Date.now() - lido)}` : ''
+  const moeda = (m, v, rot) => el('div', { class: `jg-res ${m === 'o' ? 'gema' : 'coin'}`, title: `${fmt.format(v)} ${rot.toLowerCase()} na conta${lido ? `, lido em ${new Date(lido).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}` }, [el('small', { text: `${rot}${quando}` }), el('span', { class: 'jg-res-val' }, [moedaIc(m), el('b', { text: v < 1e6 ? fmt.format(v) : curto(v) })])])
   if (gm != null) celulas.push(moeda('o', gm, 'Gemas'))
   if (cn != null) celulas.push(moeda('g', cn, 'Coins'))
   return celulas.length ? el('div', { class: 'jg-resumo' }, celulas) : null
