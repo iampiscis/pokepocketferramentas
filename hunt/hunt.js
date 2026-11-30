@@ -44,7 +44,6 @@ const PADRAO = {
   ordem: 'xp', soLiberadas: true, semMortes: false, regiao: ''
 }
 const PREVIA = 'https://pokepocket.piscis.workers.dev'
-const RAW_SERVIDOR = 'https://raw.githubusercontent.com/iampiscis/pokepocket/main/hunt/dados/servidor.json'
 const RAW_SERVIDOR_RAMO = 'https://raw.githubusercontent.com/iampiscis/pokepocket/servidor/servidor.json'
 const st = { c: null, pk: null, op: { ...PADRAO }, r: null, mostrar: PASSO_LISTA, aberto: null, especiesHunt: [], equipe: [], servidor: null }
 try {
@@ -960,7 +959,7 @@ async function copiarLink() {
 
 async function carregarServidor() {
   const t = Math.floor(Date.now() / 60000)
-  const urls = [`${RAW_SERVIDOR_RAMO}?t=${t}`, `${RAW_SERVIDOR}?t=${t}`, new URL('dados/servidor.json', import.meta.url).href]
+  const urls = [`${RAW_SERVIDOR_RAMO}?t=${t}`, new URL('dados/servidor.json', import.meta.url).href]
   const lidos = await Promise.all(urls.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
   return lidos.filter((j) => j && (j.dia || j.evento)).sort((a, b) => (b.em || 0) - (a.em || 0))[0] ?? null
 }
