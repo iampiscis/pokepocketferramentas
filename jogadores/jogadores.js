@@ -447,7 +447,7 @@ function pintarPerfil() {
       ])
     ])
     ])]),
-    ...[periodoComparado(j, kpi, linha)].filter(Boolean),
+    ...[periodoComparado(j)].filter(Boolean),
     el('div', { class: 'jg-barra' }, [
       el('div', { class: 'jg-abas', role: 'tablist' }, ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(st.aba === id), class: 'jg-aba', onclick: () => { st.aba = id; st.mostrar = POR_PAGINA; pintarPerfil() } }, [
         el('span', { html: svg(id === 'c' ? IC.compra : id === 'v' ? IC.venda : IC.shiny) }), el('span', { text: nome }), el('em', { text: fmt.format(j[id].length) })
@@ -488,25 +488,37 @@ function resumoTreinador(t, stats) {
 
 const diaMes = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
-function periodoComparado(j, kpi, linha) {
+function periodoComparado(j) {
   const desde = st.indice?.itensDesde
   if (!desde) return null
   const soma = (lista, m) => (lista || []).reduce((t, x) => t + (x[0] >= desde && x[7] === m ? Number(x[8]) || 0 : 0), 0)
   const [icg, ico, ivg, ivo] = (Array.isArray(j?.it) ? j.it : [0, 0, 0, 0]).map((x) => Number(x) || 0)
-  const trio = ([cg, co, vg, vo], [rc, rv, rs]) => [
-    kpi(IC.compra, rc, [linha('o', co), linha('g', cg)]),
-    kpi(IC.venda, rv, [linha('o', vo), linha('g', vg)]),
-    kpi(IC.saldo, rs, [linha('o', vo - co, { sinal: true }), linha('g', vg - cg, { sinal: true })])
-  ]
-  const pk = [soma(j.c, 'g'), soma(j.c, 'o'), soma(j.v, 'g'), soma(j.v, 'o')]
-  const it = [icg, ico, ivg, ivo]
-  const total = pk.map((x, i) => x + it[i])
+  const pk = { c: { g: soma(j.c, 'g'), o: soma(j.c, 'o') }, v: { g: soma(j.v, 'g'), o: soma(j.v, 'o') } }
+  const itn = { c: { g: icg, o: ico }, v: { g: ivg, o: ivo } }
+  const saldo = (x) => ({ g: x.v.g - x.c.g, o: x.v.o - x.c.o })
+  const txt = (n, sinal) => (!n && !sinal ? '—' : `${sinal ? (n > 0 ? '+' : n < 0 ? '−' : '') : ''}${curto(Math.abs(n))}`)
+  const num = (m, n, { sinal = false, grande = false } = {}) => el('span', { class: `jg-cmp-num ${m === 'o' ? 'gema' : 'coin'}${grande ? ' grande' : ''}${sinal && n ? (n > 0 ? ' pos' : ' neg') : ''}` }, [moedaIc(m), el('b', { text: txt(n, sinal) })])
+  const pct = (a, t) => (t > 0 ? Math.round((100 * a) / t) : 0)
+  const barra = (m, p, i) => {
+    const t = p + i
+    return el('div', { class: 'jg-cmp-barra', title: t > 0 ? `Pokémon ${pct(p, t)}% · Itens ${pct(i, t)}%` : 'Sem valores no período' }, [
+      moedaIc(m),
+      el('span', { class: 'jg-cmp-trilho' }, t > 0 ? [el('i', { class: 'pk', style: `width:${(100 * p) / t}%` }), el('i', { class: 'it', style: `width:${(100 * i) / t}%` })] : [])
+    ])
+  }
+  const legenda = (cls, nome, x, sinal) => el('div', { class: `jg-cmp-leg ${cls}` }, [el('span', { class: 'jg-cmp-pt' }), el('span', { class: 'jg-cmp-nome', text: nome }), num('o', x.o, { sinal }), num('g', x.g, { sinal })])
+  const bloco = (ic, titulo, p, i, { sinal = false } = {}) => el('div', { class: 'jg-cmp-bloco' }, [
+    el('span', { class: 'jg-kpi-rot', html: `${svg(ic)}<span>${titulo}</span>` }),
+    el('div', { class: 'jg-cmp-total' }, [num('o', p.o + i.o, { sinal, grande: true }), num('g', p.g + i.g, { sinal })]),
+    sinal ? el('p', { class: 'jg-cmp-nota', text: 'Vendido menos comprado, somando pokémon e itens.' }) : el('div', { class: 'jg-cmp-barras' }, [barra('o', p.o, i.o), barra('g', p.g, i.g)]),
+    el('div', { class: 'jg-cmp-legs' }, [legenda('pk', 'Pokémon', p, sinal), legenda('it', 'Itens', i, sinal)])
+  ])
   return el('div', { class: 'jg-periodo' }, [
     el('span', { class: 'jg-ficha-rot', text: `Pokémon e itens · desde ${diaMes(desde)}` }),
-    el('div', { class: 'jg-kpis' }, [
-      ...trio(pk, ['Pokémon comprados', 'Pokémon vendidos', 'Saldo em pokémon']),
-      ...trio(it, ['Itens comprados', 'Itens vendidos', 'Saldo em itens']),
-      ...trio(total, ['Total comprado', 'Total vendido', 'Saldo total'])
+    el('div', { class: 'jg-cmp' }, [
+      bloco(IC.compra, 'Comprado', pk.c, itn.c),
+      bloco(IC.venda, 'Vendido', pk.v, itn.v),
+      bloco(IC.saldo, 'Saldo', saldo(pk), saldo(itn), { sinal: true })
     ])
   ])
 }
