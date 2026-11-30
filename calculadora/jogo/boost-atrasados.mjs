@@ -46,9 +46,18 @@
 
 
 
+
+
+
+
+
 export const ATRASADOS = {
 
-  mult: 10,
+
+
+
+
+  mult: 500,
 
   precoCheio: 1000,
 
@@ -61,14 +70,7 @@ export const ATRASADOS = {
 
 
 
-
-  multMaximo: 10,
-
-  diasAtivo: 7,
-
-  diasConta: 30,
-
-  minimoAmostra: 20,
+  posicaoAlvo: 1000,
 };
 
 
@@ -132,12 +134,9 @@ export const atrasadosAtivo = (boost, nivel) => {
 
 
 
-export const multAtrasados = (boost, nivel) => {
-  if (!atrasadosAtivo(boost, nivel)) return 1;
-  const m = Number(boost.mult);
-  if (!Number.isFinite(m) || m < 1) return ATRASADOS.mult;
-  return Math.min(m, ATRASADOS.multMaximo);
-};
+
+
+export const multAtrasados = (boost, nivel) => (atrasadosAtivo(boost, nivel) ? ATRASADOS.mult : 1);
 
 
 

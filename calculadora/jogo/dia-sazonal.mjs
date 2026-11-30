@@ -85,9 +85,27 @@ export const danoSazonal = (dano, mult) => (mult === 1 ? dano : Math.max(dano > 
 
 
 
+export const MEDIANA_VETERANOS = Object.freeze({
 
-export function escudoSazonal(nivel, alvoAtrasados) {
-  const alvo = Number(alvoAtrasados);
+  diasAtivo: 7,
+
+  diasConta: 30,
+
+  minimoAmostra: 20,
+});
+
+
+
+
+
+
+
+
+
+
+
+export function escudoSazonal(nivel, mediana) {
+  const alvo = Number(mediana);
   const n = Number(nivel);
   return Number.isFinite(alvo) && alvo > 1 && Number.isFinite(n) && n < alvo;
 }

@@ -1,6 +1,6 @@
 {
- "versaoJogo": "1.498.14",
- "atualizadoEm": "2026-11-29T17:48:37.647Z",
+ "versaoJogo": "1.503.6",
+ "atualizadoEm": "2026-11-30T18:38:01.824Z",
  "modulos": [
   "ajustes-especie-espelho.mjs",
   "bestiario.mjs",
@@ -60,7 +60,7 @@
   "ajustes-especie-espelho.mjs": "639c4bb582c693a2",
   "bestiario.mjs": "c9c83c9d51f8c138",
   "bicicletas.mjs": "ae991e0d07530a82",
-  "boost-atrasados.mjs": "5e757e1028c240a9",
+  "boost-atrasados.mjs": "d8cc05d617810cda",
   "captura-degrau.mjs": "995a9bee0f5a764f",
   "casas.mjs": "4591ef6b39625a34",
   "chocadeira.mjs": "cc7b94e4a0c30427",
@@ -71,7 +71,7 @@
   "creatures-outland-novos.json": "86fb89d838b45185",
   "creatures.json": "faafc4aecf033948",
   "desmoralizado.mjs": "c943717e6f63b715",
-  "dia-sazonal.mjs": "439e08690dc28356",
+  "dia-sazonal.mjs": "eb1c1360044d0ec1",
   "escala-hunt-level.mjs": "b42d67531bea3afc",
   "evolucoes-cruzadas.mjs": "13865ad5fa4dc87f",
   "evolucoes-ramificadas.mjs": "5d21df8c43c463ae",
