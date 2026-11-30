@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: iampiscis/pokepocket
+          repository: iampiscis/pokepocket-fonte
           ssh-key: ${{ secrets.POKEPOCKET_SSH }}
           persist-credentials: false
           sparse-checkout: ferramentas
