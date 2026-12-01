@@ -3,8 +3,8 @@ const BONUS = [
   { id: 'xpBoost', nome: 'XP Boost', re: /xp\s*boost(?!\s*poke?mon)/ },
   { id: 'vip', nome: 'VIP', re: /(^|[^a-z])vip([^a-z]|$)/ },
   { id: 'boostGuild', nome: 'Boost da Guild', re: /boost\s*(da\s*)?guild/ },
-  { id: 'twitch', nome: 'Twitch', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?twitch/ },
-  { id: 'kick', nome: 'Kick', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?kick/ },
+  { id: 'twitch', nome: 'Twitch', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?t?w[il1]t?ch/ },
+  { id: 'kick', nome: 'Kick', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?k[il1]c?k/ },
   { id: 'sacrificioShiny', nome: 'Sacrifício Shiny', re: /boost\s*do\s*sacrif\w*\s*shiny/ },
   { id: 'sacrificio', nome: 'Sacrifício', re: /(boost\s*do\s*sacrif\w*|(^|\s)sacrif\w*\b)(?!\s*shiny)/ },
   { id: 'guildRanking', nome: 'Guild no ranking', re: /guild\s*no\s*ranking|boss\s*(da\s*)?guild/ },
@@ -43,7 +43,7 @@ function lerUmTexto(texto, tabelaGuild) {
       if (b.id === 'vip' && /assinatura|loja/.test(l) && !/^\W*vip/.test(l)) continue
       if (b.id === 'evento' && achados.some((a) => a.id === 'evento')) continue
       if (b.id === 'sacrificio' && /mochila/.test(l)) continue
-      const cauda = l.slice(l.search(b.re)).replace(b.re, '').split(' ').filter((t) => t && !/\d/.test(t))
+      const cauda = l.slice(l.search(b.re)).replace(b.re, '').split(' ').filter((t) => t && t.length <= 4 && !/^[\][|(){}:;.,'"`~_l-]+$/.test(t) && !/\d\s*[dhm%]$|\+/.test(t))
       achados.push({ id: b.id, nome: b.nome, i, icones: cauda.length })
       break
     }

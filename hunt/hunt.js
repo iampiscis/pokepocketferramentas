@@ -1,7 +1,7 @@
 import * as motor from '../calculadora/motor.js'
 import { decodificarCompacto, codificarCompacto } from '../calculadora/link.js'
 import { carregarHunt, analisar, BIKES, bonusDoJogador } from './motor-hunt.js'
-import { lerBonus, pareceBonus } from './bonus-jogo.js?v=3'
+import { lerBonus, pareceBonus } from './bonus-jogo.js?v=4'
 
 const NOME_TIPO = { NORMAL: 'Normal', FIRE: 'Fogo', WATER: 'Água', ELECTRIC: 'Elétrico', GRASS: 'Planta', ICE: 'Gelo', FIGHTING: 'Lutador', POISON: 'Veneno', GROUND: 'Terra', FLYING: 'Voador', PSYCHIC: 'Psíquico', BUG: 'Inseto', ROCK: 'Pedra', GHOST: 'Fantasma', DRAGON: 'Dragão', DARK: 'Sombrio', STEEL: 'Aço', FAIRY: 'Fada' }
 const COR_TIPO = { NORMAL: '#9a9a6e', FIRE: '#e8742a', WATER: '#4f7fe6', ELECTRIC: '#d9b51c', GRASS: '#5fae38', ICE: '#5ec2be', FIGHTING: '#b8302a', POISON: '#9a3c98', GROUND: '#c9a24c', FLYING: '#8f78e0', PSYCHIC: '#ec4b7d', BUG: '#94a61a', ROCK: '#a8952f', GHOST: '#6a4f8f', DRAGON: '#6a35ea', DARK: '#6a5345', STEEL: '#8c8cae', FAIRY: '#d0739f' }
@@ -301,7 +301,7 @@ function montarConfig() {
   const evTxt = ev ? (ev.xpPokemonPct === ev.xpTreinadorPct ? `+${fmtInt.format(ev.xpPokemonPct)}% XP` : `+${fmtInt.format(ev.xpPokemonPct)}% / +${fmtInt.format(ev.xpTreinadorPct)}%`) : 'Nenhum'
   $('cfg').replaceChildren(
     cartao('conta', 'Conta', [
-      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo]), { efeito: efeitoBike }), seletor('podio', 'Pódio no ginásio', [['0', 'Fora do pódio'], ['1', '1º no ginásio do tipo'], ['2', '2º no ginásio do tipo'], ['3', '3º no ginásio do tipo']], { num: true, efeito: efeitoPodio })),
+      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo]), { efeito: efeitoBike }), seletor('podio', 'Ginásio', [['0', 'Fora do pódio'], ['1', '1º no tipo'], ['2', '2º no tipo'], ['3', '3º no tipo']], { num: true, efeito: efeitoPodio })),
       togs(chipToggle('vip', 'VIP', 'XP ×1,5 para pokémon e treinador', '×1,5'), chipToggle('pocao', 'Auto-poção', 'Só morre quem leva mais que a vida inteira num golpe', 'vida'), chipToggle('boostGuild', 'Boost Guild', 'XP +10% para todos da guild', '+10%'), chipToggle('sacrificio', 'Sacrifício', 'XP +20% depois do Sacrifício', '+20%'))
     ]),
     cartao('xp', 'Bônus de XP', [
@@ -311,7 +311,7 @@ function montarConfig() {
     ]),
     cartao('captura', 'Captura e loot', [
       campos(seletor('bola', 'Bola', [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)}` : ''}`])], { largo: true, num: true, efeito: efeitoBola })),
-      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops', '×1,4'), chipToggle('captureBoost', 'Capture', 'Capture Boost da Loja: captura ×2', '×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2', '×2'), chipToggle('liveCaptura', 'Twitch captura', 'Bônus Twitch com o ícone CATCH: captura e shiny +15% por 1 hora', '+15%'))
+      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops', '×1,4'), chipToggle('captureBoost', 'Capture', 'Capture Boost da Loja: captura ×2', '×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2', '×2'), chipToggle('liveCaptura', 'Twitch', 'Bônus Twitch com o ícone CATCH: captura e shiny +15% por 1 hora', '+15%'))
     ]),
     cartao('servidor', 'Servidor agora', [
       el('div', { class: 'hn-tiles' }, [
