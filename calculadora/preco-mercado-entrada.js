@@ -4,7 +4,6 @@
   else globalThis.PrecoMercadoEntrada = api
 })(function () {
   const STATS = ['hp', 'atk', 'def', 'spAtk', 'spDef', 'speed']
-  const IV_TIPICO = 21
   const BASES = ['baseHp', 'baseAtk', 'baseDef', 'baseSpAtk', 'baseSpDef', 'baseSpeed']
   const MODULOS = {
     gi: 'ginasios.mjs', ramificadas: 'evolucoes-ramificadas.mjs', evolucoes: 'evolucoes-cruzadas.mjs', megas: 'megas.mjs',
@@ -197,7 +196,6 @@
     } else if (pk.nota != null && pk.nota !== '' && Number.isFinite(Number(pk.nota))) {
       nota = Number(pk.nota)
     }
-    const pr = temIvs ? p : { ...p, ivs: Object.fromEntries(STATS.map((k) => [k, IV_TIPICO])) }
     return {
       speciesId,
       shiny: p.shiny,
@@ -205,10 +203,9 @@
       nota,
       potencia: p.potencia,
       quality: p.quality,
-      ivs: pr.ivs,
-      ivsEstimados: !temIvs,
-      pve: pveNv100(ctx, pr),
-      efr: eficiencia(ctx, pr),
+      ivs: temIvs ? p.ivs : null,
+      pve: temIvs ? pveNv100(ctx, p) : null,
+      efr: temIvs ? eficiencia(ctx, p) : null,
       tmElemental: p.tmElemental,
       tmAoe: pk.tmAoe === true || pk.tmAoe === 1
     }
