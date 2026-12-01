@@ -122,6 +122,7 @@ function podio(ord) {
   const cartao = (j, i) => {
     if (!j) return el('div', { class: 'farm-pod vazio' })
     const pk = j.pk
+    const ex = Array.isArray(j.exemplos) && j.exemplos.length ? j.exemplos.join(', ') : ''
     const mini = [m !== 'xph' ? [curto(j.xph), 'XP/h'] : null, m !== 'coinsh' && ehNum(j.coinsh) ? [`≈${curto(j.coinsh)}`, 'coins/h'] : null, m !== 'kph' ? [fmt.format(Math.round(j.kph)), 'abates/h'] : null].filter(Boolean)
     const par = (v, u) => [el('span', { class: 'pod-v', text: v }), ' ', el('span', { class: 'pod-u', text: u })]
     return el('div', { class: `farm-pod p${i + 1}` }, [
@@ -132,7 +133,7 @@ function podio(ord) {
       el('small', { class: 'pod-pkn', text: pk ? `${pk.shiny ? 'Shiny ' : ''}${pk.nome}` : 'Pokémon não exposto' }),
       el('b', { class: 'pod-valor' }, [valor(j), el('small', { text: rot })]),
       el('span', { class: 'pod-mini' }, mini.map(([v, u]) => el('span', {}, par(v, u)))),
-      el('span', { class: 'pod-hunt' }, ehNum(j.hunt) ? [el('span', { class: 'pod-u', text: 'Hunt' }), ' ', el('span', { class: 'pod-v', text: `Nv ${fmt.format(j.hunt)}` })] : [])
+      el('span', { class: 'pod-hunt', title: ehNum(j.hunt) ? `Hunt provável, Nv ${fmt.format(j.hunt)}${ex ? `: ${ex}` : ''}` : '' }, ehNum(j.hunt) ? [el('span', { class: 'pod-u', text: 'Hunt provável' }), ' ', el('span', { class: 'pod-v', text: `Nv ${fmt.format(j.hunt)}` }), ex ? el('em', { class: 'pod-ex', text: ex }) : null] : [])
     ])
   }
   return [cartao(ord[1], 1), cartao(ord[0], 0), cartao(ord[2], 2)]
