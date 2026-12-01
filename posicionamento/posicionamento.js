@@ -438,10 +438,10 @@ function buscaCampo(grade, secao, js, outros) {
   return { campo, vazio, nota }
 }
 
-function usadoEm(dia) {
+function usadoEm(dia, curto = false) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dia || ''))) return null
   const d = new Date(`${dia}T12:00:00`)
-  return el('li', { class: 'pos-usado', title: 'Última partida em que essa formação foi usada' }, [ico('semana'), el('span', { text: `usada em ${fmtDia.format(d)}` })])
+  return el('li', { class: 'pos-usado', title: `Formação usada pela última vez em ${fmtDia.format(d)}` }, [ico('semana'), el('span', { text: curto ? fmtDia.format(d) : `usada em ${fmtDia.format(d)}` })])
 }
 
 const alcanceN = (a) => Math.max(1, Math.min(4, Math.round(Number(a) || 1)))
@@ -518,15 +518,19 @@ function cartao(j) {
   const podio = j.pos <= 3 ? ` p${j.pos}` : ''
   return el('article', { class: `pos-card${podio}`, 'data-busca': textoBusca(j), 'data-esp': espDe(j), 'data-nick': normalizar(j.nick) }, [
     el('header', { class: 'pos-card-cab' }, [
-      el('span', { class: 'pos-lugar', title: 'Posição no PvP mensal', text: `${j.pos}º` }),
-      el('strong', { class: 'pos-nick', title: j.guild?.nome ? `${j.nick} · ${j.guild.nome}` : j.nick }, [el('span', { text: j.nick })]),
-      guildTag(j.guild),
+      el('div', { class: 'pos-cab-l1' }, [
+        el('span', { class: 'pos-lugar', title: 'Posição no PvP mensal', text: `${j.pos}º` }),
+        el('strong', { class: 'pos-nick', title: j.guild?.nome ? `${j.nick} · ${j.guild.nome}` : j.nick }, [el('span', { text: j.nick })])
+      ]),
       el('ul', { class: 'pos-stats' }, [
-      el('li', { title: 'Pontos no mês' }, [ico('pontos'), el('span', { text: `${fmt.format(j.pontos || 0)} pts` })]),
-      wr != null ? el('li', { title: `${fmt.format(j.vitorias)} vitórias e ${fmt.format(j.derrotas)} derrotas no mês` }, [ico('vitorias'), el('span', { text: `${wr}%` })]) : null,
-      usadoEm(j.usadoEm),
-      faltam > 0 ? el('li', { class: 'pos-menos', title: 'Esse jogador entra com menos de 5 pokémon' }, [el('span', { text: `${j.pks.length} pokémon` })]) : null,
-      el('li', { class: 'pos-link-li' }, [botaoLink(j)])
+        j.guild?.tag ? el('li', { class: 'pos-guild-li' }, [guildTag(j.guild)]) : null,
+        el('li', { title: 'Pontos no mês' }, [ico('pontos'), el('span', { text: `${fmt.format(j.pontos || 0)} pts` })]),
+        wr != null ? el('li', { title: `${fmt.format(j.vitorias)} vitórias e ${fmt.format(j.derrotas)} derrotas no mês` }, [ico('vitorias'), el('span', { text: `${wr}%` })]) : null
+      ]),
+      el('ul', { class: 'pos-stats' }, [
+        usadoEm(j.usadoEm, true),
+        faltam > 0 ? el('li', { class: 'pos-menos', title: 'Esse jogador entra com menos de 5 pokémon' }, [el('span', { text: `${j.pks.length} pokémon` })]) : null,
+        el('li', { class: 'pos-link-li' }, [botaoLink(j)])
       ])
     ]),
     tab,

@@ -13,12 +13,22 @@
 .pos-uso-barra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: inherit; background: linear-gradient(90deg, #e2a93f, #ffe9a3); }
 
 .pos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: stretch; }
-@media (min-width: 1500px) { .pos-grade { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1000px) {
+  .pos-grade { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .pos-grade .pos-card { padding: 10px 10px 8px; }
+  .pos-grade .pos-lugar { min-width: 34px; padding: 2px 6px; font-size: 14px; }
+  .pos-grade .pos-nick { font-size: 14px; }
+  .pos-grade .pos-stats li { height: 22px; padding: 0 7px 0 5px; font-size: 11.5px; }
+  .pos-grade .pos-stats .pos-guild { height: 22px; font-size: 11.5px; }
+}
 .pos-card { --cor: #c9a24c; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; gap: 8px; min-width: 0; padding: 10px 12px 8px; border-radius: 16px; background: rgba(21, 11, 16, 0.72); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor) 22%, rgba(255, 233, 163, 0.08)); }
 .pos-card.p1 { --cor: #ff6fae; }
 .pos-card.p2 { --cor: #b495ff; }
 .pos-card.p3 { --cor: #ffa25a; }
-.pos-card-cab { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; justify-self: stretch; }
+.pos-card-cab { display: grid; align-content: start; gap: 5px; min-width: 0; justify-self: stretch; }
+.pos-cab-l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pos-card-cab > .pos-stats { flex-wrap: nowrap; margin-left: 0; }
+.pos-stats li.pos-guild-li { padding: 0; border: 0; background: none; }
 .pos-lugar { flex: none; min-width: 40px; padding: 2px 8px; border-radius: 999px; text-align: center; font-family: var(--display); font-size: 16px; line-height: 1.35; color: #2a1a12; background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 55%, #fff), var(--cor)); font-variant-numeric: tabular-nums; }
 .pos-nick { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: #fff; text-decoration: none; font-size: 16px; font-weight: 900; }
 .pos-nick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -345,4 +355,12 @@ button.pos-uso:hover { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.35); }
   .pos-usos-lista { grid-template-columns: minmax(0, 1fr); }
   .pf-tab { font-size: 13px; }
   .pf-iv .pf-barra { display: none; }
+}
+.pos-grade .pos-card { container-type: inline-size; }
+@container (max-width: 230px) {
+  .pos-card-cab > .pos-stats li:not(.pos-link-li):not(.pos-guild-li) > svg { display: none; }
+  .pos-card-cab > .pos-stats { gap: 3px; }
+  .pos-card-cab > .pos-stats li:not(.pos-link-li):not(.pos-guild-li) { padding: 0 6px; }
+  .pos-card-cab > .pos-stats .pos-guild { gap: 3px; padding: 0 6px 0 5px; }
+  .pos-card-cab > .pos-stats .pos-guild svg { width: 11px; height: 11px; }
 }
