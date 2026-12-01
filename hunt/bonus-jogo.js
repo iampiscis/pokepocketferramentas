@@ -1,0 +1,74 @@
+const BONUS = [
+  { id: 'xpBoostPokemon', nome: 'XP Boost Pokémon', re: /xp\s*boost\s*poke?mon/ },
+  { id: 'xpBoost', nome: 'XP Boost', re: /xp\s*boost(?!\s*poke?mon)/ },
+  { id: 'vip', nome: 'VIP', re: /(^|[^a-z])vip([^a-z]|$)/ },
+  { id: 'boostGuild', nome: 'Boost da Guild', re: /boost\s*da\s*guild/ },
+  { id: 'twitch', nome: 'Twitch', re: /bonus\s*(da\s*|na\s*|no\s*)?twitch/ },
+  { id: 'kick', nome: 'Kick', re: /bonus\s*(da\s*|na\s*|no\s*)?kick/ },
+  { id: 'sacrificioShiny', nome: 'Sacrifício Shiny', re: /boost\s*do\s*sacrif\w*\s*shiny/ },
+  { id: 'sacrificio', nome: 'Sacrifício', re: /boost\s*do\s*sacrif\w*(?!\s*shiny)/ },
+  { id: 'guildRanking', nome: 'Guild no ranking', re: /guild\s*no\s*ranking/ },
+  { id: 'evento', nome: 'Evento', re: /^\W*evento\b/ },
+  { id: 'atrasados', nome: 'Atrasados', re: /atrasados/ }
+]
+
+export const normalizar = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[|]/g, 'l').replace(/\s+/g, ' ').trim()
+
+const numero = (s) => Number(String(s).replace(/\./g, '').replace(',', '.'))
+
+export function pareceBonus(texto) {
+  const t = normalizar(texto)
+  let n = 0
+  for (const b of BONUS) if (b.re.test(t)) n++
+  return n >= 2 || /bonus de xp|cada abate paga/.test(t)
+}
+
+function totalDoTexto(t) {
+  const pct = /paga\s*\+?\s*([\d.]+,\d+|\d+)\s*%/.exec(t) || /=\s*[x×]\s*[\d.,]+\s*\+\s*([\d.]+,\d+|\d+)\s*%/.exec(t)
+  if (pct) return 1 + numero(pct[1]) / 100
+  const mult = /=\s*[x×]\s*(\d+,\d+)/.exec(t)
+  return mult ? numero(mult[1]) : null
+}
+
+export function lerBonus(texto, { tabelaGuild = null } = {}) {
+  const linhas = String(texto || '').split(/\r?\n/).map(normalizar).filter(Boolean)
+  const achados = []
+  for (let i = 0; i < linhas.length; i++) {
+    const l = linhas[i]
+    for (const b of BONUS) {
+      if (!b.re.test(l)) continue
+      if (b.id === 'vip' && /assinatura|loja/.test(l) && !/^\W*vip/.test(l)) continue
+      if (b.id === 'evento' && achados.some((a) => a.id === 'evento')) continue
+      achados.push({ id: b.id, nome: b.nome, i })
+      break
+    }
+  }
+  const out = { op: {}, ativos: [], desligados: [], fora: [], total: totalDoTexto(linhas.join(' ')), achados: 0 }
+  const vistos = new Set()
+  achados.forEach((a, k) => {
+    if (vistos.has(a.id)) return
+    vistos.add(a.id)
+    const fim = k + 1 < achados.length ? achados[k + 1].i : Math.min(linhas.length, a.i + 4)
+    const bloco = linhas.slice(a.i, Math.max(a.i + 1, fim)).join(' ')
+    const pctM = /\+\s*(\d+(?:,\d+)?)\s*%/.exec(bloco)
+    const pct = pctM ? numero(pctM[1]) : null
+    const desligado = /desligad|inativ|expirad|nao ativ/.test(bloco)
+    const ligado = !desligado && (/acaba|valendo|ativo|restam|\d+\s*[dhm]\b/.test(bloco) || pct != null)
+    out.achados++
+    if (!ligado) { out.desligados.push(a.nome); return }
+    if (a.id === 'guildRanking') {
+      const tab = tabelaGuild || { 1: 10, 2: 9, 3: 8, 4: 7, 5: 6, 6: 5, 7: 4, 8: 3, 9: 2, resto: 1 }
+      const pos = pct != null ? Object.entries(tab).find(([k, v]) => k !== 'resto' && Number(v) === pct)?.[0] ?? (Number(tab.resto) === pct ? '10' : null) : null
+      if (pos) { out.op.guildPos = Number(pos); out.ativos.push(`${a.nome} +${pct}%`) } else out.fora.push(a.nome)
+      return
+    }
+    if (a.id === 'evento') return
+    if (a.id === 'atrasados') { out.op.atrasadosBoost = true; out.ativos.push(a.nome); return }
+    if (a.id === 'sacrificioShiny') { out.fora.push(a.nome); return }
+    out.op[a.id] = true
+    out.ativos.push(a.nome)
+  })
+  if (out.achados) for (const b of ['vip', 'xpBoost', 'xpBoostPokemon', 'boostGuild', 'twitch', 'kick', 'sacrificio']) if (!(b in out.op)) out.op[b] = false
+  if (out.achados && !('guildPos' in out.op) && !achados.some((a) => a.id === 'guildRanking' && !out.desligados.includes(a.nome))) out.op.guildPos = 0
+  return out
+}

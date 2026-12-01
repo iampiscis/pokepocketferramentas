@@ -1343,3 +1343,33 @@ export async function lerPrint(imagem, opcoes = {}) {
   if (rLocal.erro) throw rLocal.erro
   return rLocal
 }
+
+export async function textoDaImagem(imagem, { aoProgresso } = {}) {
+  if (typeof document === 'undefined') throw new Error('a leitura de print só funciona no navegador')
+  const tarefa = fila.then(async () => {
+    progressoAtual = (m) => {
+      if (m?.progress == null) return
+      try { aoProgresso?.(m.status === 'recognizing text' ? 0.4 + 0.6 * m.progress : 0.4 * m.progress) } catch {}
+    }
+    const worker = await obterWorker()
+    const fonte = await paraCanvas(imagem)
+    const k = limitar(1800 / fonte.width, 0.6, 3)
+    const c = document.createElement('canvas')
+    c.width = Math.round(fonte.width * k)
+    c.height = Math.round(fonte.height * k)
+    const g = c.getContext('2d', { willReadFrequently: true })
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(fonte, 0, 0, c.width, c.height)
+    const px = g.getImageData(0, 0, c.width, c.height)
+    const d = px.data
+    for (let i = 0; i < d.length; i += 4) {
+      const v = 255 - Math.round(255 * limitar((Math.max(d[i], d[i + 1], d[i + 2]) - 70) / 150, 0, 1))
+      d[i] = d[i + 1] = d[i + 2] = v
+    }
+    g.putImageData(px, 0, 0)
+    const data = await reconhecer(worker, c, '4')
+    return String(data.text || '')
+  })
+  fila = tarefa.catch(() => {}).finally(() => { progressoAtual = null })
+  return tarefa
+}

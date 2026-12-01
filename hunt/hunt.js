@@ -1,6 +1,7 @@
 import * as motor from '../calculadora/motor.js'
 import { decodificarCompacto, codificarCompacto } from '../calculadora/link.js'
-import { carregarHunt, analisar, BIKES } from './motor-hunt.js'
+import { carregarHunt, analisar, BIKES, bonusDoJogador } from './motor-hunt.js'
+import { lerBonus, pareceBonus } from './bonus-jogo.js?v=1'
 
 const NOME_TIPO = { NORMAL: 'Normal', FIRE: 'Fogo', WATER: 'Água', ELECTRIC: 'Elétrico', GRASS: 'Planta', ICE: 'Gelo', FIGHTING: 'Lutador', POISON: 'Veneno', GROUND: 'Terra', FLYING: 'Voador', PSYCHIC: 'Psíquico', BUG: 'Inseto', ROCK: 'Pedra', GHOST: 'Fantasma', DRAGON: 'Dragão', DARK: 'Sombrio', STEEL: 'Aço', FAIRY: 'Fada' }
 const COR_TIPO = { NORMAL: '#9a9a6e', FIRE: '#e8742a', WATER: '#4f7fe6', ELECTRIC: '#d9b51c', GRASS: '#5fae38', ICE: '#5ec2be', FIGHTING: '#b8302a', POISON: '#9a3c98', GROUND: '#c9a24c', FLYING: '#8f78e0', PSYCHIC: '#ec4b7d', BUG: '#94a61a', ROCK: '#a8952f', GHOST: '#6a4f8f', DRAGON: '#6a35ea', DARK: '#6a5345', STEEL: '#8c8cae', FAIRY: '#d0739f' }
@@ -200,6 +201,75 @@ function cartao(ic, titulo, partes, classe = '') {
   return el('section', { class: `hn-bloco ${classe}` }, [el('h3', { class: 'hn-bloco-cab', html: `<span class="ico-cab" aria-hidden="true">${svg(ICONES[ic])}</span><span>${esc(titulo)}</span><em class="hn-bloco-ef" data-ef="${ic}"></em>` }), ...partes.filter(Boolean)])
 }
 
+const IC_LER = '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 10h8M8 14h5"/>'
+const DICA_BONUS = 'Print ou texto da tela Bônus de XP do jogo: cole (Ctrl+V) ou arraste aqui'
+
+function blocoLerBonus() {
+  const arq = el('input', { type: 'file', accept: 'image/*', hidden: '' })
+  arq.addEventListener('change', () => { const f = arq.files?.[0]; if (f) lerBonusDoJogo(f); arq.value = '' })
+  const bt = el('button', { type: 'button', class: 'hn-tog hn-bonus-bt', title: 'No jogo, abra Bônus de XP e tire um print ou copie o texto da lista' }, [el('span', { class: 'hn-tog-ic', html: svg(IC_LER, 2.1) }), el('span', { text: 'Ler do jogo' })])
+  bt.addEventListener('click', async () => {
+    st.bonusArmado = Date.now()
+    try {
+      for (const it of (await navigator.clipboard?.read?.()) ?? []) {
+        const tipo = it.types.find((t) => t.startsWith('image/'))
+        if (tipo) return lerBonusDoJogo(await it.getType(tipo))
+        if (it.types.includes('text/plain')) {
+          const t = await (await it.getType('text/plain')).text()
+          if (pareceBonus(t)) return lerBonusDoJogo(t)
+        }
+      }
+    } catch {}
+    arq.click()
+  })
+  const caixa = el('div', { class: 'hn-bonus-ler' }, [bt, el('small', { class: 'hn-bonus-msg', id: 'bonus-msg', text: DICA_BONUS }), arq])
+  caixa.addEventListener('dragover', (e) => { e.preventDefault(); caixa.classList.add('soltar') })
+  caixa.addEventListener('dragleave', () => caixa.classList.remove('soltar'))
+  caixa.addEventListener('drop', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    caixa.classList.remove('soltar')
+    const f = e.dataTransfer?.files?.[0]
+    if (f?.type.startsWith('image/')) lerBonusDoJogo(f)
+  })
+  return caixa
+}
+
+function avisoBonus(txt, tipo = '') {
+  const m = $('bonus-msg')
+  if (!m) return
+  m.textContent = txt
+  m.className = `hn-bonus-msg${tipo ? ` ${tipo}` : ''}`
+}
+
+async function lerBonusDoJogo(fonte) {
+  st.bonusArmado = 0
+  let texto = typeof fonte === 'string' ? fonte : null
+  if (texto == null) {
+    avisoBonus('Lendo o print…')
+    try {
+      leitorMod ??= import(LEITOR)
+      texto = await (await leitorMod).textoDaImagem(fonte, { aoProgresso: (f) => avisoBonus(`Lendo o print… ${fmtInt.format(Math.min(99, f * 100))}%`) })
+    } catch {
+      return avisoBonus('Não consegui ler esse print. Copie o texto da tela Bônus de XP e cole aqui.', 'erro')
+    }
+  }
+  const r = lerBonus(texto, { tabelaGuild: st.c?.mod?.guildPremios?.BONUS_RANKING_GP ?? null })
+  if (!r.achados) return avisoBonus('Não achei os bônus aqui. No jogo, abra Bônus de XP e mande a lista inteira.', 'erro')
+  for (const [k, v] of Object.entries(r.op)) st.op[k] = v
+  salvar()
+  montarConfig()
+  resumos()
+  agendar(0)
+  let total = null
+  try { total = bonusDoJogador(opcoesAnalise(), st.c).pokemon } catch {}
+  const partes = [`${r.ativos.length} ${r.ativos.length === 1 ? 'bônus marcado' : 'bônus marcados'}${total ? `: XP ${pctBonus(total)}` : ''}`]
+  let tipo = 'ok'
+  if (r.fora.length) { partes.push(`${r.fora.join(', ')} não entra${r.fora.length > 1 ? 'm' : ''} na conta daqui`); tipo = 'aviso' }
+  if (r.total && total && Math.abs(total / r.total - 1) > 0.002) { partes.push(`o jogo mostra ${pctBonus(r.total)}`); tipo = 'aviso' }
+  avisoBonus(partes.join(' · '), tipo)
+}
+
 function atualizarEfeitos() {
   const b = st.r?.bonus
   const o = st.op
@@ -243,7 +313,8 @@ function montarConfig() {
     ]),
     cartao('xp', 'Bônus de XP', [
       campos(seletor('guildPos', 'Ranking da guild', posicoes, { num: true, largo: true, efeito: efeitoGuild })),
-      togs(chipToggle('xpBoost', 'XP Boost', 'Loja: XP do treinador ×1,5', '×1,5'), chipToggle('xpBoostPokemon', 'XP Pokémon', 'Loja: XP do pokémon ×1,5', '×1,5'), chipToggle('twitch', 'Twitch', 'Hora de bônus de XP da Twitch', '+15%'), chipToggle('kick', 'Kick', 'Hora de bônus de XP da Kick', '+15%'))
+      togs(chipToggle('xpBoost', 'XP Boost', 'Loja: XP do treinador ×1,5', '×1,5'), chipToggle('xpBoostPokemon', 'XP Pokémon', 'Loja: XP do pokémon ×1,5', '×1,5'), chipToggle('twitch', 'Twitch', 'Hora de bônus de XP da Twitch', '+15%'), chipToggle('kick', 'Kick', 'Hora de bônus de XP da Kick', '+15%')),
+      blocoLerBonus()
     ]),
     cartao('captura', 'Captura e loot', [
       campos(seletor('bola', 'Bola', [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)}` : ''}`])], { largo: true, num: true, efeito: efeitoBola })),
@@ -447,7 +518,7 @@ async function lerTexto(t) {
   if (!sid && f.nome) sid = Number(motor.buscarEspecies(f.nome, 1)?.[0]?.speciesId) || null
   if (!sid) { status(`Não achei a espécie${f.nome ? ` "${f.nome}"` : ''}.`, 'erro'); return false }
   if (!(Number(f.quality) > 0) && Number(f.nota) > 0) {
-    try { leitorMod ??= import('../calculadora/leitor.js?v=20261129d'); const d = (await leitorMod).completarPelosStats?.({ ...f, speciesId: sid }, motor); if (d?.quality) f.quality = d.quality } catch {}
+    try { leitorMod ??= import(LEITOR); const d = (await leitorMod).completarPelosStats?.({ ...f, speciesId: sid }, motor); if (d?.quality) f.quality = d.quality } catch {}
   }
   definirPk({ ...f, speciesId: sid }, 'ficha')
   const faltam = !f.ivs || Object.keys(f.ivs).length < 6
@@ -457,11 +528,12 @@ async function lerTexto(t) {
 }
 
 let leitorMod = null
+const LEITOR = '../calculadora/leitor.js?v=20261201a'
 async function lerImagem(arquivo) {
   $('leitura').hidden = false
   $('leitura-barra').style.width = '8%'
   try {
-    leitorMod ??= import('../calculadora/leitor.js?v=20261129d')
+    leitorMod ??= import(LEITOR)
     const m = await leitorMod
     const r = await m.lerPrint(arquivo, { buscarEspecies: motor.buscarEspecies, aoProgresso: (f) => { $('leitura-barra').style.width = `${Math.max(8, Math.min(100, (Number(f) || 0) * 100))}%` } })
     const f = r?.ficha
@@ -804,9 +876,11 @@ function ligar() {
     if (!st.c) return
     const alvo = e.target
     const img = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'))
+    if (img && Date.now() - (st.bonusArmado || 0) < 120000) { e.preventDefault(); lerBonusDoJogo(img.getAsFile()); return }
     if (img) { e.preventDefault(); lerImagem(img.getAsFile()); return }
     if (alvo?.closest?.('input, textarea, select') && alvo.id !== 'pk-ficha') return
     const t = e.clipboardData?.getData('text')
+    if (t && pareceBonus(t)) { e.preventDefault(); lerBonusDoJogo(t); return }
     if (t && alvo?.id !== 'pk-ficha') { e.preventDefault(); lerTexto(t) }
   })
   const zona = document.querySelector('.hn-pk')
