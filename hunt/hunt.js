@@ -201,8 +201,6 @@ function cartao(ic, titulo, partes, classe = '') {
   return el('section', { class: `hn-bloco ${classe}` }, [el('h3', { class: 'hn-bloco-cab', html: `<span class="ico-cab" aria-hidden="true">${svg(ICONES[ic])}</span><span>${esc(titulo)}</span><em class="hn-bloco-ef" data-ef="${ic}"></em>` }), ...partes.filter(Boolean)])
 }
 
-const IC_LER = '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 10h8M8 14h5"/>'
-const DICA_BONUS = 'Print ou texto da tela Bônus de XP do jogo: cole (Ctrl+V) ou arraste aqui'
 
 async function pedirBonusDoJogo() {
   st.bonusArmado = Date.now()
@@ -221,24 +219,13 @@ async function pedirBonusDoJogo() {
 }
 
 function blocoLerBonus() {
-  const bt = el('button', { type: 'button', class: 'hn-tog hn-bonus-bt', title: 'No jogo, abra Bônus de XP e tire um print ou copie o texto da lista' }, [el('span', { class: 'hn-tog-ic', html: svg(IC_LER, 2.1) }), el('span', { text: 'Ler do jogo' })])
-  bt.addEventListener('click', pedirBonusDoJogo)
-  const caixa = el('div', { class: 'hn-bonus-ler' }, [bt, el('small', { class: 'hn-bonus-msg', id: 'bonus-msg', text: DICA_BONUS })])
-  caixa.addEventListener('dragover', (e) => { e.preventDefault(); caixa.classList.add('soltar') })
-  caixa.addEventListener('dragleave', () => caixa.classList.remove('soltar'))
-  caixa.addEventListener('drop', (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    caixa.classList.remove('soltar')
-    const f = e.dataTransfer?.files?.[0]
-    if (f?.type.startsWith('image/')) lerBonusDoJogo(f)
-  })
-  return caixa
+  return el('small', { class: 'hn-bonus-msg', id: 'bonus-msg', hidden: '' })
 }
 
 function avisoBonus(txt, tipo = '') {
   const m = $('bonus-msg')
   if (!m) return
+  m.hidden = !txt
   m.textContent = txt
   m.className = `hn-bonus-msg${tipo ? ` ${tipo}` : ''}`
 }
@@ -846,6 +833,18 @@ function ligar() {
   $('pk-ficha').addEventListener('input', () => { clearTimeout(lerTexto.t); lerTexto.t = setTimeout(() => lerTexto($('pk-ficha').value), 250) })
   $('pk-imagem').addEventListener('click', () => $('pk-arquivo').click())
   $('bonus-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerBonusDoJogo(f); e.target.value = '' })
+  const cfgDet = $('det-cfg')
+  cfgDet.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.type.startsWith('image/'))) { e.preventDefault(); cfgDet.classList.add('soltar') } })
+  cfgDet.addEventListener('dragleave', () => cfgDet.classList.remove('soltar'))
+  cfgDet.addEventListener('drop', (e) => {
+    const f = e.dataTransfer?.files?.[0]
+    cfgDet.classList.remove('soltar')
+    if (!f?.type.startsWith('image/')) return
+    e.preventDefault()
+    e.stopPropagation()
+    cfgDet.open = true
+    lerBonusDoJogo(f)
+  })
   $('bonus-ler-cab').addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
