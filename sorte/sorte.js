@@ -1,3 +1,4 @@
+import { criarCena, LARGURA, ALTURA } from './cenas.js?v=5'
 const LOCAL = new URLSearchParams(location.search).get('dados') === 'local'
 const BASE = LOCAL ? '/jogteste/' : 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/jogadores/'
 const QUANTOS = 20
@@ -44,68 +45,20 @@ function secoes() {
   ]
 }
 
-const ESTRELA = (x, y, r, c = '#fff6c9') => `<path d="M${x} ${y - r}L${x + r * 0.28} ${y - r * 0.28}L${x + r} ${y}L${x + r * 0.28} ${y + r * 0.28}L${x} ${y + r}L${x - r * 0.28} ${y + r * 0.28}L${x - r} ${y}L${x - r * 0.28} ${y - r * 0.28}Z" fill="${c}"/>`
-const FOLHA = 'M0 0C-5.4-3-10.2-6.9-10.2-12a5.1 5.1 0 0 1 10.2-1.5A5.1 5.1 0 0 1 10.2-12C10.2-6.9 5.4-3 0 0z'
-const TREVO = `${[0, 90, 180, 270].map((r) => `<path d="${FOLHA}" transform="rotate(${r})" fill="#51cf66" stroke="#2f9e44" stroke-width="1.2"/>`).join('')}<path d="M0 0c2 7 5 13 10 18" stroke="#2f9e44" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
-const MOEDA = '<circle r="3.4" fill="#ffd34d" stroke="#e2a93f" stroke-width="1"/><path d="M0-1.6v3.2" stroke="#e2a93f" stroke-width="1"/>'
-const SUSTO = '<g class="susto"><path d="M0-9v6" stroke="#ffd34d" stroke-width="3" stroke-linecap="round"/><circle cy="1" r="1.7" fill="#ffd34d"/></g>'
-const GATO = '<path d="M-14 0c0-7 4-11 10-11h10c4 0 6-3 6-6l3 3 3-3c0 5-1 10-4 12v5H10l-1-5H0l-1 5h-4l-1-5c-3 0-5 2-6 5h-2z" fill="#111" stroke="#2b2326" stroke-width="1"/><path d="M-14-3c-5-1-8-5-7-10" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="13" cy="-12" r="1.3" fill="#ffd34d"/>'
-const CHUVA = [0, 6, 12, 18, 24].map((x, i) => `<path d="M${x} 0v6" style="--d:${(i * 0.17).toFixed(2)}s"/>`).join('')
-const NUVEM = '<circle cx="8" cy="5" r="8"/><circle cx="19" cy="0" r="10"/><circle cx="30" cy="6" r="7"/><rect x="0" y="5" width="38" height="8" rx="4"/>'
 const CENAS = {
-  sortudos: [
-    { id: 'pote', nome: 'Pote de ouro no arco-íris', svg: (sp) => `
-      <g fill="none" stroke-width="5">${['#ff6b6b', '#ffa94d', '#ffd34d', '#69db7c', '#4dabf7', '#9775fa'].map((c, i) => `<path d="M${30 + i * 5} 84A${44 - i * 5} ${44 - i * 5} 0 0 1 ${118 - i * 5} 84" stroke="${c}" opacity=".7"/>`).join('')}</g>
-      <g transform="translate(96 0)"><ellipse cx="0" cy="72" rx="12" ry="3.5" fill="#ffd34d"/><path d="M-12 72h24l-3 11a4 4 0 0 1-4 3h-10a4 4 0 0 1-4-3z" fill="#2b2326"/><path d="M-12 72h24" stroke="#4a3d42" stroke-width="2.5" stroke-linecap="round"/></g>
-      ${[1, 2, 3].map((i) => `<g class="moeda m${i}">${MOEDA}</g>`).join('')}
-      ${sp}
-      <g class="brilho b1">${ESTRELA(0, 0, 3.5)}</g><g class="brilho b2">${ESTRELA(0, 0, 2.6)}</g>` },
-    { id: 'trevo', nome: 'Trevo de quatro folhas', svg: (sp) => `
-      <path d="M0 86h120" stroke="rgba(81,207,102,.25)" stroke-width="2"/>
-      ${[12, 26, 100, 112].map((x) => `<path d="M${x} 86l-2-5M${x} 86l1-6M${x} 86l3-4" stroke="#2f9e44" stroke-width="1.4" stroke-linecap="round"/>`).join('')}
-      ${sp}
-      <g class="trevo"><g class="trevo-giro">${TREVO}</g></g>
-      <g class="brilho b1">${ESTRELA(0, 0, 3.2)}</g><g class="brilho b2">${ESTRELA(0, 0, 2.4)}</g>` },
-    { id: 'estrela', nome: 'Desejo na estrela cadente', svg: (sp) => `
-      <g class="ceu">${ESTRELA(14, 12, 1.6)}${ESTRELA(100, 22, 1.8)}${ESTRELA(110, 8, 1.4)}${ESTRELA(60, 6, 1.2)}</g>
-      <g class="cadente"><path d="M-44 -12L-4 0" stroke="url(#sc-rastro)" stroke-width="3" stroke-linecap="round"/>${ESTRELA(0, 0, 6, '#ffe066')}</g>
-      ${sp}
-      <g class="desejo d1">${ESTRELA(0, 0, 3, '#ffe066')}</g><g class="desejo d2">${ESTRELA(0, 0, 2.2, '#fff6c9')}</g><g class="desejo d3">${ESTRELA(0, 0, 2.6, '#ffe066')}</g>` }
-  ],
-  azarados: [
-    { id: 'bola', nome: 'Shiny fugiu da pokébola', svg: (sp) => `
-      ${sp}
-      <g class="bola"><g class="bola-giro"><path d="M-8 0a8 8 0 0 0 16 0z" fill="#f1f3f5"/><g class="tampa"><path d="M-8 0a8 8 0 0 1 16 0z" fill="#e03131"/></g><path d="M-8 0h16" stroke="#1d1015" stroke-width="2"/><circle r="2.6" fill="#f1f3f5" stroke="#1d1015" stroke-width="1.6"/></g></g>
-      <g class="foge">${ESTRELA(0, 0, 6, '#ffe066')}${ESTRELA(-9, 7, 2.4)}</g>
-      <g class="alerta">${SUSTO}</g>` },
-    { id: 'chuva', nome: 'Nuvem de chuva particular', svg: (sp) => `
-      <path d="M0 86h120" stroke="rgba(116,192,252,.18)" stroke-width="2"/>
-      ${sp}
-      <g class="nuvem"><g class="gotas" stroke="#74c0fc" stroke-width="2" stroke-linecap="round" transform="translate(6 12)">${CHUVA}</g><g fill="#5c5f66">${NUVEM}</g></g>
-      <ellipse class="poca" cx="65" cy="87" rx="14" ry="2.4" fill="rgba(116,192,252,.35)"/>` },
-    { id: 'gato', nome: 'Gato preto no caminho', svg: (sp) => `
-      <path d="M0 87h120" stroke="rgba(255,233,163,.08)" stroke-width="2"/>
-      ${sp}
-      <g class="gato">${GATO}</g>
-      <g class="alerta">${SUSTO}</g>` }
-  ]
+  sortudos: [{ id: 'dupla', nome: 'Dois lendários numa pokébola só' }, { id: 'trevo', nome: 'Trevo de quatro folhas' }, { id: 'pote', nome: 'Pote de ouro no arco-íris' }],
+  azarados: [{ id: 'rattata', nome: 'Nem um Rattata shiny' }, { id: 'chuva', nome: 'Nuvem de chuva particular' }, { id: 'murkrow', nome: 'Murkrow cruzou o caminho' }]
 }
-
-const SILHUETA = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="5" fill="#6b5a60"/><path d="M7 28c0-6 4-10 9-10s9 4 9 10z" fill="#6b5a60"/></svg>'
-const SP_SILHUETA = '<g fill="#6b5a60"><circle cx="18" cy="11" r="6"/><path d="M7 36c0-8 5-13 11-13s11 5 11 13z"/></g>'
 
 function cena(tipo, pos, linha) {
   const c = CENAS[tipo][pos]
   if (!linha) return null
   const [nick, , v] = linha
   const o = indice?.destaques?.roupas?.[nick]
-  const img = o ? `<image class="sp-img" href="${BASE}o/${o}.png" x="0" y="0" width="38" height="38" preserveAspectRatio="xMidYMax meet"/>` : SP_SILHUETA
-  const sp = `<g class="sp"><ellipse cx="19" cy="38" rx="12" ry="2.6" fill="rgba(0,0,0,.35)"/><g class="sp-corpo">${img}</g></g>`
-  const fundo = el('span', { class: 'sc-fundo', html: `<svg class="cn cn-${c.id}" viewBox="0 0 120 96" aria-hidden="true"><defs><linearGradient id="sc-rastro" x1="0" x2="1"><stop offset="0" stop-color="#ffe066" stop-opacity="0"/><stop offset="1" stop-color="#ffe066"/></linearGradient></defs>${c.svg(sp)}</svg>` })
-  const im = fundo.querySelector('image')
-  if (im) im.addEventListener('error', () => { im.outerHTML = SP_SILHUETA })
-  return el('a', { class: `sc-cel sc-p${pos + 1}`, href: `../jogadores/#${encodeURIComponent(nick)}`, title: `${c.nome} · ver ${nick} em Jogadores` }, [
-    el('span', { class: 'sc-palco' }, [fundo]),
+  const tela = el('canvas', { class: 'sc-tela', width: LARGURA, height: ALTURA, role: 'img', 'aria-label': `${nick}: ${c.nome}` })
+  criarCena(tela, c.id, o ? `${BASE}o/${o}.png` : null)
+  return el('a', { class: `sc-cel sc-p${pos + 1}`, href: `../jogadores/#${encodeURIComponent(nick)}`, title: `Ver ${nick} em Jogadores` }, [
+    el('span', { class: 'sc-palco' }, [tela]),
     el('span', { class: 'sc-legenda', text: c.nome }),
     el('span', { class: 'sc-quem' }, [el('span', { class: 'jg-dest-n', text: String(pos + 1) }), el('b', { text: nick }), el('span', { class: 'sc-v', text: v })])
   ])

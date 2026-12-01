@@ -1,0 +1,399 @@
+const W = 120
+const H = 90
+const CHAO = 78
+const D = 6
+const PAL = {
+  k: '#141014', r: '#e03131', R: '#ff6b6b', x: '#a61e1e', w: '#f1f3f5', W: '#ffffff', M: '#adb5bd', y: '#ffd34d', Y: '#fff3bf', o: '#e2a93f', O: '#b07a1e',
+  d: '#2b2326', D: '#4a3f45', h: '#6b5f65', g: '#2f9e44', G: '#51cf66', L: '#8ce99a', s: '#2b8a3e', c: '#5c616b', C: '#7a8089', E: '#9aa0a8', F: '#c3c8ce', n: '#41454d'
+}
+const MAPAS = {
+  bola: ['....kkkk....', '..kkRRrrkk..', '.kRWWRrrrrk.', '.kRWRrrrrxk.', 'kRRrrrrrrrxk', 'kkkkkwwkkkkk', 'kwwwkWwkwwMk', 'kwwwwkkwwwMk', '.kwwwwwwwMk.', '.kMwwwwwMMk.', '..kkMMMMkk..', '....kkkk....'],
+  bolaTopo: ['....kkkk....', '..kkRRrrkk..', '.kRWWRrrrrk.', '.kRWRrrrrxk.', 'kRRrrrrrrrxk', 'kkkkkkkkkkkk'],
+  bolaBase: ['kkkkkwwkkkkk', 'kwwwkWwkwwMk', 'kwwwwkkwwwMk', '.kwwwwwwwMk.', '.kMwwwwwMMk.', '..kkMMMMkk..', '....kkkk....'],
+  nuvem: ['.........FFFF...........', '.....FFFFEEEEFF..FFF....', '...FFEEEEEEEEEFFFEEEF...', '..FEEEEEECCEEEEEEEEEEF..', '.FEEECCCCCCCCEEEECCEEEF.', 'FEECCCCCCCCCCCCCCCCCCCEF', 'ECCCCCcccccCCCCCCcccCCCE', '.CcccccccccccccccccccccC', '..cccnnnnnnnnnnnnnnnccc.', '....nnnnnnnnnnnnnnnnn...'],
+  pote: ['...YyYyyYyYyyY...', '..yYyoyYyyoyYyy..', '.yyoyyyYyoyyyoyy.', 'kkkkkkkkkkkkkkkkk', 'khhhhhhhhhhhhhhhk', '.kDDhDDDDDDDDDDk.', '.kddDdddddddddDk.', '.kdddddddddddddk.', '..kddddddddddDk..', '...kkdddddddkk...', '....kkkkkkkkk....', '....k.......k....'],
+  trevo4: ['..GG.....GG..', '.GLLG...GLLG.', 'GLLLLG.GLLLLG', 'GLLsLGGGLsLLG', '.GLLsGsGsLLG.', '..GGGGsGGGG..', '.GLLsGsGsLLG.', 'GLLsLGGGLsLLG', 'GLLLLG.GLLLLG', '.GLLG.s.GLLG.', '..GG..s..GG..', '.......s.....', '.......s.....'],
+  trevo3: ['.G.G.', 'GLGLG', '.GsG.', '..s..'],
+  estrela: ['..Y..', '.YyY.', 'YyWyY', '.YyY.', '..Y..'],
+  alerta: ['.kkkkk.', 'kWWkWWk', 'kWWkWWk', 'kWWkWWk', 'kWWWWWk', 'kWWkWWk', '.kkkkk.', '..kk...', '..k....'],
+  pena: ['..k', '.kk', 'kk.', 'k..']
+}
+const POKES = {
+  rattata: { url: 'https://pokeidle.io/assets/asset-packs/outfits/male/70019/outfits-male-70019-00-dcde040593d5.webp', caixa: [9, 8, 25, 30], q: [[206, 2, 32, 32], [240, 2, 32, 32], [274, 2, 32, 32]] },
+  murkrow: { url: 'https://pokeidle.io/assets/asset-packs/outfits/male/363/outfits-male-363-00-345efa743238.webp', caixa: [37, 34, 53, 61], q: [[1058, 2, 64, 64], [1124, 2, 64, 64], [1190, 2, 64, 64], [1256, 2, 64, 64], [1322, 2, 64, 64], [1388, 2, 64, 64], [1454, 2, 64, 64], [1520, 2, 64, 64]] },
+  mew: { url: 'https://pokeidle.io/assets/asset-packs/outfits/male/70151/outfits-male-70151-00-546f8eb336ba.webp', caixa: [3, 0, 27, 32], q: [[206, 2, 32, 32], [240, 2, 32, 32], [274, 2, 32, 32]] },
+  celebi: { url: 'https://pokeidle.io/assets/asset-packs/outfits/male/70251/outfits-male-70251-00-3e0498618a86.webp', caixa: [7, 4, 24, 27], q: [[206, 2, 32, 32], [240, 2, 32, 32], [274, 2, 32, 32]] }
+}
+const imagens = new Map()
+function imagem(url) {
+  if (!imagens.has(url)) { const im = new Image(); im.decoding = 'async'; im.src = url; imagens.set(url, im) }
+  const im = imagens.get(url)
+  return im.complete && im.naturalWidth ? im : null
+}
+function poke(x, nome, t, cx, base, { escala = 1, alfa = 1, vira = false, vermelho = 0 } = {}) {
+  const p = POKES[nome]
+  const im = imagem(p.url)
+  if (!im) return null
+  const [qx, qy, qw, qh] = p.q[Math.floor(t / 0.15) % p.q.length]
+  const [x0, , x1, y1] = p.caixa
+  const w = Math.max(1, Math.round(qw * escala))
+  const h = Math.max(1, Math.round(qh * escala))
+  const dx = Math.round(cx - ((x0 + x1) / 2) * escala)
+  const dy = Math.round(base - y1 * escala)
+  const tmp = vermelho > 0 ? tinta(im, qx, qy, qw, qh, vermelho) : null
+  x.save()
+  x.globalAlpha = alfa
+  if (vira) { x.translate(Math.round(cx) * 2, 0); x.scale(-1, 1) }
+  if (tmp) x.drawImage(tmp, 0, 0, qw, qh, dx, dy, w, h)
+  else x.drawImage(im, qx, qy, qw, qh, dx, dy, w, h)
+  x.restore()
+  return true
+}
+const telaTinta = document.createElement('canvas')
+function tinta(im, qx, qy, qw, qh, v) {
+  telaTinta.width = qw
+  telaTinta.height = qh
+  const c = telaTinta.getContext('2d')
+  c.imageSmoothingEnabled = false
+  c.drawImage(im, qx, qy, qw, qh, 0, 0, qw, qh)
+  c.globalCompositeOperation = 'source-atop'
+  c.globalAlpha = v
+  c.fillStyle = '#ff6b6b'
+  c.fillRect(0, 0, qw, qh)
+  return telaTinta
+}
+
+const cache = new Map()
+function mapa(nome) {
+  if (cache.has(nome)) return cache.get(nome)
+  const m = MAPAS[nome]
+  const c = document.createElement('canvas')
+  c.width = Math.max(...m.map((l) => l.length))
+  c.height = m.length
+  const x = c.getContext('2d')
+  m.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') { x.fillStyle = PAL[l[i]]; x.fillRect(i, j, 1, 1) } })
+  cache.set(nome, c)
+  return c
+}
+const semente = (n) => () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646 }
+const lerp = (a, b, p) => a + (b - a) * Math.max(0, Math.min(1, p))
+const prog = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
+const pulo = (t, a, dur = 0.35, h = 9) => (t >= a && t <= a + dur ? -Math.sin(Math.PI * (t - a) / dur) * h : 0)
+const passou = (ant, t, m) => (ant <= t ? ant < m && t >= m : ant < m || t >= m)
+const passo = (t) => -(Math.floor(t * 8) % 2)
+function caminho(t, trechos) {
+  for (const [a, b, x0, x1] of trechos) if (t < b) return t < a ? x0 : { x: lerp(x0, x1, prog(t, a, b)), anda: true }
+  return trechos[trechos.length - 1][3]
+}
+const pos = (v) => (typeof v === 'number' ? { x: v, anda: false } : v)
+
+function fundo(topo, base, chaoCor, linha) {
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const x = c.getContext('2d')
+  const g = x.createLinearGradient(0, 0, 0, CHAO)
+  g.addColorStop(0, topo)
+  g.addColorStop(1, base)
+  x.fillStyle = g
+  x.fillRect(0, 0, W, CHAO)
+  x.fillStyle = chaoCor
+  x.fillRect(0, CHAO, W, H - CHAO)
+  x.fillStyle = linha
+  x.fillRect(0, CHAO, W, 1)
+  return { c, x }
+}
+const FUNDOS = {
+  dupla: () => fundo('#d3f9d8', '#f4fce3', '#8ce99a', '#b2f2bb').c,
+  trevo: () => {
+    const { c, x } = fundo('#d0ebff', '#e7f5ff', '#69db7c', '#8ce99a')
+    const r = semente(11)
+    for (let i = 0; i < 6; i++) x.drawImage(mapa('trevo3'), Math.floor(r() * (W - 6)), CHAO + 2 + Math.floor(r() * 6))
+    return c
+  },
+  pote: () => {
+    const { c, x } = fundo('#dbe4ff', '#fff0f6', '#69db7c', '#8ce99a')
+    const cores = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa']
+    for (let y = 0; y < CHAO; y++) for (let xx = 0; xx < W; xx++) {
+      const i = Math.floor((46 - Math.hypot(xx + 0.5 - 70, y + 0.5 - CHAO)) / 3)
+      if (i >= 0 && i < 6) { x.globalAlpha = 0.85 - 0.5 * Math.max(0, (y - (CHAO - 14)) / 14); x.fillStyle = cores[i]; x.fillRect(xx, y, 1, 1) }
+    }
+    x.globalAlpha = 1
+    x.drawImage(mapa('pote'), 100, CHAO - 11)
+    return c
+  },
+  rattata: () => fundo('#f1f3f5', '#f8f9fa', '#ced4da', '#dee2e6').c,
+  chuva: () => fundo('#868e96', '#adb5bd', '#5c636a', '#74797f').c,
+  murkrow: () => fundo('#e5dbff', '#f3f0ff', '#b197fc', '#d0bfff').c
+}
+
+function halo(x, cx, cy, r, a, cor = '#fff3bf') {
+  for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
+    const d = Math.hypot(xx, yy) / r
+    if (d > 1) continue
+    x.globalAlpha = a * (1 - d) * (1 - d)
+    x.fillStyle = cor
+    x.fillRect(Math.round(cx + xx), Math.round(cy + yy), 1, 1)
+  }
+  x.globalAlpha = 1
+}
+
+function boneco(x, s, bx, opts = {}) {
+  const img = s.img
+  const w = img ? img.width : 24
+  const h = img ? img.height : 30
+  const esc = opts.agacha ? 0.82 : opts.murcha ? 0.92 : 1
+  const hh = Math.round(h * esc)
+  const by = CHAO + 1 - hh + Math.round(opts.dy || 0)
+  x.globalAlpha = 0.3
+  x.fillStyle = '#000'
+  x.fillRect(Math.round(bx + w / 2 - 9), CHAO, 18, 2)
+  x.globalAlpha = 1
+  if (img) x.drawImage(img, Math.round(bx), by, w, hh)
+  else {
+    x.fillStyle = '#6b5a60'
+    x.fillRect(Math.round(bx) + 8, by + 2, 8, 8)
+    x.fillRect(Math.round(bx) + 4, by + 12, 16, hh - 12)
+  }
+  return { x: bx, w, topo: by, meio: bx + w / 2 }
+}
+
+function particulas(s, dt, x) {
+  s.parts = s.parts.filter((p) => (p.vida -= dt) > 0)
+  for (const p of s.parts) {
+    p.vy += (p.g || 0) * dt
+    p.x += p.vx * dt
+    p.y += p.vy * dt
+    if (p.balanca) p.x += Math.sin(p.vida * 8) * 0.3
+    if (p.chao && p.y >= CHAO) { p.y = CHAO; if (p.tipo === 'gota') { p.vida = 0; respingo(s, p.x, CHAO) } else { p.vy *= -0.35; p.vx *= 0.6; if (Math.abs(p.vy) < 8) { p.vy = 0; p.g = 0 } } }
+    x.globalAlpha = Math.min(1, p.vida / (p.fade || 0.4))
+    if (p.tipo === 'moeda') { x.fillStyle = '#b07a1e'; x.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); x.fillStyle = Math.floor(p.vida * 10) % 2 ? '#ffe066' : '#fff3bf'; x.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2) }
+    else if (p.tipo === 'estrela') x.drawImage(mapa('estrela'), Math.round(p.x) - 2, Math.round(p.y) - 2)
+    else if (p.tipo === 'pena') x.drawImage(mapa('pena'), Math.round(p.x), Math.round(p.y))
+    else if (p.tipo === 'gota') { x.fillStyle = '#d0ebff'; x.fillRect(Math.round(p.x), Math.round(p.y), 1, 3); x.fillStyle = '#74c0fc'; x.fillRect(Math.round(p.x), Math.round(p.y) + 2, 1, 1) }
+    else { x.fillStyle = p.cor; x.fillRect(Math.round(p.x), Math.round(p.y), p.tam || 1, p.tam || 1) }
+  }
+  x.globalAlpha = 1
+}
+function respingo(s, px, py) {
+  for (let i = 0; i < 2; i++) s.parts.push({ x: px, y: py - 1, vx: (Math.random() - 0.5) * 26, vy: -18 - Math.random() * 16, g: 160, vida: 0.25, cor: '#a5d8ff', fade: 0.25 })
+}
+function brilhos(s, px, py, n = 10, cores = ['#ffe066', '#fff3bf', '#ffffff']) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2
+    const v = 18 + Math.random() * 38
+    s.parts.push(Math.random() < 0.3 ? { tipo: 'estrela', x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, g: 20, vida: 0.9, fade: 0.5 } : { x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 30, vida: 0.7, cor: cores[i % cores.length] })
+  }
+}
+function poeira(s, px, py) { s.parts.push({ x: px, y: py, vx: -10 - Math.random() * 20, vy: -6 - Math.random() * 8, g: 20, vida: 0.4, cor: '#ced4da', tam: 2, fade: 0.4 }) }
+
+function lancamento(x, t, ini, alvo, a, b, altura) {
+  const p = prog(t, a, b)
+  x.save()
+  x.translate(Math.round(lerp(ini[0], alvo[0], p)), Math.round(lerp(ini[1], alvo[1], p) - Math.sin(Math.PI * p) * altura))
+  x.rotate(Math.floor(p * 8) * (Math.PI / 2))
+  x.drawImage(mapa('bola'), -6, -6)
+  x.restore()
+}
+function bolaChao(x, bx, balanca = 0) {
+  x.save()
+  x.translate(Math.round(bx), CHAO)
+  x.rotate(balanca * 0.35)
+  x.drawImage(mapa('bola'), -6, -12)
+  x.restore()
+}
+const balancando = (t, momentos) => (momentos.some((a) => t >= a && t < a + 0.24) ? Math.sin(t * 40) : 0)
+const arremesso = (t, a) => (t > a - 0.25 && t < a ? -2 : t >= a && t < a + 0.2 ? 2 : 0)
+
+const CENAS = {
+  dupla: {
+    passo(s, t, ant, x) {
+      const c = pos(caminho(t, [[0, 1, -34, 6], [4.3, 4.8, 6, 66], [4.9, 6, 66, 124]]))
+      const pegou = t >= 4.8
+      const dy = (c.anda ? passo(t) : 0) + pulo(t, 3.5, 0.35, 10) + pulo(t, 3.95, 0.35, 7)
+      const b = boneco(x, s, c.x + arremesso(t, 1.5), { dy })
+      const alvo = [86, CHAO - 28]
+      const chegou = prog(t, 0.2, 1.3)
+      const some = prog(t, 2.2, 2.5)
+      for (const [nome, cx, fase] of [['mew', 76, 0], ['celebi', 100, 1.3]]) {
+        if (t >= 2.5) continue
+        const base = lerp(-12, CHAO - 14 + Math.sin(t * 3 + fase) * 2, 1 - (1 - chegou) ** 2)
+        poke(x, nome, t, lerp(lerp(cx + 30, cx, chegou), alvo[0], some), lerp(base, alvo[1] + 4, some), { escala: Math.max(0.15, 1 - some), vermelho: some })
+      }
+      if (t >= 1.55 && t < 2.2) lancamento(x, t, [b.x + b.w - 4, b.topo + 8], alvo, 1.55, 2.2, 16)
+      if (t >= 2.2 && t < 2.5) { halo(x, alvo[0], alvo[1], 10, 0.8, '#ffc9c9'); x.drawImage(mapa('bola'), alvo[0] - 6, alvo[1] - 6) }
+      if (t >= 2.5 && t < 2.8) { const p = prog(t, 2.5, 2.8); x.drawImage(mapa('bola'), alvo[0] - 6, Math.round(lerp(alvo[1], CHAO - 12, p * p))) }
+      if (t >= 2.8 && !pegou) {
+        bolaChao(x, alvo[0], balancando(t, [3.0]))
+        if (t > 3.4) halo(x, alvo[0], CHAO - 6, 9, 0.3 + 0.15 * Math.sin(t * 8))
+      }
+      if (pegou) {
+        halo(x, b.meio, b.topo - 8, 8, 0.4)
+        x.drawImage(mapa('bola'), Math.round(b.meio) - 6, b.topo - 14)
+      }
+      if (passou(ant, t, 2.2)) brilhos(s, alvo[0], alvo[1], 10, ['#ffc9c9', '#ffffff', '#ff8787'])
+      if (passou(ant, t, 3.4)) { brilhos(s, alvo[0] - 4, CHAO - 8, 14); brilhos(s, alvo[0] + 4, CHAO - 8, 14) }
+    }
+  },
+  trevo: {
+    passo(s, t, ant, x) {
+      const c = pos(caminho(t, [[0, 2.2, -34, 46], [4.6, 6, 46, 124]]))
+      const agacha = t > 2.4 && t < 3.2
+      const dy = (c.anda ? passo(t) : 0) + pulo(t, 3.6, 0.35, 10) + pulo(t, 4.05, 0.35, 7)
+      const b = boneco(x, s, c.x, { dy, agacha })
+      const solo = [82, CHAO - 12]
+      const mao = [b.x + b.w - 8, b.topo + 4]
+      const cima = [b.meio - 6, b.topo - 15]
+      let p = solo
+      let cresce = prog(t, 0.2, 0.9)
+      if (t >= 2.8 && t < 3.2) p = [lerp(solo[0], mao[0], prog(t, 2.8, 3.2)), lerp(solo[1], mao[1], prog(t, 2.8, 3.2))]
+      else if (t >= 3.2 && t < 3.5) p = [lerp(mao[0], cima[0], prog(t, 3.2, 3.5)), lerp(mao[1], cima[1], prog(t, 3.2, 3.5))]
+      else if (t >= 3.5) p = cima
+      if (t >= 2.8) cresce = 1
+      if (cresce <= 0) return
+      const tam = Math.max(1, Math.round(13 * cresce))
+      halo(x, p[0] + 6.5, p[1] + 6, t >= 3.2 ? 11 : 8, (t >= 3.2 ? 0.6 : 0.3 + 0.2 * Math.sin(t * 6)) * cresce)
+      x.drawImage(mapa('trevo4'), Math.round(p[0] + (13 - tam) / 2), Math.round(p[1] + 13 - tam), tam, tam)
+      if (passou(ant, t, 0.9)) brilhos(s, solo[0] + 6, solo[1] + 6, 6, ['#8ce99a', '#ffffff'])
+      if (t >= 3.5 && Math.random() < 0.25) brilhos(s, p[0] + 6, p[1] + 6, 1, ['#8ce99a', '#ffe066'])
+      if (passou(ant, t, 3.2)) brilhos(s, p[0] + 6, p[1] + 6, 14, ['#8ce99a', '#ffe066', '#ffffff'])
+    }
+  },
+  pote: {
+    passo(s, t, ant, x) {
+      const c = pos(caminho(t, [[0, 2.4, -34, 54], [4.6, 6, 54, 124]]))
+      const dy = (c.anda ? passo(t) : 0) + pulo(t, 3.0) + pulo(t, 3.5)
+      if (passou(ant, t, 2.8)) { for (let i = 0; i < 16; i++) s.parts.push({ tipo: 'moeda', x: 108 + (Math.random() - 0.5) * 8, y: CHAO - 11, vx: (Math.random() - 0.65) * 50, vy: -55 - Math.random() * 45, g: 150, chao: true, vida: 1.8 + Math.random() * 0.6, fade: 0.5 }); brilhos(s, 108, CHAO - 13, 8) }
+      const brilho = Math.floor(t * 3) % 4
+      x.fillStyle = '#fff'
+      x.fillRect(104 + brilho * 3, CHAO - 11 + (brilho % 2), 1, 1)
+      boneco(x, s, c.x, { dy })
+    }
+  },
+  rattata: {
+    passo(s, t, ant, x) {
+      const c = pos(caminho(t, [[0, 1, -34, 6], [4.6, 6, 6, 124]]))
+      const murcha = t > 3.9
+      const dy = (c.anda ? passo(t) : 0) + pulo(t, 3.15, 0.3, 8)
+      const b = boneco(x, s, c.x + arremesso(t, 1.5), { dy, murcha })
+      const lugar = 90
+      const some = prog(t, 2.2, 2.5)
+      if (t < 2.5) {
+        const chega = prog(t, 0, 0.9)
+        const rx = lerp(130, lugar, chega)
+        if (chega < 1 && Math.random() < 0.4) poeira(s, rx + 6, CHAO - 1)
+        poke(x, 'rattata', chega < 1 ? t * 2 : t, lerp(rx, lugar, some), lerp(CHAO, CHAO - 6, some), { escala: Math.max(0.15, 1 - some), vermelho: some, vira: true })
+      } else if (t >= 3.1 && t < 4.1) {
+        const rx = lugar + prog(t, 3.2, 4.1) * 46
+        if (Math.random() < 0.5) poeira(s, rx - 6, CHAO - 1)
+        poke(x, 'rattata', t * 2, rx, CHAO + pulo(t, 3.1, 0.25, 6))
+      }
+      const alvo = [lugar, CHAO - 10]
+      if (t >= 1.55 && t < 2.2) lancamento(x, t, [b.x + b.w - 4, b.topo + 8], alvo, 1.55, 2.2, 14)
+      if (t >= 2.2 && t < 2.5) { halo(x, alvo[0], alvo[1], 9, 0.7, '#ffc9c9'); x.drawImage(mapa('bola'), alvo[0] - 6, alvo[1] - 6) }
+      if (t >= 2.5 && t < 3.1) bolaChao(x, lugar, balancando(t, [2.55, 2.75, 2.95]))
+      if (t >= 3.1 && t < 4.4) {
+        x.drawImage(mapa('bolaBase'), lugar - 6, CHAO - 7)
+        x.save()
+        x.translate(lugar - 6, CHAO - 7)
+        x.rotate(-0.9 * prog(t, 3.1, 3.25))
+        x.drawImage(mapa('bolaTopo'), 0, -6)
+        x.restore()
+      }
+      if (passou(ant, t, 3.1)) brilhos(s, lugar, CHAO - 8, 14, ['#ffffff', '#ffc9c9', '#ced4da'])
+      if (passou(ant, t, 4.4)) for (let i = 0; i < 8; i++) poeira(s, lugar + (Math.random() - 0.5) * 10, CHAO - 4)
+      if (t >= 3.15 && t < 3.9) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
+      if (murcha) { x.fillStyle = '#4dabf7'; for (let i = 0; i < 3; i++) x.fillRect(Math.round(b.meio) - 6 + i * 5, b.topo - 7 + ((Math.floor(t * 6) + i) % 3), 1, 3) }
+    }
+  },
+  chuva: {
+    passo(s, t, ant, x) {
+      const c = pos(caminho(t, [[0, 2.2, -34, 48], [4.6, 6, 48, 124]]))
+      const treme = !c.anda && t > 2.4 && t < 4.6 ? (Math.floor(t * 12) % 2 ? 1 : -1) : 0
+      const dy = (c.anda ? passo(t) : 0) + pulo(t, 3.85, 0.3, 7)
+      const poca = t < 2.2 ? 0 : t < 4.6 ? prog(t, 2.2, 4.4) : 1 - prog(t, 4.6, 6)
+      if (poca > 0) {
+        x.globalAlpha = 0.55
+        x.fillStyle = '#74c0fc'
+        x.fillRect(Math.round(64 - 13 * poca), CHAO + 1, Math.round(26 * poca), 1)
+        x.fillStyle = '#a5d8ff'
+        x.fillRect(Math.round(64 - 9 * poca), CHAO + 2, Math.round(18 * poca), 1)
+        x.globalAlpha = 1
+      }
+      const b = boneco(x, s, c.x + treme, { dy })
+      const nx = Math.round(b.meio - 12)
+      const ny = b.topo - 22 + Math.round(Math.sin(t * 3))
+      if (nx > -26 && nx < W) for (let i = 0; i < 2; i++) s.parts.push({ tipo: 'gota', x: nx + 3 + Math.random() * 18, y: ny + 9, vx: -6, vy: 95, vida: 1, chao: true })
+      for (const p of s.parts) if (p.tipo === 'gota' && p.x > b.x + 6 && p.x < b.x + b.w - 6 && p.y > b.topo + 2 && p.y < b.topo + 8) { p.vida = 0; respingo(s, p.x, b.topo + 2) }
+      x.drawImage(mapa('nuvem'), nx, ny)
+      if (t >= 3.8 && t < 4.02) {
+        x.globalAlpha = 0.4 * (1 - prog(t, 3.8, 4.02))
+        x.fillStyle = '#fff'
+        x.fillRect(0, 0, W, H)
+        x.globalAlpha = 1
+        let yy = ny + 9
+        let xx = nx + 16
+        while (yy < b.topo - 2) { x.fillStyle = '#fff3bf'; x.fillRect(Math.round(xx) - 1, Math.round(yy), 3, 3); x.fillStyle = '#ffe066'; x.fillRect(Math.round(xx), Math.round(yy), 1, 3); yy += 3; xx += (Math.floor(yy) % 6 < 3 ? 2 : -2) }
+      }
+      if (t >= 3.85 && t < 4.5) x.drawImage(mapa('alerta'), Math.round(b.meio) + 6, b.topo - 12)
+    }
+  },
+  murkrow: {
+    passo(s, t, ant, x) {
+      let c = pos(caminho(t, [[0, 2, -34, 40], [4.4, 6, 30, 124]]))
+      if (t >= 2 && t < 4.4) c = { x: lerp(40, 30, prog(t, 2.6, 2.9)), anda: false }
+      const b = boneco(x, s, c.x, { dy: (c.anda ? passo(t) : 0) + pulo(t, 2.6, 0.3, 8) })
+      if (t >= 1.4 && t < 4.4) {
+        const p = prog(t, 1.4, 4.4)
+        const mx = lerp(140, -24, p)
+        const my = CHAO - 34 + Math.sin(p * Math.PI) * 14 + Math.sin(t * 9) * 1.5
+        poke(x, 'murkrow', t, mx, my)
+        if (Math.random() < 0.12) s.parts.push({ tipo: 'pena', x: mx, y: my - 8, vx: -6, vy: 10, vida: 1.4, fade: 0.6, balanca: true })
+      }
+      if (t >= 2.6 && t < 3.5) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
+    }
+  }
+}
+
+const vivas = new Set()
+let rodando = false
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
+function laco(agora) {
+  for (const s of vivas) s.quadro(agora)
+  if (vivas.size && !semMovimento.matches) requestAnimationFrame(laco)
+  else rodando = false
+}
+function acordar() { if (!rodando && vivas.size && !semMovimento.matches) { rodando = true; requestAnimationFrame(laco) } }
+const vigia = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) { const s = e.target._cena; if (!s) continue; if (e.isIntersecting) { s.ultimo = null; vivas.add(s) } else vivas.delete(s) } acordar() }) : null
+
+export function criarCena(canvas, id, urlBoneco) {
+  const cena = CENAS[id]
+  const x = canvas.getContext('2d')
+  x.imageSmoothingEnabled = false
+  const bg = FUNDOS[id]()
+  const s = { img: null, parts: [], t: 0, ant: 0, ultimo: null }
+  for (const p of Object.values(POKES)) imagem(p.url)
+  if (urlBoneco) {
+    const im = new Image()
+    im.onload = () => { s.img = im; if (semMovimento.matches) s.quadro(performance.now()) }
+    im.src = urlBoneco
+  }
+  s.quadro = (agora) => {
+    const dt = s.ultimo == null ? 0 : Math.min(0.05, (agora - s.ultimo) / 1000)
+    s.ultimo = agora
+    s.t += dt
+    const t = semMovimento.matches ? 3.4 : s.t % D
+    x.clearRect(0, 0, W, H)
+    x.drawImage(bg, 0, 0)
+    cena.passo(s, t, s.ant, x)
+    particulas(s, dt, x)
+    s.ant = t
+  }
+  canvas._cena = s
+  if (vigia) vigia.observe(canvas)
+  else { vivas.add(s); acordar() }
+  s.quadro(performance.now())
+  return s
+}
+export const LARGURA = W
+export const ALTURA = H
