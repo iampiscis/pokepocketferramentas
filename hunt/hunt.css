@@ -417,3 +417,5 @@
 .hn-bonus-msg.ok { color: #bbf7d0; }
 .hn-bonus-msg.aviso { color: #fde68a; }
 .hn-bonus-msg.erro { color: #fecaca; }
+.hn-bonus-cab { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 0 0 0 4px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
+.hn-bonus-cab svg { width: 16px; height: 16px; color: var(--ouro); }

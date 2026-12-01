@@ -204,25 +204,26 @@ function cartao(ic, titulo, partes, classe = '') {
 const IC_LER = '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 10h8M8 14h5"/>'
 const DICA_BONUS = 'Print ou texto da tela Bônus de XP do jogo: cole (Ctrl+V) ou arraste aqui'
 
-function blocoLerBonus() {
-  const arq = el('input', { type: 'file', accept: 'image/*', hidden: '' })
-  arq.addEventListener('change', () => { const f = arq.files?.[0]; if (f) lerBonusDoJogo(f); arq.value = '' })
-  const bt = el('button', { type: 'button', class: 'hn-tog hn-bonus-bt', title: 'No jogo, abra Bônus de XP e tire um print ou copie o texto da lista' }, [el('span', { class: 'hn-tog-ic', html: svg(IC_LER, 2.1) }), el('span', { text: 'Ler do jogo' })])
-  bt.addEventListener('click', async () => {
-    st.bonusArmado = Date.now()
-    try {
-      for (const it of (await navigator.clipboard?.read?.()) ?? []) {
-        const tipo = it.types.find((t) => t.startsWith('image/'))
-        if (tipo) return lerBonusDoJogo(await it.getType(tipo))
-        if (it.types.includes('text/plain')) {
-          const t = await (await it.getType('text/plain')).text()
-          if (pareceBonus(t)) return lerBonusDoJogo(t)
-        }
+async function pedirBonusDoJogo() {
+  st.bonusArmado = Date.now()
+  avisoBonus('Cole o print (Ctrl+V) ou escolha o arquivo')
+  try {
+    for (const it of (await navigator.clipboard?.read?.()) ?? []) {
+      const tipo = it.types.find((t) => t.startsWith('image/'))
+      if (tipo) return lerBonusDoJogo(await it.getType(tipo))
+      if (it.types.includes('text/plain')) {
+        const t = await (await it.getType('text/plain')).text()
+        if (pareceBonus(t)) return lerBonusDoJogo(t)
       }
-    } catch {}
-    arq.click()
-  })
-  const caixa = el('div', { class: 'hn-bonus-ler' }, [bt, el('small', { class: 'hn-bonus-msg', id: 'bonus-msg', text: DICA_BONUS }), arq])
+    }
+  } catch {}
+  $('bonus-arquivo').click()
+}
+
+function blocoLerBonus() {
+  const bt = el('button', { type: 'button', class: 'hn-tog hn-bonus-bt', title: 'No jogo, abra Bônus de XP e tire um print ou copie o texto da lista' }, [el('span', { class: 'hn-tog-ic', html: svg(IC_LER, 2.1) }), el('span', { text: 'Ler do jogo' })])
+  bt.addEventListener('click', pedirBonusDoJogo)
+  const caixa = el('div', { class: 'hn-bonus-ler' }, [bt, el('small', { class: 'hn-bonus-msg', id: 'bonus-msg', text: DICA_BONUS })])
   caixa.addEventListener('dragover', (e) => { e.preventDefault(); caixa.classList.add('soltar') })
   caixa.addEventListener('dragleave', () => caixa.classList.remove('soltar'))
   caixa.addEventListener('drop', (e) => {
@@ -844,6 +845,13 @@ function montarFiltros() {
 function ligar() {
   $('pk-ficha').addEventListener('input', () => { clearTimeout(lerTexto.t); lerTexto.t = setTimeout(() => lerTexto($('pk-ficha').value), 250) })
   $('pk-imagem').addEventListener('click', () => $('pk-arquivo').click())
+  $('bonus-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerBonusDoJogo(f); e.target.value = '' })
+  $('bonus-ler-cab').addEventListener('click', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    $('det-cfg').open = true
+    pedirBonusDoJogo()
+  })
   $('pk-colar').addEventListener('click', async () => {
     try {
       if (navigator.clipboard?.read) {
