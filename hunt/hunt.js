@@ -301,7 +301,7 @@ function montarConfig() {
   const evTxt = ev ? (ev.xpPokemonPct === ev.xpTreinadorPct ? `+${fmtInt.format(ev.xpPokemonPct)}% XP` : `+${fmtInt.format(ev.xpPokemonPct)}% / +${fmtInt.format(ev.xpTreinadorPct)}%`) : 'Nenhum'
   $('cfg').replaceChildren(
     cartao('conta', 'Conta', [
-      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo]), { efeito: efeitoBike }), seletor('podio', 'Pódio', [['0', 'Nenhum'], ['1', '1º lugar'], ['2', '2º lugar'], ['3', '3º lugar']], { num: true, efeito: efeitoPodio })),
+      campos(seletor('bike', 'Bike', BIKES.map((b) => [b.id, b.rotulo]), { efeito: efeitoBike }), seletor('podio', 'Pódio no ginásio', [['0', 'Fora do pódio'], ['1', '1º no ginásio do tipo'], ['2', '2º no ginásio do tipo'], ['3', '3º no ginásio do tipo']], { num: true, efeito: efeitoPodio })),
       togs(chipToggle('vip', 'VIP', 'XP ×1,5 para pokémon e treinador', '×1,5'), chipToggle('pocao', 'Auto-poção', 'Só morre quem leva mais que a vida inteira num golpe', 'vida'), chipToggle('boostGuild', 'Boost Guild', 'XP +10% para todos da guild', '+10%'), chipToggle('sacrificio', 'Sacrifício', 'XP +20% depois do Sacrifício', '+20%'))
     ]),
     cartao('xp', 'Bônus de XP', [
@@ -311,7 +311,7 @@ function montarConfig() {
     ]),
     cartao('captura', 'Captura e loot', [
       campos(seletor('bola', 'Bola', [['0', 'Não jogo bola'], ...bolas.map((b) => [String(b.id), `${b.nome}${b.priceGold > 0 ? ` · ${curto(b.priceGold)}` : ''}`])], { largo: true, num: true, efeito: efeitoBola })),
-      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops', '×1,4'), chipToggle('captureBoost', 'Capture', 'Capture Boost da Loja: captura ×2', '×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2', '×2'), chipToggle('liveCaptura', 'Live', 'Bônus de captura e shiny da Twitch ou Kick', '+15%'))
+      togs(chipToggle('lootBoost', 'Loot Boost', 'Loja: ×1,4 no loot em coins e na chance de drops', '×1,4'), chipToggle('captureBoost', 'Capture', 'Capture Boost da Loja: captura ×2', '×2'), chipToggle('shinyLure', 'Shiny Lure', 'Shiny Secret Lure: shiny ×2', '×2'), chipToggle('liveCaptura', 'Twitch captura', 'Bônus Twitch com o ícone CATCH: captura e shiny +15% por 1 hora', '+15%'))
     ]),
     cartao('servidor', 'Servidor agora', [
       el('div', { class: 'hn-tiles' }, [
