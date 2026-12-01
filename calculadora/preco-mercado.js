@@ -30,7 +30,11 @@
     const orb = moeda === 'orb' ? 1 : 0
     const g = `${sp}|${sh}`
     const ivs = pk.ivs && STATS.every((k) => Number.isFinite(Number(pk.ivs[k]))) ? STATS.map((k) => Number(pk.ivs[k])) : null
-    const nota = pk.nota != null && Number.isFinite(Number(pk.nota)) ? Number(pk.nota) : null
+    const fx = pub.fx?.[`${sh}|${esp[3] ? 1 : 0}`]
+    const lim = (v, f) => (f ? Math.min(f[1], Math.max(f[0], v)) : v)
+    const nota0 = pk.nota != null && Number.isFinite(Number(pk.nota)) ? Number(pk.nota) : null
+    const nota = nota0 == null ? null : lim(nota0 - 3.5, fx?.N) + 3.5
+    const lv = Math.exp(lim(LN(Math.max(1, Number(pk.level) || 1)) - 5, fx?.L) + 5)
     return {
       sp,
       g,
@@ -38,7 +42,7 @@
       sh,
       orb,
       taxa: orb ? pub.cambio : 1,
-      lv: Number(pk.level) || 1,
+      lv,
       nota,
       pot: Number(pk.potencia) || 1,
       f: ivs ? { iv: ivs, q: Number(pk.quality ?? pk.qualidade) || null, pve: Number(pk.pve) > 0 ? Number(pk.pve) : null, z: pk.tmElemental || null, a: pk.tmAoe ? 1 : 0, efr: Number.isFinite(Number(pk.efr)) && pk.efr != null ? Number(pk.efr) : null } : null,
@@ -46,6 +50,8 @@
       attr: { raro: esp[1], caca: esp[2], mega: esp[3] }
     }
   }
+
+  const limPve = (v) => Math.max(100, Math.min(40000, v))
 
   function atributos(x, opcoes, ttsTipico) {
     const tts = opcoes?.tts !== false
@@ -56,7 +62,7 @@
     const temFicha = f && Array.isArray(f.iv) ? 1 : 0
     const N0 = temNota ? x.nota - 3.5 : 0
     const N = temFicha ? N0 * (opcoes?.alfaNota ?? 1) : N0
-    const ivs = temFicha ? f.iv.reduce((s, n) => s + n, 0) : 99
+    const ivs = temFicha ? Math.max(0, Math.min(186, f.iv.reduce((s, n) => s + n, 0))) : 99
     const efr = temFicha && Number.isFinite(f.efr) ? Math.max(-2, Math.min(0.5, f.efr)) : null
     return [
       1, x.orb, x.sh, L, L * L, N, N * N, temNota ? 0 : 1,
@@ -65,12 +71,27 @@
       tts ? LN(ttsTipico || 60) - LN(60) : 0, 0,
       x.vel - 2, 0, x.orb * x.sh,
       temFicha, temFicha ? (ivs - 99) / 50 : 0, temFicha && f.q ? f.q - 1.3 : 0,
-      temFicha && f.pve > 0 ? LN(f.pve) - 10 : 0, 0,
+      temFicha && f.pve > 0 ? LN(limPve(f.pve)) - 10 : 0, 0,
       temFicha && f.z ? 1 : 0, temFicha && f.a ? 1 : 0,
       x.sh * L, x.sh * L * L, (a.mega || 0) * L, x.sh * N, x.sh * N * N,
       efr ?? 0, temFicha ? ((f.iv[0] + f.iv[2] + f.iv[4]) / 3 - 16) / 16 : 0,
-      efr != null ? Math.max(0, N0 - 0.5) * Math.max(0, -efr - 0.1) : 0
+      efr != null ? Math.max(0, N0 - 0.5) * Math.max(0, -efr - 0.1) : 0,
+      x.pot === 5 ? L : 0,
+      x.pot === 4 ? L : 0,
+      x.pot === 5 ? a.mega || 0 : 0,
+      x.pot === 4 ? a.mega || 0 : 0,
+      x.pot === 5 ? N : 0,
+      x.sh * Math.max(0, N - 3),
+      x.sh * Math.max(0, N - 3.5),
+      x.sh * Math.max(0, N - 2.5) * L,
+      temFicha && f.pve > 0 ? (LN(limPve(f.pve)) - 6.5) * x.sh : 0
     ]
+  }
+
+  function adicionais(pub, x) {
+    const a = pub.adic
+    if (!a || !x.orb) return 0
+    return (x.attr.mega ? (x.sh ? a.megaShiny : a.mega) || 0 : 0) + (x.f?.z ? a.z || 0 : 0) + (x.f?.a ? a.aoe || 0 : 0)
   }
 
   const GEMAS_ALTO_CAL = 50
@@ -146,7 +167,8 @@
     const c = c0 && alto ? alto.map((v, i) => (i === 2 ? c0[2] : c0[2] + v - alto[2])) : c0
     const semFicha = !(x.f && Array.isArray(x.f.iv))
     const desloca = (q) => (c ? c[ORDEM_Q.indexOf(q)] : PADRAO_Q[q])
-    const nativo = (v) => Math.exp(v) / x.taxa
+    const extra = adicionais(pub, x)
+    const nativo = (v) => Math.exp(v) / x.taxa + extra
     const larg = desloca('q80') - desloca('q20')
     return {
       p10: nativo(centro + desloca('q10')),
@@ -160,6 +182,18 @@
     }
   }
 
+  function bandaCorrecao(p50, sh) {
+    if (sh) return p50 < 500 ? 's' : 'S'
+    return p50 < 20 ? 'a' : p50 < 150 ? 'b' : p50 < 500 ? 'c' : 'd'
+  }
+
+  function corrigir(pub, r, x) {
+    const k = x.orb && pub.corr ? pub.corr[bandaCorrecao(r.p50, x.sh)] : null
+    if (!Number.isFinite(k) || !k) return r
+    const f = Math.exp(k)
+    return { ...r, p10: r.p10 * f, p20: r.p20 * f, p50: r.p50 * f, p80: r.p80 * f, p90: r.p90 * f }
+  }
+
   function bandaRotulo(p50, orb, sh) {
     if (orb) return sh ? 'sh' : p50 < 20 ? 'a' : p50 < 150 ? 'b' : 'c'
     return p50 < 1e8 ? 'a' : 'c'
@@ -168,9 +202,9 @@
   function rotular(pub, r, x) {
     const q = pub.rot && (pub.rot[`${x.orb}|${bandaRotulo(r.p50, x.orb, x.sh)}`] || pub.rot[`${x.orb}|*`])
     if (!q) return r
-    const p20 = r.p50 * Math.exp(q[0])
-    const p50 = r.p50 * Math.exp(q[1])
-    const p80 = r.p50 * Math.exp(q[2])
+    const p50 = r.p50
+    const p20 = p50 * Math.exp(Math.min(0, q[0] - q[1]))
+    const p80 = p50 * Math.exp(Math.max(0, q[2] - q[1]))
     return { ...r, p10: Math.min(r.p10 * Math.exp(q[1]), p20), p20, p50, p80, p90: Math.max(r.p90 * Math.exp(q[1]), p80) }
   }
 
@@ -178,10 +212,10 @@
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
     if (!x) return null
-    const r = rotular(pub, preverLinha(pub, x), x)
+    const r = rotular(pub, corrigir(pub, preverLinha(pub, x), x), x)
     const arred = (v) => (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, preverLinha, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, preverLinha, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, bandaCorrecao, corrigir, FORMATO: 1 }
 })
