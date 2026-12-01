@@ -1344,53 +1344,65 @@ export async function lerPrint(imagem, opcoes = {}) {
   return rLocal
 }
 
+function canvasDeTexto(fonte, alvo) {
+  const k = limitar(alvo / fonte.width, 0.4, 3)
+  const c = document.createElement('canvas')
+  c.width = Math.round(fonte.width * k)
+  c.height = Math.round(fonte.height * k)
+  const g = c.getContext('2d', { willReadFrequently: true })
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(fonte, 0, 0, c.width, c.height)
+  const px = g.getImageData(0, 0, c.width, c.height)
+  const d = px.data
+  const w = c.width
+  const h = c.height
+  const lum = new Float32Array(w * h)
+  for (let i = 0, j = 0; j < lum.length; i += 4, j++) lum[j] = Math.max(d[i], d[i + 1], d[i + 2])
+  const soma = new Float64Array((w + 1) * (h + 1))
+  for (let y = 0; y < h; y++) {
+    let linha = 0
+    for (let x = 0; x < w; x++) {
+      linha += lum[y * w + x]
+      soma[(y + 1) * (w + 1) + x + 1] = soma[y * (w + 1) + x + 1] + linha
+    }
+  }
+  const r = Math.max(8, Math.round(w / 70))
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r)
+    const y1 = Math.min(h, y + r + 1)
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r)
+      const x1 = Math.min(w, x + r + 1)
+      const media = (soma[y1 * (w + 1) + x1] - soma[y0 * (w + 1) + x1] - soma[y1 * (w + 1) + x0] + soma[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0))
+      const l = lum[y * w + x]
+      const v = l > 70 && l - media > 22 ? 0 : 255
+      const i = (y * w + x) * 4
+      d[i] = d[i + 1] = d[i + 2] = v
+    }
+  }
+  g.putImageData(px, 0, 0)
+  return c
+}
+
+const PASSOS_TEXTO = [[1000, '4'], [1000, '11'], [1500, '4']]
+
 export async function textoDaImagem(imagem, { aoProgresso } = {}) {
   if (typeof document === 'undefined') throw new Error('a leitura de print só funciona no navegador')
   const tarefa = fila.then(async () => {
+    let passo = 0
     progressoAtual = (m) => {
       if (m?.progress == null) return
-      try { aoProgresso?.(m.status === 'recognizing text' ? 0.4 + 0.6 * m.progress : 0.4 * m.progress) } catch {}
+      try { aoProgresso?.(m.status === 'recognizing text' ? (passo + m.progress) / PASSOS_TEXTO.length : 0) } catch {}
     }
     const worker = await obterWorker()
     const fonte = await paraCanvas(imagem)
-    const k = limitar(1800 / fonte.width, 0.6, 3)
-    const c = document.createElement('canvas')
-    c.width = Math.round(fonte.width * k)
-    c.height = Math.round(fonte.height * k)
-    const g = c.getContext('2d', { willReadFrequently: true })
-    g.imageSmoothingQuality = 'high'
-    g.drawImage(fonte, 0, 0, c.width, c.height)
-    const px = g.getImageData(0, 0, c.width, c.height)
-    const d = px.data
-    const w = c.width
-    const h = c.height
-    const lum = new Float32Array(w * h)
-    for (let i = 0, j = 0; j < lum.length; i += 4, j++) lum[j] = Math.max(d[i], d[i + 1], d[i + 2])
-    const soma = new Float64Array((w + 1) * (h + 1))
-    for (let y = 0; y < h; y++) {
-      let linha = 0
-      for (let x = 0; x < w; x++) {
-        linha += lum[y * w + x]
-        soma[(y + 1) * (w + 1) + x + 1] = soma[y * (w + 1) + x + 1] + linha
-      }
+    const textos = []
+    for (const [alvo, psm] of PASSOS_TEXTO) {
+      const data = await reconhecer(worker, canvasDeTexto(fonte, alvo), psm)
+      textos.push(String(data.text || ''))
+      passo++
     }
-    const r = Math.max(8, Math.round(w / 70))
-    for (let y = 0; y < h; y++) {
-      const y0 = Math.max(0, y - r)
-      const y1 = Math.min(h, y + r + 1)
-      for (let x = 0; x < w; x++) {
-        const x0 = Math.max(0, x - r)
-        const x1 = Math.min(w, x + r + 1)
-        const media = (soma[y1 * (w + 1) + x1] - soma[y0 * (w + 1) + x1] - soma[y1 * (w + 1) + x0] + soma[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0))
-        const l = lum[y * w + x]
-        const v = l > 70 && l - media > 22 ? 0 : 255
-        const i = (y * w + x) * 4
-        d[i] = d[i + 1] = d[i + 2] = v
-      }
-    }
-    g.putImageData(px, 0, 0)
-    const data = await reconhecer(worker, c, '4')
-    return String(data.text || '')
+    return textos.join('\n\f\n')
   })
   fila = tarefa.catch(() => {}).finally(() => { progressoAtual = null })
   return tarefa

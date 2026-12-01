@@ -6,7 +6,7 @@ const BONUS = [
   { id: 'twitch', nome: 'Twitch', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?twitch/ },
   { id: 'kick', nome: 'Kick', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?kick/ },
   { id: 'sacrificioShiny', nome: 'Sacrifício Shiny', re: /boost\s*do\s*sacrif\w*\s*shiny/ },
-  { id: 'sacrificio', nome: 'Sacrifício', re: /(boost\s*do\s*sacrif\w*|(^|\s)sacrif\w*\s*\+\s*\d)(?!\s*shiny)/ },
+  { id: 'sacrificio', nome: 'Sacrifício', re: /(boost\s*do\s*sacrif\w*|(^|\s)sacrif\w*\b)(?!\s*shiny)/ },
   { id: 'guildRanking', nome: 'Guild no ranking', re: /guild\s*no\s*ranking|boss\s*(da\s*)?guild/ },
   { id: 'shinyLure', nome: 'Shiny Lure', re: /shiny\s*secret\s*lure|secret\s*lure/ },
   { id: 'captureBoost', nome: 'Capture Boost', re: /capture\s*boost/ },
@@ -33,7 +33,7 @@ function totalDoTexto(t) {
   return mult ? numero(mult[1]) : null
 }
 
-export function lerBonus(texto, { tabelaGuild = null } = {}) {
+function lerUmTexto(texto, tabelaGuild) {
   const linhas = String(texto || '').split(/\r?\n/).map(normalizar).filter(Boolean)
   const achados = []
   for (let i = 0; i < linhas.length; i++) {
@@ -42,9 +42,15 @@ export function lerBonus(texto, { tabelaGuild = null } = {}) {
       if (!b.re.test(l)) continue
       if (b.id === 'vip' && /assinatura|loja/.test(l) && !/^\W*vip/.test(l)) continue
       if (b.id === 'evento' && achados.some((a) => a.id === 'evento')) continue
-      achados.push({ id: b.id, nome: b.nome, i })
+      if (b.id === 'sacrificio' && /mochila/.test(l)) continue
+      const cauda = l.slice(l.search(b.re)).replace(b.re, '').split(' ').filter((t) => t && !/\d/.test(t))
+      achados.push({ id: b.id, nome: b.nome, i, icones: cauda.length })
       break
     }
+  }
+  if (!achados.some((a) => a.id === 'vip')) {
+    const i = linhas.findIndex((l) => /\+\s*50\s*%\s*xp/.test(l) && /dia|\d\s*d\b/.test(l) && !BONUS.some((b) => b.re.test(l)))
+    if (i >= 0) achados.splice(achados.findIndex((a) => a.i > i) >>> 0, 0, { id: 'vip', nome: 'VIP', i, icones: 0 })
   }
   const out = { op: {}, ativos: [], desligados: [], fora: [], total: totalDoTexto(linhas.join(' ')), achados: 0 }
   const vistos = new Set()
@@ -67,7 +73,7 @@ export function lerBonus(texto, { tabelaGuild = null } = {}) {
     if (a.id === 'evento') return
     if (a.id === 'atrasados') { out.op.atrasadosBoost = true; out.ativos.push(a.nome); return }
     if (a.id === 'sacrificioShiny') { out.fora.push(a.nome); return }
-    if ((a.id === 'twitch' || a.id === 'kick') && /catch|captur/.test(bloco)) out.op.liveCaptura = true
+    if ((a.id === 'twitch' || a.id === 'kick') && (/catch|captur/.test(bloco) || a.icones >= 2)) out.op.liveCaptura = true
     out.op[a.id] = true
     out.ativos.push(a.nome)
   })
@@ -75,5 +81,21 @@ export function lerBonus(texto, { tabelaGuild = null } = {}) {
   const telaDeXp = /bonus de xp|cada abate paga|acaba em|valendo|desligad|vale nos dois|treinador e pokemon/.test(linhas.join(' '))
   if (out.achados && !telaDeXp) for (const b of ['shinyLure', 'captureBoost', 'lootBoost', 'liveCaptura']) if (!(b in out.op)) out.op[b] = false
   if (out.achados && !('guildPos' in out.op) && !achados.some((a) => a.id === 'guildRanking' && !out.desligados.includes(a.nome))) out.op.guildPos = 0
+  out.telaDeXp = telaDeXp
+  return out
+}
+
+export function lerBonus(texto, { tabelaGuild = null } = {}) {
+  const partes = String(texto || '').split('\f').map((t) => lerUmTexto(t, tabelaGuild)).filter((r) => r.achados)
+  if (!partes.length) return lerUmTexto('', tabelaGuild)
+  if (partes.length === 1) return partes[0]
+  const ligados = new Set(partes.flatMap((r) => r.ativos))
+  const out = { op: {}, ativos: [...ligados], desligados: [...new Set(partes.flatMap((r) => r.desligados))].filter((n) => !ligados.has(n)), fora: [...new Set(partes.flatMap((r) => r.fora))], total: partes.find((r) => r.total)?.total ?? null, achados: Math.max(...partes.map((r) => r.achados)) }
+  for (const r of partes) for (const [k, v] of Object.entries(r.op)) {
+    if (k === 'guildPos') out.op.guildPos = Math.max(out.op.guildPos || 0, Number(v) || 0) || (out.op.guildPos ?? v)
+    else out.op[k] = !!out.op[k] || v === true
+  }
+  const ehTelaDeXp = partes.some((r) => r.telaDeXp)
+  if (ehTelaDeXp) for (const k of ['shinyLure', 'captureBoost', 'lootBoost', 'liveCaptura']) if (out.op[k] === false) delete out.op[k]
   return out
 }

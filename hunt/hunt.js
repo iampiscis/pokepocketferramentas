@@ -1,7 +1,7 @@
 import * as motor from '../calculadora/motor.js'
 import { decodificarCompacto, codificarCompacto } from '../calculadora/link.js'
 import { carregarHunt, analisar, BIKES, bonusDoJogador } from './motor-hunt.js'
-import { lerBonus, pareceBonus } from './bonus-jogo.js?v=2'
+import { lerBonus, pareceBonus } from './bonus-jogo.js?v=3'
 
 const NOME_TIPO = { NORMAL: 'Normal', FIRE: 'Fogo', WATER: 'Água', ELECTRIC: 'Elétrico', GRASS: 'Planta', ICE: 'Gelo', FIGHTING: 'Lutador', POISON: 'Veneno', GROUND: 'Terra', FLYING: 'Voador', PSYCHIC: 'Psíquico', BUG: 'Inseto', ROCK: 'Pedra', GHOST: 'Fantasma', DRAGON: 'Dragão', DARK: 'Sombrio', STEEL: 'Aço', FAIRY: 'Fada' }
 const COR_TIPO = { NORMAL: '#9a9a6e', FIRE: '#e8742a', WATER: '#4f7fe6', ELECTRIC: '#d9b51c', GRASS: '#5fae38', ICE: '#5ec2be', FIGHTING: '#b8302a', POISON: '#9a3c98', GROUND: '#c9a24c', FLYING: '#8f78e0', PSYCHIC: '#ec4b7d', BUG: '#94a61a', ROCK: '#a8952f', GHOST: '#6a4f8f', DRAGON: '#6a35ea', DARK: '#6a5345', STEEL: '#8c8cae', FAIRY: '#d0739f' }
@@ -521,7 +521,7 @@ async function lerTexto(t) {
 }
 
 let leitorMod = null
-const LEITOR = '../calculadora/leitor.js?v=20261201c'
+const LEITOR = '../calculadora/leitor.js?v=20261201d'
 async function lerImagemQualquer(arquivo) {
   try {
     leitorMod ??= import(LEITOR)
