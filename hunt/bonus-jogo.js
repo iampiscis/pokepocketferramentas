@@ -2,12 +2,15 @@ const BONUS = [
   { id: 'xpBoostPokemon', nome: 'XP Boost Pokémon', re: /xp\s*boost\s*poke?mon/ },
   { id: 'xpBoost', nome: 'XP Boost', re: /xp\s*boost(?!\s*poke?mon)/ },
   { id: 'vip', nome: 'VIP', re: /(^|[^a-z])vip([^a-z]|$)/ },
-  { id: 'boostGuild', nome: 'Boost da Guild', re: /boost\s*da\s*guild/ },
-  { id: 'twitch', nome: 'Twitch', re: /bonus\s*(da\s*|na\s*|no\s*)?twitch/ },
-  { id: 'kick', nome: 'Kick', re: /bonus\s*(da\s*|na\s*|no\s*)?kick/ },
+  { id: 'boostGuild', nome: 'Boost da Guild', re: /boost\s*(da\s*)?guild/ },
+  { id: 'twitch', nome: 'Twitch', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?twitch/ },
+  { id: 'kick', nome: 'Kick', re: /b\w{0,2}nus\s*(da\s*|na\s*|no\s*)?kick/ },
   { id: 'sacrificioShiny', nome: 'Sacrifício Shiny', re: /boost\s*do\s*sacrif\w*\s*shiny/ },
-  { id: 'sacrificio', nome: 'Sacrifício', re: /boost\s*do\s*sacrif\w*(?!\s*shiny)/ },
-  { id: 'guildRanking', nome: 'Guild no ranking', re: /guild\s*no\s*ranking/ },
+  { id: 'sacrificio', nome: 'Sacrifício', re: /(boost\s*do\s*sacrif\w*|(^|\s)sacrif\w*\s*\+\s*\d)(?!\s*shiny)/ },
+  { id: 'guildRanking', nome: 'Guild no ranking', re: /guild\s*no\s*ranking|boss\s*(da\s*)?guild/ },
+  { id: 'shinyLure', nome: 'Shiny Lure', re: /shiny\s*secret\s*lure|secret\s*lure/ },
+  { id: 'captureBoost', nome: 'Capture Boost', re: /capture\s*boost/ },
+  { id: 'lootBoost', nome: 'Loot Boost', re: /loot\s*boost/ },
   { id: 'evento', nome: 'Evento', re: /^\W*evento\b/ },
   { id: 'atrasados', nome: 'Atrasados', re: /atrasados/ }
 ]
@@ -52,8 +55,7 @@ export function lerBonus(texto, { tabelaGuild = null } = {}) {
     const bloco = linhas.slice(a.i, Math.max(a.i + 1, fim)).join(' ')
     const pctM = /\+\s*(\d+(?:,\d+)?)\s*%/.exec(bloco)
     const pct = pctM ? numero(pctM[1]) : null
-    const desligado = /desligad|inativ|expirad|nao ativ/.test(bloco)
-    const ligado = !desligado && (/acaba|valendo|ativo|restam|\d+\s*[dhm]\b/.test(bloco) || pct != null)
+    const ligado = !/desligad|inativ|expirad|nao ativ/.test(bloco)
     out.achados++
     if (!ligado) { out.desligados.push(a.nome); return }
     if (a.id === 'guildRanking') {
@@ -65,10 +67,13 @@ export function lerBonus(texto, { tabelaGuild = null } = {}) {
     if (a.id === 'evento') return
     if (a.id === 'atrasados') { out.op.atrasadosBoost = true; out.ativos.push(a.nome); return }
     if (a.id === 'sacrificioShiny') { out.fora.push(a.nome); return }
+    if ((a.id === 'twitch' || a.id === 'kick') && /catch|captur/.test(bloco)) out.op.liveCaptura = true
     out.op[a.id] = true
     out.ativos.push(a.nome)
   })
   if (out.achados) for (const b of ['vip', 'xpBoost', 'xpBoostPokemon', 'boostGuild', 'twitch', 'kick', 'sacrificio']) if (!(b in out.op)) out.op[b] = false
+  const telaDeXp = /bonus de xp|cada abate paga|acaba em|valendo|desligad|vale nos dois|treinador e pokemon/.test(linhas.join(' '))
+  if (out.achados && !telaDeXp) for (const b of ['shinyLure', 'captureBoost', 'lootBoost', 'liveCaptura']) if (!(b in out.op)) out.op[b] = false
   if (out.achados && !('guildPos' in out.op) && !achados.some((a) => a.id === 'guildRanking' && !out.desligados.includes(a.nome))) out.op.guildPos = 0
   return out
 }

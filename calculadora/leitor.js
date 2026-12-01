@@ -1362,9 +1362,31 @@ export async function textoDaImagem(imagem, { aoProgresso } = {}) {
     g.drawImage(fonte, 0, 0, c.width, c.height)
     const px = g.getImageData(0, 0, c.width, c.height)
     const d = px.data
-    for (let i = 0; i < d.length; i += 4) {
-      const v = 255 - Math.round(255 * limitar((Math.max(d[i], d[i + 1], d[i + 2]) - 70) / 150, 0, 1))
-      d[i] = d[i + 1] = d[i + 2] = v
+    const w = c.width
+    const h = c.height
+    const lum = new Float32Array(w * h)
+    for (let i = 0, j = 0; j < lum.length; i += 4, j++) lum[j] = Math.max(d[i], d[i + 1], d[i + 2])
+    const soma = new Float64Array((w + 1) * (h + 1))
+    for (let y = 0; y < h; y++) {
+      let linha = 0
+      for (let x = 0; x < w; x++) {
+        linha += lum[y * w + x]
+        soma[(y + 1) * (w + 1) + x + 1] = soma[y * (w + 1) + x + 1] + linha
+      }
+    }
+    const r = Math.max(8, Math.round(w / 70))
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r)
+      const y1 = Math.min(h, y + r + 1)
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r)
+        const x1 = Math.min(w, x + r + 1)
+        const media = (soma[y1 * (w + 1) + x1] - soma[y0 * (w + 1) + x1] - soma[y1 * (w + 1) + x0] + soma[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0))
+        const l = lum[y * w + x]
+        const v = l > 70 && l - media > 22 ? 0 : 255
+        const i = (y * w + x) * 4
+        d[i] = d[i + 1] = d[i + 2] = v
+      }
     }
     g.putImageData(px, 0, 0)
     const data = await reconhecer(worker, c, '4')

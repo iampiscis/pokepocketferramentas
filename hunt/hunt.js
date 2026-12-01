@@ -1,7 +1,7 @@
 import * as motor from '../calculadora/motor.js'
 import { decodificarCompacto, codificarCompacto } from '../calculadora/link.js'
 import { carregarHunt, analisar, BIKES, bonusDoJogador } from './motor-hunt.js'
-import { lerBonus, pareceBonus } from './bonus-jogo.js?v=1'
+import { lerBonus, pareceBonus } from './bonus-jogo.js?v=2'
 
 const NOME_TIPO = { NORMAL: 'Normal', FIRE: 'Fogo', WATER: 'Água', ELECTRIC: 'Elétrico', GRASS: 'Planta', ICE: 'Gelo', FIGHTING: 'Lutador', POISON: 'Veneno', GROUND: 'Terra', FLYING: 'Voador', PSYCHIC: 'Psíquico', BUG: 'Inseto', ROCK: 'Pedra', GHOST: 'Fantasma', DRAGON: 'Dragão', DARK: 'Sombrio', STEEL: 'Aço', FAIRY: 'Fada' }
 const COR_TIPO = { NORMAL: '#9a9a6e', FIRE: '#e8742a', WATER: '#4f7fe6', ELECTRIC: '#d9b51c', GRASS: '#5fae38', ICE: '#5ec2be', FIGHTING: '#b8302a', POISON: '#9a3c98', GROUND: '#c9a24c', FLYING: '#8f78e0', PSYCHIC: '#ec4b7d', BUG: '#94a61a', ROCK: '#a8952f', GHOST: '#6a4f8f', DRAGON: '#6a35ea', DARK: '#6a5345', STEEL: '#8c8cae', FAIRY: '#d0739f' }
@@ -208,7 +208,7 @@ async function pedirBonusDoJogo() {
   try {
     for (const it of (await navigator.clipboard?.read?.()) ?? []) {
       const tipo = it.types.find((t) => t.startsWith('image/'))
-      if (tipo) return lerBonusDoJogo(await it.getType(tipo))
+      if (tipo && await lerBonusDoJogo(await it.getType(tipo), { daAreaDeTransferencia: true })) return
       if (it.types.includes('text/plain')) {
         const t = await (await it.getType('text/plain')).text()
         if (pareceBonus(t)) return lerBonusDoJogo(t)
@@ -230,7 +230,7 @@ function avisoBonus(txt, tipo = '') {
   m.className = `hn-bonus-msg${tipo ? ` ${tipo}` : ''}`
 }
 
-async function lerBonusDoJogo(fonte) {
+async function lerBonusDoJogo(fonte, { daAreaDeTransferencia = false } = {}) {
   st.bonusArmado = 0
   let texto = typeof fonte === 'string' ? fonte : null
   if (texto == null) {
@@ -243,7 +243,11 @@ async function lerBonusDoJogo(fonte) {
     }
   }
   const r = lerBonus(texto, { tabelaGuild: st.c?.mod?.guildPremios?.BONUS_RANKING_GP ?? null })
-  if (!r.achados) return avisoBonus('Não achei os bônus aqui. No jogo, abra Bônus de XP e mande a lista inteira.', 'erro')
+  if (!r.achados) {
+    if (daAreaDeTransferencia) { avisoBonus('Escolha o print da tela Bônus de XP do jogo'); return false }
+    avisoBonus('Não achei os bônus nesse print. No jogo, abra Bônus de XP e mande a lista inteira.', 'erro')
+    return false
+  }
   for (const [k, v] of Object.entries(r.op)) st.op[k] = v
   salvar()
   montarConfig()
@@ -256,6 +260,7 @@ async function lerBonusDoJogo(fonte) {
   if (r.fora.length) { partes.push(`${r.fora.join(', ')} não entra${r.fora.length > 1 ? 'm' : ''} na conta daqui`); tipo = 'aviso' }
   if (r.total && total && Math.abs(total / r.total - 1) > 0.002) { partes.push(`o jogo mostra ${pctBonus(r.total)}`); tipo = 'aviso' }
   avisoBonus(partes.join(' · '), tipo)
+  return true
 }
 
 function atualizarEfeitos() {
@@ -516,7 +521,23 @@ async function lerTexto(t) {
 }
 
 let leitorMod = null
-const LEITOR = '../calculadora/leitor.js?v=20261201a'
+const LEITOR = '../calculadora/leitor.js?v=20261201c'
+async function lerImagemQualquer(arquivo) {
+  try {
+    leitorMod ??= import(LEITOR)
+    status('Lendo o print…')
+    const texto = await (await leitorMod).textoDaImagem(arquivo)
+    if (pareceBonus(texto)) {
+      status('')
+      $('det-cfg').open = true
+      await lerBonusDoJogo(texto)
+      $('bonus-msg')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      return
+    }
+  } catch {}
+  return lerImagem(arquivo)
+}
+
 async function lerImagem(arquivo) {
   $('leitura').hidden = false
   $('leitura-barra').style.width = '8%'
@@ -845,6 +866,7 @@ function ligar() {
     cfgDet.open = true
     lerBonusDoJogo(f)
   })
+  $('bonus-dica').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation() })
   $('bonus-ler-cab').addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -862,7 +884,7 @@ function ligar() {
         }
         for (const it of itens) {
           const tipo = it.types.find((t) => t.startsWith('image/'))
-          if (tipo) return lerImagem(await it.getType(tipo))
+          if (tipo) return lerImagemQualquer(await it.getType(tipo))
         }
       }
       const t = await navigator.clipboard.readText()
@@ -873,7 +895,7 @@ function ligar() {
       status('O navegador não deixou ler a área de transferência. Cole no campo (Ctrl+V ou segure e Colar).', 'aviso')
     }
   })
-  $('pk-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerImagem(f); e.target.value = '' })
+  $('pk-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerImagemQualquer(f); e.target.value = '' })
   $('pk-busca').addEventListener('input', buscarEspecie)
   $('copiar-link').addEventListener('click', copiarLink)
   $('pk-trocar').addEventListener('click', () => { $('pk-entrada').hidden = false; $('pk-id').hidden = true; $('pk-trocar').hidden = true; $('pk-ficha').focus() })
@@ -884,7 +906,7 @@ function ligar() {
     const alvo = e.target
     const img = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'))
     if (img && Date.now() - (st.bonusArmado || 0) < 120000) { e.preventDefault(); lerBonusDoJogo(img.getAsFile()); return }
-    if (img) { e.preventDefault(); lerImagem(img.getAsFile()); return }
+    if (img) { e.preventDefault(); lerImagemQualquer(img.getAsFile()); return }
     if (alvo?.closest?.('input, textarea, select') && alvo.id !== 'pk-ficha') return
     const t = e.clipboardData?.getData('text')
     if (t && pareceBonus(t)) { e.preventDefault(); lerBonusDoJogo(t); return }
@@ -893,7 +915,7 @@ function ligar() {
   const zona = document.querySelector('.hn-pk')
   zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('soltar') })
   zona.addEventListener('dragleave', () => zona.classList.remove('soltar'))
-  zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('soltar'); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith('image/')) lerImagem(f) })
+  zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('soltar'); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith('image/')) lerImagemQualquer(f) })
   window.addEventListener('hashchange', () => { if (st.c && /k=/.test(location.hash)) lerTexto(location.hash) })
 }
 
