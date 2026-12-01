@@ -39,6 +39,7 @@ jobs:
             /monte-seu-time/
             /farm/
             /shinies/
+            /sorte/
             /jogadores/
           sparse-checkout-cone-mode: false
 
