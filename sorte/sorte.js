@@ -47,7 +47,7 @@ function secoes() {
 
 const CENAS = {
   sortudos: [{ id: 'dupla', nome: 'Dois lendários numa pokébola só' }, { id: 'trevo', nome: 'Trevo de quatro folhas' }, { id: 'estrela', nome: 'Desejo na estrela cadente' }],
-  azarados: [{ id: 'rattata', nome: 'Nem um Rattata shiny' }, { id: 'gato', nome: 'Gato preto no caminho' }, { id: 'espelho', nome: 'Quebrou o espelho' }]
+  azarados: [{ id: 'rattata', nome: 'Nem um Rattata shiny' }, { id: 'espelho', nome: 'Quebrou o espelho' }, { id: 'gato', nome: 'Gato preto no caminho' }]
 }
 
 function cena(tipo, pos, linha) {
