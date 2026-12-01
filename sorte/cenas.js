@@ -269,6 +269,34 @@ function halo(x, cx, cy, r, a, cor = '#fff3bf') {
 }
 
 const tintaTela = document.createElement('canvas')
+const ALTURA_BONECO = 32
+function normalizar(im) {
+  try {
+    const c = document.createElement('canvas')
+    c.width = im.naturalWidth
+    c.height = im.naturalHeight
+    const x = c.getContext('2d')
+    x.drawImage(im, 0, 0)
+    const d = x.getImageData(0, 0, c.width, c.height).data
+    let x0 = c.width
+    let y0 = c.height
+    let x1 = -1
+    let y1 = -1
+    for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y }
+    if (x1 < 0) return im
+    const w = x1 - x0 + 1
+    const h = y1 - y0 + 1
+    let f = ALTURA_BONECO / h
+    if (f > 0.9 && f < 1.15) f = 1
+    const o = document.createElement('canvas')
+    o.width = Math.max(1, Math.round(w * f))
+    o.height = Math.max(1, Math.round(h * f))
+    const ox = o.getContext('2d')
+    ox.imageSmoothingEnabled = false
+    ox.drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height)
+    return o
+  } catch { return im }
+}
 const centro = (s, cx) => Math.round(cx - (s.img ? s.img.width : 24) / 2)
 function boneco(x, s, bx, opts = {}) {
   const img = s.img
@@ -479,14 +507,18 @@ const CENAS = {
   },
   espelho: {
     passo(s, t, ant, x) {
-      const mx = 62
-      const mw = 24
-      const mh = 32
+      const sw = s.img ? s.img.width : 24
+      const sh = s.img ? s.img.height : 30
+      const mw = Math.max(24, Math.round(sw * 0.8) + 4)
+      const mh = Math.min(CHAO - 7 - VY - 6, Math.max(32, sh + 6))
+      const bx0 = Math.round(54 - (sw + 6 + mw) / 2)
+      const mx = bx0 + sw + 6
       const my = CHAO - 7 - mh
       const quebra = 3.1
       const vidro = t < quebra ? 1 : t < 5.4 ? 0 : prog(t, 5.4, 6)
       const dy = t < 2.4 ? -(Math.floor(t * 3) % 2) : pulo(t, quebra + 0.05, 0.3, 8)
       const murcha = t > 3.6 && t < 5.2
+      const treme = t > 2.9 && t < quebra ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0
       x.fillStyle = '#7a4f10'
       x.fillRect(mx + 3, my + mh, 2, CHAO - my - mh)
       x.fillRect(mx + mw - 5, my + mh, 2, CHAO - my - mh)
@@ -516,7 +548,7 @@ const CENAS = {
           x.globalAlpha = vidro * 0.8
           x.translate(mx + mw / 2, 0)
           x.scale(-1, 1)
-          x.drawImage(s.img, Math.round(-w / 2 - 4), my + mh + 4 - h + Math.round(dy))
+          x.drawImage(s.img, Math.round(-w / 2) + treme, my + mh + 2 - h + Math.round(dy))
         }
         x.restore()
         x.globalAlpha = 0.5 * vidro
@@ -528,12 +560,12 @@ const CENAS = {
       if (t >= 2.4 && t < quebra) {
         const p = prog(t, 2.4, 2.9)
         x.fillStyle = '#ffffff'
-        const cx = mx + 13
-        const cy = my + 13
-        for (const [ang, len] of [[0.3, 13], [1.6, 17], [2.6, 12], [3.9, 13], [5.1, 12]]) for (let i = 0; i < len * p; i++) x.fillRect(Math.round(cx + Math.cos(ang + Math.sin(i) * 0.2) * i), Math.round(cy + Math.sin(ang + Math.sin(i) * 0.2) * i), 1, 1)
+        const cx = mx + Math.round(mw / 2)
+        const cy = my + Math.round(mh * 0.4)
+        for (const [ang, len] of [[0.3, 13], [1.6, 17], [2.6, 12], [3.9, 13], [5.1, 12]]) for (let i = 0; i < len * p * (mw / 24); i++) x.fillRect(Math.round(cx + Math.cos(ang + Math.sin(i) * 0.2) * i), Math.round(cy + Math.sin(ang + Math.sin(i) * 0.2) * i), 1, 1)
       }
       if (passou(ant, t, quebra)) for (let i = 0; i < 26; i++) s.parts.push({ x: mx + Math.random() * mw, y: my + Math.random() * mh, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, g: 160, vida: 1.6 + Math.random() * 0.8, cor: Math.random() < 0.5 ? '#d0ebff' : '#74c0fc', tam: 2, chao: true, fade: 0.6 })
-      const b = boneco(x, s, centro(s, 40) + (t > 2.9 && t < quebra ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0), { dy, murcha })
+      const b = boneco(x, s, bx0 + treme, { dy, murcha })
       if (t >= quebra + 0.05 && t < 3.9) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
       if (murcha) { x.fillStyle = '#4dabf7'; for (let i = 0; i < 3; i++) x.fillRect(Math.round(b.meio) - 6 + i * 5, b.topo - 7 + ((Math.floor(t * 6) + i) % 3), 1, 3) }
     }
@@ -587,7 +619,9 @@ export function criarCena(canvas, id, urlBoneco) {
   for (const p of Object.values(POKES)) imagem(p.url)
   if (urlBoneco) {
     const im = new Image()
-    im.onload = () => { s.img = im; if (semMovimento.matches) s.quadro(performance.now()) }
+    im.crossOrigin = 'anonymous'
+    im.onload = () => { s.img = normalizar(im); if (semMovimento.matches) s.quadro(performance.now()) }
+    im.onerror = () => { if (im.crossOrigin) { im.crossOrigin = null; im.removeAttribute('crossorigin'); im.src = urlBoneco + (urlBoneco.includes('?') ? '&' : '?') + 'r' } }
     im.src = urlBoneco
   }
   s.quadro = (agora) => {
