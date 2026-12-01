@@ -1,4 +1,4 @@
-import { criarCena, LARGURA, ALTURA } from './cenas.js?v=6'
+import { criarCena, LARGURA, ALTURA } from './cenas.js?v=8'
 const LOCAL = new URLSearchParams(location.search).get('dados') === 'local'
 const BASE = LOCAL ? '/jogteste/' : 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/jogadores/'
 const QUANTOS = 20
@@ -46,8 +46,8 @@ function secoes() {
 }
 
 const CENAS = {
-  sortudos: [{ id: 'dupla', nome: 'Dois lendários numa pokébola só' }, { id: 'trevo', nome: 'Trevo de quatro folhas' }, { id: 'pote', nome: 'Pote de ouro no arco-íris' }],
-  azarados: [{ id: 'rattata', nome: 'Nem um Rattata shiny' }, { id: 'chuva', nome: 'Nuvem de chuva particular' }, { id: 'murkrow', nome: 'Murkrow cruzou o caminho' }]
+  sortudos: [{ id: 'dupla', nome: 'Dois lendários numa pokébola só' }, { id: 'trevo', nome: 'Trevo de quatro folhas' }, { id: 'estrela', nome: 'Desejo na estrela cadente' }],
+  azarados: [{ id: 'rattata', nome: 'Nem um Rattata shiny' }, { id: 'gato', nome: 'Gato preto no caminho' }, { id: 'escada', nome: 'Passou embaixo da escada' }]
 }
 
 function cena(tipo, pos, linha) {
