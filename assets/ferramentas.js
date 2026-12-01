@@ -2,10 +2,11 @@ const RAIZ_PP = (() => { try { return new URL('../', document.currentScript.src)
 const SECOES_FERR = [
   ['pokemon', 'Seu pokémon', ['calculadora', 'hunt', 'nivel'], '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.5M15 12h5.5"/><circle cx="12" cy="12" r="3"/>'],
   ['pvp', 'PvP', ['tier', 'posicionamento', 'monte-seu-time'], '<path d="M14.5 4.5h5v5L9 20l-5-5z"/><path d="M5 13.5 10.5 19M3.5 20.5l2-2"/>'],
-  ['servidor', 'Servidor agora', ['farm', 'shinies', 'jogadores'], '<circle cx="12" cy="12" r="2"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 18.6a9.3 9.3 0 0 1 0-13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2"/>']
+  ['servidor', 'Servidor agora', ['farm', 'shinies', 'sorte', 'jogadores'], '<circle cx="12" cy="12" r="2"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 18.6a9.3 9.3 0 0 1 0-13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2"/>']
 ]
+const NOVO_FERR = new Set(['hunt', 'farm', 'sorte', 'jogadores'])
 const DESTAQUE_FERR = { calculadora: 'Mais usado', hunt: 'Novo', 'monte-seu-time': 'Mais usado' }
-const paginaFerr = (href) => { try { return new URL(href, document.baseURI).pathname.match(/\/(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies|jogadores)\/(?:index\.html)?$/)?.[1] || null } catch { return null } }
+const paginaFerr = (href) => { try { return new URL(href, document.baseURI).pathname.match(/\/(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies|sorte|jogadores)\/(?:index\.html)?$/)?.[1] || null } catch { return null } }
 const novoEl = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto != null) e.textContent = texto; return e }
 
 ;(() => {
@@ -117,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     if (u.origin !== location.origin || u.pathname.startsWith(isolado) || !u.pathname.startsWith(fonte)) return href
     const resto = u.pathname.slice(fonte.length)
     const ehRaiz = resto === '' || resto === 'index.html'
-    const pagina = ehRaiz ? '' : resto.match(/^(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies)\/$/)?.[1]
+    const pagina = ehRaiz ? '' : resto.match(/^(calculadora|hunt|nivel|tier|posicionamento|monte-seu-time|farm|shinies|sorte|jogadores)\/$/)?.[1]
     if (pagina == null) return href
     return new URL(`${isolado}${pagina ? pagina + '/' : ''}${ehRaiz ? '' : u.search + u.hash}`, location.origin).toString()
   }
@@ -131,7 +132,8 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     { p: 'posicionamento/', d: 'Formações do top 200 do PvP', n: 'Posicionamento', ic: svg('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h17"/><circle cx="12" cy="12" r="3"/><path d="M8 7.5h.01M16 7.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/>') },
     { p: 'monte-seu-time/', d: 'Passivas do PvP no tabuleiro', n: 'Monte seu time', ic: svg('<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>') },
     { p: 'farm/', d: 'Quem mais farma agora', n: 'Top farm', ic: svg('<path d="M4 19.5h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/><path d="M14.5 4.5 17 3l1.5 2.5"/>') },
-    { p: 'shinies/', d: 'Todos os capturados do servidor', n: 'Shinies', ic: svg('<path d="M12 2.5c.9 4.6 2.9 6.6 7.5 7.5-4.6.9-6.6 2.9-7.5 7.5-.9-4.6-2.9-6.6-7.5-7.5 4.6-.9 6.6-2.9 7.5-7.5z"/><path d="M19 16v4.5M16.75 18.25h4.5"/>') },
+    { p: 'shinies/', d: 'Todos os capturados do servidor', n: 'Shinies - Capturados', ic: svg('<path d="M12 2.5c.9 4.6 2.9 6.6 7.5 7.5-4.6.9-6.6 2.9-7.5 7.5-.9-4.6-2.9-6.6-7.5-7.5 4.6-.9 6.6-2.9 7.5-7.5z"/><path d="M19 16v4.5M16.75 18.25h4.5"/>') },
+    { p: 'sorte/', d: 'Quem mais vê e quem mais captura', n: 'Shinies - Sortudos & Azarados', ic: svg('<path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(90 12 12)"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(180 12 12)"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(270 12 12)"/><path d="M12 12c.8 3.2 2.4 6 5 8.5"/>') },
     { p: 'jogadores/', d: 'Compras, vendas e shinies', n: 'Jogadores', ic: svg('<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0 1 11.6-4"/><circle cx="17" cy="16" r="3"/><path d="m19.2 18.2 2.3 2.3"/>') },
   ]
   const atual = location.pathname.slice(isolado.length).replace(/index\.html$/, '')
@@ -143,6 +145,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
       const nome = novoEl('b', null, it.n)
       const selo = DESTAQUE_FERR[it.p.replace(/\/$/, '')]
       if (selo) nome.append(novoEl('span', 'ferr-selo', selo))
+      else if (NOVO_FERR.has(it.p.replace(/\/$/, ''))) nome.append(novoEl('span', 'selo-novo', 'novo'))
       const txt = novoEl('span', 'ferr-txt'); txt.append(nome, novoEl('small', null, it.d || ''))
       a.append(ic, txt)
     } else {
