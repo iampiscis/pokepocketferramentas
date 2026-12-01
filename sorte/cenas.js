@@ -2,6 +2,7 @@ const W = 120
 const H = 90
 const CHAO = 78
 const D = 6
+const VEL = 0.6
 const PAL = {
   k: '#141014', r: '#e03131', R: '#ff6b6b', x: '#a61e1e', w: '#f1f3f5', W: '#ffffff', M: '#adb5bd', y: '#ffd34d', Y: '#fff3bf', o: '#e2a93f', O: '#b07a1e',
   d: '#2b2326', D: '#4a3f45', h: '#6b5f65', g: '#2f9e44', G: '#51cf66', L: '#8ce99a', s: '#2b8a3e', c: '#5c616b', C: '#7a8089', E: '#9aa0a8', F: '#c3c8ce', n: '#41454d'
@@ -87,44 +88,39 @@ function caminho(t, trechos) {
 }
 const pos = (v) => (typeof v === 'number' ? { x: v, anda: false } : v)
 
-function fundo(topo, base, chaoCor, linha) {
+function fundo() {
   const c = document.createElement('canvas')
   c.width = W
   c.height = H
   const x = c.getContext('2d')
-  const g = x.createLinearGradient(0, 0, 0, CHAO)
-  g.addColorStop(0, topo)
-  g.addColorStop(1, base)
-  x.fillStyle = g
-  x.fillRect(0, 0, W, CHAO)
-  x.fillStyle = chaoCor
-  x.fillRect(0, CHAO, W, H - CHAO)
-  x.fillStyle = linha
+  x.fillStyle = 'rgba(255, 233, 163, 0.16)'
   x.fillRect(0, CHAO, W, 1)
+  x.fillStyle = 'rgba(255, 233, 163, 0.05)'
+  x.fillRect(0, CHAO + 1, W, H - CHAO - 1)
   return { c, x }
 }
 const FUNDOS = {
-  dupla: () => fundo('#d3f9d8', '#f4fce3', '#8ce99a', '#b2f2bb').c,
+  dupla: () => fundo().c,
   trevo: () => {
-    const { c, x } = fundo('#d0ebff', '#e7f5ff', '#69db7c', '#8ce99a')
+    const { c, x } = fundo()
     const r = semente(11)
     for (let i = 0; i < 6; i++) x.drawImage(mapa('trevo3'), Math.floor(r() * (W - 6)), CHAO + 2 + Math.floor(r() * 6))
     return c
   },
   pote: () => {
-    const { c, x } = fundo('#dbe4ff', '#fff0f6', '#69db7c', '#8ce99a')
+    const { c, x } = fundo()
     const cores = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa']
     for (let y = 0; y < CHAO; y++) for (let xx = 0; xx < W; xx++) {
       const i = Math.floor((46 - Math.hypot(xx + 0.5 - 70, y + 0.5 - CHAO)) / 3)
-      if (i >= 0 && i < 6) { x.globalAlpha = 0.85 - 0.5 * Math.max(0, (y - (CHAO - 14)) / 14); x.fillStyle = cores[i]; x.fillRect(xx, y, 1, 1) }
+      if (i >= 0 && i < 6) { x.globalAlpha = 0.85 - 0.55 * Math.max(0, (y - (CHAO - 14)) / 14); x.fillStyle = cores[i]; x.fillRect(xx, y, 1, 1) }
     }
     x.globalAlpha = 1
     x.drawImage(mapa('pote'), 100, CHAO - 11)
     return c
   },
-  rattata: () => fundo('#f1f3f5', '#f8f9fa', '#ced4da', '#dee2e6').c,
-  chuva: () => fundo('#868e96', '#adb5bd', '#5c636a', '#74797f').c,
-  murkrow: () => fundo('#e5dbff', '#f3f0ff', '#b197fc', '#d0bfff').c
+  rattata: () => fundo().c,
+  chuva: () => fundo().c,
+  murkrow: () => fundo().c
 }
 
 function halo(x, cx, cy, r, a, cor = '#fff3bf') {
@@ -347,6 +343,7 @@ const CENAS = {
         const p = prog(t, 1.4, 4.4)
         const mx = lerp(140, -24, p)
         const my = CHAO - 34 + Math.sin(p * Math.PI) * 14 + Math.sin(t * 9) * 1.5
+        halo(x, mx, my - 13, 13, 0.22, '#e5dbff')
         poke(x, 'murkrow', t, mx, my)
         if (Math.random() < 0.12) s.parts.push({ tipo: 'pena', x: mx, y: my - 8, vx: -6, vy: 10, vida: 1.4, fade: 0.6, balanca: true })
       }
@@ -381,12 +378,12 @@ export function criarCena(canvas, id, urlBoneco) {
   s.quadro = (agora) => {
     const dt = s.ultimo == null ? 0 : Math.min(0.05, (agora - s.ultimo) / 1000)
     s.ultimo = agora
-    s.t += dt
+    s.t += dt * VEL
     const t = semMovimento.matches ? 3.4 : s.t % D
     x.clearRect(0, 0, W, H)
     x.drawImage(bg, 0, 0)
     cena.passo(s, t, s.ant, x)
-    particulas(s, dt, x)
+    particulas(s, dt * VEL, x)
     s.ant = t
   }
   canvas._cena = s

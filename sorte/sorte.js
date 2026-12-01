@@ -1,4 +1,4 @@
-import { criarCena, LARGURA, ALTURA } from './cenas.js?v=5'
+import { criarCena, LARGURA, ALTURA } from './cenas.js?v=6'
 const LOCAL = new URLSearchParams(location.search).get('dados') === 'local'
 const BASE = LOCAL ? '/jogteste/' : 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/jogadores/'
 const QUANTOS = 20
