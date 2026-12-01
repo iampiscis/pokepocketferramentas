@@ -418,10 +418,7 @@ function pintarTopo() {
   seg.classList.add('sh-lados')
   const ordens = todos() ? ORDENS.filter(([k]) => ORDENS_TODOS.has(k)) : ORDENS
   const atual = ordens.find(([k]) => k === f.ordem) || ordens[0]
-  const sel = el('select', { 'aria-label': `Ordem: ${atual[1]}` }, ordens.map(([k, rot]) => el('option', { value: k, text: rot })))
-  sel.value = atual[0]
-  sel.onchange = () => { f.ordem = sel.value; mudar() }
-  const ordem = el('label', { class: `sh-pilula sh-ordem${atual[0] !== 'recentes' ? ' ligado' : ''}` }, [ico('ordem'), el('span', { class: 'sh-pilula-txt' }, [el('small', { text: 'Ordem' }), el('b', { text: atual[1] })]), ico('seta'), sel])
+  const ordem = menuPilula({ classe: 'sh-ordem', icone: 'ordem', titulo: 'Ordem', valor: atual[0], ligado: atual[0] !== 'recentes', itens: ordens.map(([k, nome]) => ({ k, nome })), escolher: (k) => { f.ordem = k; mudar() } })
   const na = nAtivos()
   const abrir = el('button', { type: 'button', class: `sh-pilula sh-abrir${na ? ' ligado' : ''}${aberto ? ' aberto' : ''}`, 'aria-expanded': String(aberto), 'aria-controls': 'sh-painel', 'aria-label': na ? `Filtros: ${na} ${na === 1 ? 'ativo' : 'ativos'}` : 'Filtros' }, [ico('filtros'), el('b', { text: 'Filtros' }), na ? el('span', { class: 'sh-contador', text: String(na) }) : null])
   abrir.onclick = () => { aberto = !aberto; pintar() }
@@ -491,13 +488,47 @@ function pintarIndsTodos() {
   ].filter(Boolean))
 }
 const nomeMes = (m) => { const [a, mm] = m.split('-').map(Number); return a && mm ? fmtMes.format(new Date(Date.UTC(a, mm - 1, 1))).replace(/^./, (c) => c.toUpperCase()) : 'Sem data' }
+function menuPilula({ classe, icone, titulo, valor, ligado, itens, escolher }) {
+  const atual = itens.find((x) => x.k === valor)
+  const bt = el('button', { type: 'button', class: `sh-pilula ${classe}${ligado ? ' ligado' : ''}`, 'aria-haspopup': 'listbox', 'aria-expanded': 'false' }, [ico(icone), el('span', { class: 'sh-pilula-txt' }, [el('small', { text: titulo }), el('b', { text: atual?.rot || atual?.nome || '' })]), ico('seta')])
+  const filhos = itens.map((x) => {
+    if (x.sec) return el('span', { class: 'sh-menu-sec', text: x.sec })
+    const b = el('button', { type: 'button', role: 'option', class: 'sh-menu-op', 'aria-selected': String(x.k === valor) }, [el('span', { text: x.nome }), x.n != null ? el('span', { class: 'sh-menu-n', text: fmt.format(x.n) }) : null])
+    b.onclick = () => { fechar(); if (x.k !== valor) escolher(x.k) }
+    return b
+  })
+  const menu = el('div', { class: 'sh-menu', role: 'listbox', 'aria-label': titulo, hidden: true }, filhos)
+  const caixa = el('div', { class: `sh-menu-caixa ${classe}-caixa` }, [bt, menu])
+  const fora = (e) => { if (!caixa.contains(e.target)) fechar() }
+  const tecla = (e) => {
+    if (e.key === 'Escape') { fechar(); bt.focus(); return }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const ops = [...menu.querySelectorAll('.sh-menu-op')]
+    const k = ops.indexOf(document.activeElement)
+    ops[(k + (e.key === 'ArrowDown' ? 1 : -1) + ops.length) % ops.length]?.focus()
+  }
+  function fechar() { menu.hidden = true; bt.setAttribute('aria-expanded', 'false'); bt.classList.remove('aberto'); document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla) }
+  bt.onclick = () => {
+    if (!menu.hidden) return fechar()
+    menu.hidden = false
+    bt.setAttribute('aria-expanded', 'true')
+    bt.classList.add('aberto')
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', tecla)
+    menu.querySelector('[aria-selected="true"]')?.focus()
+  }
+  return caixa
+}
 function seletorMes() {
-  const opcoes = [...(reg.idx?.meses || []).map(([m, n]) => [m, `${nomeMes(m)} · ${fmt.format(n)}`]), ['tudo', `Todos os meses · ${fmt.format(reg.idx?.publicados || 0)}`]]
-  const sel = el('select', { 'aria-label': 'Mês da captura' }, opcoes.map(([k, rot]) => el('option', { value: k, text: rot })))
-  sel.value = reg.mes
-  sel.onchange = () => escolherMes(sel.value)
-  const atual = opcoes.find(([k]) => k === reg.mes)
-  return el('label', { class: 'sh-pilula sh-mes ligado' }, [ico('hora'), el('span', { class: 'sh-pilula-txt' }, [el('small', { text: 'Capturados em' }), el('b', { text: atual ? atual[1].split(' · ')[0] : '' })]), ico('seta'), sel])
+  const itens = [{ k: 'tudo', nome: 'Todos os meses', n: reg.idx?.publicados || 0 }]
+  let ano = null
+  for (const [m, n] of reg.idx?.meses || []) {
+    const a = m.slice(0, 4)
+    if (a !== ano) { ano = a; itens.push({ sec: a }) }
+    itens.push({ k: m, nome: nomeMes(m).replace(/ de \d{4}$/, ''), rot: nomeMes(m), n })
+  }
+  return menuPilula({ classe: 'sh-mes', icone: 'hora', titulo: 'Capturados em', valor: reg.mes, ligado: true, itens, escolher: escolherMes })
 }
 function paginador(paginas) {
   const ir = (p) => { reg.pag = p; pintarLista(); lista.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }

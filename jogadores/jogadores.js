@@ -227,12 +227,14 @@ function pintarFonte() {
 }
 
 const IC_SECAO = {
+  azarados: '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.6 3.8M6.6 6.6C4.4 8 3 10.2 2.5 12c1 2.5 4.5 7 9.5 7 1.8 0 3.4-.6 4.8-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  sortudos: '<path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(90 12 12)"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(180 12 12)"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(270 12 12)"/><path d="M12 12c.8 3.2 2.4 6 5 8.5"/>',
   coins: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.4-2.5-1.2M12 6.5V8M12 16v1.5"/>',
   gemas: '<path d="M6.5 4h11l3.5 5-9 11-9-11z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>',
   negocios: '<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>',
   shinies: '<path d="M12 2.5c.9 4.6 2.9 6.6 7.5 7.5-4.6.9-6.6 2.9-7.5 7.5-.9-4.6-2.9-6.6-7.5-7.5 4.6-.9 6.6-2.9 7.5-7.5z"/><path d="M19 16v4.5M16.75 18.25h4.5"/>'
 }
-const escolhaDest = { coins: 0, gemas: 0, negocios: 0, shinies: 0 }
+const escolhaDest = { coins: 0, gemas: 0, negocios: 0, azarados: 0, sortudos: 0 }
 
 function pintarDestaques() {
   const d = st.indice?.destaques || {}
@@ -243,31 +245,42 @@ function pintarDestaques() {
   const SECOES = [
     { id: 'coins', nome: 'Coins', opcoes: [['Gastaram', d.compraCoins, 'g'], ['Receberam', d.vendaCoins, 'g']] },
     { id: 'gemas', nome: 'Gemas', opcoes: [['Gastaram', d.compraGemas, 'o'], ['Receberam', d.vendaGemas, 'o']] },
-    { id: 'negocios', nome: 'Negociações', opcoes: [['Compras', top((j) => j[1]), null], ['Vendas', top((j) => j[2]), null]] },
-    { id: 'shinies', nome: 'Shinies', opcoes: [[d.azarados ? 'Capturados' : desdeShiny ? `Capturados desde ${desdeShiny}` : 'Capturados', top((j) => j[3]), null], ...(d.azarados ? [['Azarados', d.azarados.map(([n, v, c]) => [n, v - c, `${n}: viu ${fmt.format(v)} shinies e capturou ${fmt.format(c)} (${Math.round((100 * c) / v)}%)`]), null, `Vistos (perfil) menos capturados (registro do jogo), desde o começo${st.indice?.registroShinies?.jogadores ? ` · ${fmt.format(st.indice.registroShinies.jogadores)} jogadores lidos até agora` : ''}`]] : [])] }
+    { id: 'negocios', nome: 'Negociações', opcoes: [['Compras', top((j) => j[1]), null], ['Vendas', top((j) => j[2]), null]] }
   ]
-  const lista = (itens, moeda) => {
-    const l = (itens || []).slice(0, 5)
+  const pct = (a, b) => `${fmt.format(Math.round((100 * a) / b))}%`
+  const SORTE = [
+    { id: 'azarados', nome: 'Azarados', quantos: 10, opcoes: [
+      ['Mais vistos sem captura', (d.semCaptura || []).map(([n, v, nv]) => [n, v, `${n}: viu ${fmt.format(v)} shinies e não tem nenhum capturado${nv ? ` · Nv ${fmt.format(nv)}` : ''}`, `${fmt.format(v)} vistos`]), null, `${st.indice?.registroShinies?.jogadores ? `${fmt.format(st.indice.registroShinies.jogadores)} jogadores lidos até agora · ` : ''}nenhum shiny capturado`],
+      ['Maior nível sem captura', (d.semCapturaNivel || []).map(([n, nv, v]) => [n, nv, `${n}: Nv ${fmt.format(nv)}, viu ${fmt.format(v)} shinies e não tem nenhum capturado`, `Nv ${fmt.format(nv)}`]), null, `${st.indice?.registroShinies?.jogadores ? `${fmt.format(st.indice.registroShinies.jogadores)} jogadores lidos até agora · ` : ''}nenhum shiny capturado`]
+    ] },
+    { id: 'sortudos', nome: 'Sortudos', quantos: 10, opcoes: [
+      ['Maior taxa', (d.maiorTaxa || []).map(([n, c, v]) => [n, c / v, `${n}: capturou ${fmt.format(c)} de ${fmt.format(v)} shinies vistos`, pct(c, v)]), null, `${st.indice?.registroShinies?.jogadores ? `${fmt.format(st.indice.registroShinies.jogadores)} jogadores lidos até agora · ` : ''}pelo menos 50 shinies vistos`],
+      ['Mais capturados', (d.maisCapturados || []).map(([n, c]) => [n, c, `${n}: ${fmt.format(c)} shinies capturados que ainda existem`, `${fmt.format(c)}`]), null, 'Shinies capturados que ainda existem no jogo']
+    ] }
+  ]
+  const lista = (itens, moeda, quantos = 5) => {
+    const l = (itens || []).slice(0, quantos)
     const max = Math.max(1, ...l.map((x) => x[1]))
     if (!l.length) return el('p', { class: 'jg-nada', text: 'Sem dados ainda.' })
-    return el('ol', { class: 'jg-dest-lista' }, l.map(([nick, v, dica], i) => el('li', {}, [
+    return el('ol', { class: 'jg-dest-lista' }, l.map(([nick, v, dica, texto], i) => el('li', {}, [
       el('button', { type: 'button', class: `jg-dest-linha${i === 0 ? ' primeiro' : ''}`, title: dica || `Ver ${nick}`, onclick: () => abrir(nick) }, [
         el('span', { class: 'jg-dest-n', text: String(i + 1) }),
         el('span', { class: 'jg-dest-quem' }, [el('span', { class: 'jg-dest-nick', text: nick }), el('i', { class: 'jg-dest-barra', style: `--p:${Math.max(4, Math.round((v / max) * 100))}%` })]),
         moeda ? el('span', { class: 'jg-dest-moeda' }, [moedaIc(moeda)]) : el('span'),
-        el('b', { class: `jg-dest-v ${moeda === 'o' ? 'gema' : moeda === 'g' ? 'coin' : ''}`, text: moeda ? curto(v) : fmt.format(v) })
+        el('b', { class: `jg-dest-v ${moeda === 'o' ? 'gema' : moeda === 'g' ? 'coin' : ''}`, text: texto || (moeda ? curto(v) : fmt.format(v)) })
       ])
     ])))
   }
   const secao = (s) => {
     const k = escolhaDest[s.id] ?? 0
     const [, itens, moeda, nota] = s.opcoes[k] || s.opcoes[0]
+    const quantos = s.quantos || 5
     return el('article', { class: `jg-dest ${s.id}` }, [
       el('header', { class: 'jg-dest-cab' }, [el('span', { class: 'jg-dest-ic', html: svg(IC_SECAO[s.id]) }), el('h3', { text: s.nome })]),
       s.opcoes.length > 1
         ? el('div', { class: 'jg-dest-seg seg', role: 'group', 'aria-label': s.nome }, s.opcoes.map(([nome], i) => el('button', { type: 'button', 'aria-pressed': String(i === k), text: nome, onclick: () => { escolhaDest[s.id] = i; pintarDestaques() } })))
         : el('p', { class: 'jg-dest-sub', text: s.opcoes[0][0] }),
-      lista(itens, moeda),
+      lista(itens, moeda, quantos),
       nota ? el('p', { class: 'jg-dest-nota', text: nota }) : null
     ])
   }
@@ -276,7 +289,14 @@ function pintarDestaques() {
       el('h2', { class: 'jg-tit', html: `<span class="jg-tit-ic">${svg(IC.topo)}</span>Top 5 do Mercado` }),
       el('small', { class: 'jg-tit-nota', text: desde ? `Somando tudo desde ${desde} · clique num nick para ver o histórico` : '' })
     ]),
-    el('div', { class: 'jg-dest-grade' }, SECOES.map(secao))
+    el('div', { class: 'jg-dest-grade tres' }, SECOES.map(secao)),
+    ...(d.maisCapturados ? [
+      el('div', { class: 'jg-tit-linha jg-tit-sorte' }, [
+        el('h2', { class: 'jg-tit', html: `<span class="jg-tit-ic">${svg(IC_SECAO.shinies)}</span>Sorte com shinies` }),
+        el('small', { class: 'jg-tit-nota', text: `Vistos: perfil do jogo · capturados: registro de shinies do jogo, desde o começo (só os que ainda existem)` })
+      ]),
+      el('div', { class: 'jg-dest-grade duas' }, SORTE.map(secao))
+    ] : [])
   )
 }
 

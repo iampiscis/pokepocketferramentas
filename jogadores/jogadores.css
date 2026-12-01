@@ -281,3 +281,8 @@
   .jg-rks-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .jg-dest-nota { margin: 0 12px 12px; font-size: 11px; font-weight: 700; line-height: 1.35; color: var(--apagado); text-align: center; }
+.jg-dest-grade.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jg-dest-grade.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jg-tit-sorte { margin-top: 22px; }
+@media (max-width: 860px) { .jg-dest-grade.tres { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .jg-dest-grade.duas { grid-template-columns: minmax(0, 1fr); } }
