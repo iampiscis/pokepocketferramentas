@@ -3,6 +3,10 @@ const H = 90
 const CHAO = 78
 const D = 6
 const VEL = 0.6
+const VX = 6
+const VY = 18
+const VW = 96
+const VH = 72
 const PAL = {
   q: '#3a3440', p: '#f783ac', b: '#4dabf7',
   k: '#141014', r: '#e03131', R: '#ff6b6b', x: '#a61e1e', w: '#f1f3f5', W: '#ffffff', M: '#adb5bd', y: '#ffd34d', Y: '#fff3bf', o: '#e2a93f', O: '#b07a1e',
@@ -116,7 +120,39 @@ const FUNDOS = {
   estrela: () => fundo().c,
   rattata: () => fundo().c,
   gato: () => fundo().c,
-  escada: () => fundo().c
+  espelho: () => fundo().c
+}
+let arcoPx = null
+const ARCO = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa']
+function arcoIris(x, t, cresce, alfa) {
+  if (!arcoPx) {
+    arcoPx = []
+    for (let y = 0; y < CHAO; y++) for (let xx = 0; xx < W; xx++) {
+      const dx = xx + 0.5 - 55
+      const dy = CHAO + 4 - (y + 0.5)
+      const i = Math.floor((45 - Math.hypot(dx, dy)) / 3)
+      if (i >= 0 && i < 6 && dy > 0) arcoPx.push([xx, y, i, 1 - Math.atan2(dy, dx) / Math.PI])
+    }
+  }
+  const onda = (t * 0.45) % 1.6 - 0.3
+  for (const [xx, y, i, f] of arcoPx) {
+    if (f > cresce) continue
+    const borda = cresce < 1 ? Math.max(0, 1 - (cresce - f) * 12) : 0
+    const luz = Math.max(0, 1 - Math.abs(f - onda) * 7)
+    x.globalAlpha = alfa * (0.78 + 0.22 * Math.sin(t * 3 + f * 9))
+    x.fillStyle = ARCO[i]
+    x.fillRect(xx, y, 1, 1)
+    if (luz > 0 || borda > 0) { x.globalAlpha = alfa * Math.max(luz * 0.55, borda * 0.8); x.fillStyle = '#ffffff'; x.fillRect(xx, y, 1, 1) }
+  }
+  x.globalAlpha = 1
+  if (cresce >= 1) for (const [k, f] of [[0, 0.18], [1, 0.47], [2, 0.8]]) {
+    const ang = Math.PI * (1 - f)
+    const px = 55 + Math.cos(ang) * 46
+    const py = CHAO + 4 - Math.sin(ang) * 46
+    x.globalAlpha = alfa * Math.max(0, Math.sin(t * 2.5 + k * 2.1))
+    x.drawImage(mapa('estrela'), Math.round(px) - 2, Math.round(py) - 2)
+  }
+  x.globalAlpha = 1
 }
 let ceuBonitoC = null
 function ceuBonito() {
@@ -125,21 +161,30 @@ function ceuBonito() {
   c.width = W
   c.height = CHAO
   const x = c.getContext('2d')
-  const g = x.createLinearGradient(0, 0, 0, CHAO)
-  g.addColorStop(0, '#74c0fc')
-  g.addColorStop(0.6, '#d0ebff')
-  g.addColorStop(1, '#fff0f6')
-  x.fillStyle = g
-  x.fillRect(0, 0, W, CHAO)
   const cores = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa']
   for (let y = 0; y < CHAO; y++) for (let xx = 0; xx < W; xx++) {
     const i = Math.floor((52 - Math.hypot(xx + 0.5 - 62, y + 0.5 - CHAO - 6)) / 3)
     if (i >= 0 && i < 6) { x.globalAlpha = 0.8; x.fillStyle = cores[i]; x.fillRect(xx, y, 1, 1) }
   }
   x.globalAlpha = 1
-  x.fillStyle = '#ffffff'
-  for (const [cx, cy, w] of [[8, 14, 16], [92, 10, 18], [52, 22, 10]]) { x.fillRect(cx, cy, w, 3); x.fillRect(cx + 3, cy - 2, w - 7, 2); x.fillRect(cx + 1, cy + 3, w - 2, 1) }
   ceuBonitoC = c
+  return c
+}
+let nuvemEscuraC = null
+function nuvemEscura() {
+  if (nuvemEscuraC) return nuvemEscuraC
+  const m = mapa('nuvem')
+  const c = document.createElement('canvas')
+  c.width = m.width * 2
+  c.height = m.height * 2
+  const x = c.getContext('2d')
+  x.imageSmoothingEnabled = false
+  x.drawImage(m, 0, 0, c.width, c.height)
+  x.globalCompositeOperation = 'source-atop'
+  x.globalAlpha = 0.55
+  x.fillStyle = '#1b1f24'
+  x.fillRect(0, 0, c.width, c.height)
+  nuvemEscuraC = c
   return c
 }
 let tempestadeC = null
@@ -149,18 +194,13 @@ function tempestade() {
   c.width = W
   c.height = CHAO
   const x = c.getContext('2d')
-  const g = x.createLinearGradient(0, 0, 0, CHAO)
-  g.addColorStop(0, '#212529')
-  g.addColorStop(1, '#495057')
-  x.fillStyle = g
-  x.fillRect(0, 0, W, CHAO)
   const r = semente(9)
-  for (let i = 0; i < 26; i++) {
-    const cx = Math.floor(r() * W)
-    const cy = Math.floor(r() * 14)
+  for (let i = 0; i < 34; i++) {
+    const cx = Math.floor(r() * (W + 10)) - 5
+    const cy = VY + Math.floor(r() * 9)
     const w = 10 + Math.floor(r() * 18)
-    x.fillStyle = r() < 0.5 ? '#343a40' : '#3d434a'
-    x.fillRect(cx - w / 2, cy, w, 4 + Math.floor(r() * 4))
+    x.fillStyle = ['#343a40', '#495057', '#5c636a'][Math.floor(r() * 3)]
+    x.fillRect(cx - w / 2, cy, w, 4 + Math.floor(r() * 5))
   }
   tempestadeC = c
   return c
@@ -263,14 +303,14 @@ const CENAS = {
     passo(s, t, ant, x) {
       const c = { x: 10 }
       const pegou = t >= 4.5
-      const dy = pulo(t, 3.5, 0.35, 10) + pulo(t, 3.95, 0.35, 7)
-      const ceu = t < 3.4 ? 0 : t < 4.9 ? prog(t, 3.4, 4) : 1 - prog(t, 5.1, 6)
-      if (ceu > 0) { x.globalAlpha = ceu; x.drawImage(ceuBonito(), 0, 0); x.globalAlpha = 1 }
+      const dy = pulo(t, 3.2, 0.35, 10) + pulo(t, 3.65, 0.35, 7)
+      const ceu = t < 3.1 ? 0 : t < 5.2 ? prog(t, 3.1, 3.6) : 1 - prog(t, 5.2, 6)
+      if (ceu > 0) arcoIris(x, t, prog(t, 3.1, 3.9), t < 5.2 ? 1 : ceu)
       const b = boneco(x, s, c.x + arremesso(t, 1.5), { dy })
-      const alvo = [86, CHAO - 28]
+      const alvo = [80, CHAO - 26]
       const chegou = prog(t, 0.2, 1.3)
       const some = prog(t, 2.2, 2.5)
-      for (const [nome, cx, fase] of [['mew', 76, 0], ['celebi', 100, 1.3]]) {
+      for (const [nome, cx, fase] of [['mew', 70, 0], ['celebi', 91, 1.3]]) {
         if (t >= 2.5) continue
         const base = lerp(-12, CHAO - 14 + Math.sin(t * 3 + fase) * 2, 1 - (1 - chegou) ** 2)
         poke(x, nome, t, lerp(lerp(cx + 30, cx, chegou), alvo[0], some), lerp(base, alvo[1] + 4, some), { escala: Math.max(0.15, 1 - some), vermelho: some })
@@ -279,8 +319,8 @@ const CENAS = {
       if (t >= 2.2 && t < 2.5) { halo(x, alvo[0], alvo[1], 10, 0.8, '#ffc9c9'); x.drawImage(mapa('bola'), alvo[0] - 6, alvo[1] - 6) }
       if (t >= 2.5 && t < 2.8) { const p = prog(t, 2.5, 2.8); x.drawImage(mapa('bola'), alvo[0] - 6, Math.round(lerp(alvo[1], CHAO - 12, p * p))) }
       if (t >= 2.8 && !pegou) {
-        bolaChao(x, alvo[0], balancando(t, [3.0]))
-        if (t > 3.4) halo(x, alvo[0], CHAO - 6, 9, 0.3 + 0.15 * Math.sin(t * 8))
+        bolaChao(x, alvo[0], balancando(t, [2.55, 2.75]))
+        if (t > 3.1) halo(x, alvo[0], CHAO - 6, 9, 0.3 + 0.15 * Math.sin(t * 8))
       }
       if (pegou && t < 5) {
         const p = prog(t, 4.5, 4.9)
@@ -291,7 +331,7 @@ const CENAS = {
       }
       if (passou(ant, t, 5)) brilhos(s, b.x + b.w - 4, b.topo + 10, 12)
       if (passou(ant, t, 2.2)) brilhos(s, alvo[0], alvo[1], 10, ['#ffc9c9', '#ffffff', '#ff8787'])
-      if (passou(ant, t, 3.4)) { brilhos(s, alvo[0] - 4, CHAO - 8, 14); brilhos(s, alvo[0] + 4, CHAO - 8, 14) }
+      if (passou(ant, t, 3.1)) { brilhos(s, alvo[0] - 4, CHAO - 8, 14); brilhos(s, alvo[0] + 4, CHAO - 8, 14) }
     }
   },
   trevo: {
@@ -323,17 +363,24 @@ const CENAS = {
     passo(s, t, ant, x) {
       const c = { x: 8 }
       const murcha = t > 3.9 && t < 5.6
-      const ceu = t < 3.2 ? 0 : t < 5 ? prog(t, 3.2, 3.8) : 1 - prog(t, 5.2, 6)
+      const ceu = t < 3.1 ? 0 : t < 5.2 ? prog(t, 3.1, 3.6) : 1 - prog(t, 5.2, 6)
       if (ceu > 0) {
+        const nv = nuvemEscura()
+        const nx = 30
+        const ny = Math.round(VY + 4 - (1 - ceu) * 10 + Math.sin(t * 2) * 1)
+        if (ceu > 0.5) for (let i = 0; i < 2; i++) s.parts.push({ tipo: 'gota', x: nx + 4 + Math.random() * (nv.width - 8), y: ny + nv.height - 3, vx: -6, vy: 120 + Math.random() * 30, vida: 1, chao: true })
+        if (t >= 3.9 && t < 4.12) {
+          let yy = ny + nv.height - 2
+          let xx = nx + 30
+          while (yy < CHAO - 2) { x.fillStyle = '#fff3bf'; x.fillRect(Math.round(xx) - 1, yy, 3, 3); x.fillStyle = '#ffe066'; x.fillRect(Math.round(xx), yy, 1, 3); yy += 3; xx += (yy % 6 < 3 ? 2 : -2) }
+        }
         x.globalAlpha = ceu
-        x.drawImage(tempestade(), 0, 0)
+        x.drawImage(nv, nx, ny)
         x.globalAlpha = 1
-        for (let i = 0; i < Math.round(5 * ceu); i++) s.parts.push({ tipo: 'gota', x: Math.random() * (W + 20), y: -4, vx: -18, vy: 150, vida: 1, chao: true })
-        if (t >= 3.9 && t < 4.05) { x.globalAlpha = 0.5; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1 }
       }
       const dy = pulo(t, 3.15, 0.3, 8)
       const b = boneco(x, s, c.x + arremesso(t, 1.5), { dy, murcha })
-      const lugar = 90
+      const lugar = 84
       const some = prog(t, 2.2, 2.5)
       if (t < 2.5) {
         const chega = prog(t, 0, 0.9)
@@ -377,29 +424,65 @@ const CENAS = {
       if (t >= 2.5 && t < 3.4) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
     }
   },
-  escada: {
+  espelho: {
     passo(s, t, ant, x) {
-      const ax = 66
-      const topo = CHAO - 40
-      const perna = (x0, x1) => { for (let i = 0; i <= 40; i++) { const yy = topo + i; const xx = Math.round(lerp(x0, x1, i / 40)); x.fillStyle = '#7a4f10'; x.fillRect(xx, yy, 3, 1); x.fillStyle = '#c48a2c'; x.fillRect(xx + 1, yy, 1, 1) } }
-      perna(ax - 2, ax - 18)
-      for (let i = 1; i <= 4; i++) { const yy = topo + i * 8; const x0 = Math.round(lerp(ax - 2, ax - 18, (yy - topo) / 40)); x.fillStyle = '#7a4f10'; x.fillRect(x0 + 1, yy, ax - x0 - 1, 2); x.fillStyle = '#c48a2c'; x.fillRect(x0 + 1, yy, ax - x0 - 1, 1) }
-      const tinta = t < 2.7 ? 0 : t < 4.4 ? prog(t, 2.7, 3.3) : 1 - prog(t, 4.4, 5.8)
-      const treme = t > 4.4 && t < 5.4 ? (Math.floor(t * 14) % 2 ? 1 : -1) : 0
-      const b = boneco(x, s, 50 + treme, { dy: pulo(t, 3.35, 0.3, 6), tinta, murcha: t > 3.6 && t < 4.4 })
-      if (t > 4.4 && t < 5.6 && Math.random() < 0.5) s.parts.push({ x: b.x + 6 + Math.random() * (b.w - 12), y: b.topo + 6, vx: (Math.random() - 0.5) * 30, vy: -10, g: 120, vida: 0.5, cor: '#4dabf7', tam: 1, chao: true, fade: 0.3 })
-      perna(ax + 2, ax + 18)
-      const vira = t < 2.3 ? 0 : t < 2.6 ? prog(t, 2.3, 2.6) : t < 3.3 ? 1 : 1 - prog(t, 3.3, 3.6)
-      x.save()
-      x.translate(ax + 3, topo - 1)
-      x.rotate(-vira * 1.9)
-      x.drawImage(mapa('lata'), -4, -8)
-      x.restore()
-      if (t >= 2.55 && t < 3.3) for (let i = 0; i < 3; i++) s.parts.push({ x: ax - 6 + Math.random() * 3, y: topo + 2, vx: (Math.random() - 0.5) * 6, vy: 40 + Math.random() * 30, g: 140, vida: 0.5, cor: Math.random() < 0.5 ? '#4dabf7' : '#74c0fc', tam: 2, chao: true, fade: 0.3 })
-      for (const p of s.parts) if (p.cor && p.cor.startsWith('#4d') && p.y > b.topo && p.x > b.x + 4 && p.x < b.x + b.w - 4 && p.y < b.topo + 6) { p.vida = 0 }
-      const poca = t < 2.7 ? 0 : t < 4.6 ? prog(t, 2.7, 3.4) : 1 - prog(t, 4.6, 5.9)
-      if (poca > 0) { x.globalAlpha = 0.7 * poca; x.fillStyle = '#4dabf7'; x.fillRect(ax - 16, CHAO, Math.round(26 * poca), 1); x.globalAlpha = 1 }
-      if (t >= 3.3 && t < 4.4) for (let i = 0; i < 3; i++) { const a = t * 5 + (i * Math.PI * 2) / 3; x.drawImage(mapa('estrela'), Math.round(b.meio + Math.cos(a) * 10) - 2, Math.round(b.topo - 4 + Math.sin(a) * 3) - 2) }
+      const mx = 68
+      const mw = 24
+      const mh = 32
+      const my = CHAO - 7 - mh
+      const quebra = 3.1
+      const vidro = t < quebra ? 1 : t < 5.4 ? 0 : prog(t, 5.4, 6)
+      const dy = t < 2.4 ? -(Math.floor(t * 3) % 2) : pulo(t, quebra + 0.05, 0.3, 8)
+      const murcha = t > 3.6 && t < 5.2
+      x.fillStyle = '#7a4f10'
+      x.fillRect(mx + 3, my + mh, 2, CHAO - my - mh)
+      x.fillRect(mx + mw - 5, my + mh, 2, CHAO - my - mh)
+      x.fillRect(mx + 1, CHAO - 1, 6, 1)
+      x.fillRect(mx + mw - 7, CHAO - 1, 6, 1)
+      x.fillRect(mx - 2, my - 2, mw + 4, mh + 4)
+      x.fillStyle = '#c48a2c'
+      x.fillRect(mx - 1, my - 1, mw + 2, 1)
+      x.fillRect(mx - 1, my - 1, 1, mh + 2)
+      x.fillRect(mx + mw / 2 - 2, my - 4, 4, 2)
+      x.fillStyle = '#1b1f24'
+      x.fillRect(mx, my, mw, mh)
+      if (vidro > 0) {
+        x.save()
+        x.globalAlpha = vidro
+        const g = x.createLinearGradient(mx, my, mx + mw, my + mh)
+        g.addColorStop(0, '#a5d8ff')
+        g.addColorStop(1, '#4dabf7')
+        x.fillStyle = g
+        x.fillRect(mx, my, mw, mh)
+        x.beginPath()
+        x.rect(mx, my, mw, mh)
+        x.clip()
+        if (s.img) {
+          const w = s.img.width
+          const h = s.img.height
+          x.globalAlpha = vidro * 0.8
+          x.translate(mx + mw / 2, 0)
+          x.scale(-1, 1)
+          x.drawImage(s.img, Math.round(-w / 2 - 4), my + mh + 4 - h + Math.round(dy))
+        }
+        x.restore()
+        x.globalAlpha = 0.5 * vidro
+        x.fillStyle = '#ffffff'
+        for (let i = 0; i < 8; i++) x.fillRect(mx + 3 + i, my + 11 - i, 1, 1)
+        for (let i = 0; i < 5; i++) x.fillRect(mx + 3 + i, my + 16 - i, 1, 1)
+        x.globalAlpha = 1
+      }
+      if (t >= 2.4 && t < quebra) {
+        const p = prog(t, 2.4, 2.9)
+        x.fillStyle = '#ffffff'
+        const cx = mx + 13
+        const cy = my + 13
+        for (const [ang, len] of [[0.3, 13], [1.6, 17], [2.6, 12], [3.9, 13], [5.1, 12]]) for (let i = 0; i < len * p; i++) x.fillRect(Math.round(cx + Math.cos(ang + Math.sin(i) * 0.2) * i), Math.round(cy + Math.sin(ang + Math.sin(i) * 0.2) * i), 1, 1)
+      }
+      if (passou(ant, t, quebra)) for (let i = 0; i < 26; i++) s.parts.push({ x: mx + Math.random() * mw, y: my + Math.random() * mh, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, g: 160, vida: 1.6 + Math.random() * 0.8, cor: Math.random() < 0.5 ? '#d0ebff' : '#74c0fc', tam: 2, chao: true, fade: 0.6 })
+      const b = boneco(x, s, 32 + (t > 2.9 && t < quebra ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0), { dy, murcha })
+      if (t >= quebra + 0.05 && t < 3.9) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
+      if (murcha) { x.fillStyle = '#4dabf7'; for (let i = 0; i < 3; i++) x.fillRect(Math.round(b.meio) - 6 + i * 5, b.topo - 7 + ((Math.floor(t * 6) + i) % 3), 1, 3) }
     }
   },
   estrela: {
@@ -407,7 +490,7 @@ const CENAS = {
       const r = semente(5)
       for (let i = 0; i < 14; i++) {
         const sx = Math.floor(r() * W)
-        const sy = Math.floor(r() * (CHAO - 30))
+        const sy = VY + Math.floor(r() * (CHAO - 30 - VY))
         x.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t * 1.3 + i))
         x.fillStyle = '#fff3bf'
         x.fillRect(sx, sy, 1, 1)
@@ -416,7 +499,7 @@ const CENAS = {
       const p = prog(t, 1.4, 2.7)
       if (p > 0 && p < 1) {
         const cx = lerp(-6, 126, p)
-        const cy = lerp(4, 34, p)
+        const cy = lerp(VY + 2, VY + 30, p)
         for (let i = 1; i < 16; i++) { x.globalAlpha = (1 - i / 16) * 0.9; x.fillStyle = i < 4 ? '#fff3bf' : '#ffe066'; x.fillRect(Math.round(cx - i * 2.6), Math.round(cy - i * 0.6), 2, 1) }
         x.globalAlpha = 1
         halo(x, cx, cy, 5, 0.5)
@@ -430,6 +513,7 @@ const CENAS = {
   }
 }
 
+const INICIO = performance.now()
 const vivas = new Set()
 let rodando = false
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
@@ -456,9 +540,11 @@ export function criarCena(canvas, id, urlBoneco) {
   s.quadro = (agora) => {
     const dt = s.ultimo == null ? 0 : Math.min(0.05, (agora - s.ultimo) / 1000)
     s.ultimo = agora
-    s.t += dt * VEL
+    s.t = ((agora - INICIO) / 1000) * VEL
     const t = semMovimento.matches ? 3.4 : s.t % D
-    x.clearRect(0, 0, W, H)
+    x.setTransform(1, 0, 0, 1, 0, 0)
+    x.clearRect(0, 0, VW, VH)
+    x.setTransform(1, 0, 0, 1, -VX, -VY)
     x.drawImage(bg, 0, 0)
     cena.passo(s, t, s.ant, x)
     particulas(s, dt * VEL, x)
@@ -470,5 +556,5 @@ export function criarCena(canvas, id, urlBoneco) {
   s.quadro(performance.now())
   return s
 }
-export const LARGURA = W
-export const ALTURA = H
+export const LARGURA = VW
+export const ALTURA = VH
