@@ -23,6 +23,7 @@ const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 const fmtCurto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumSignificantDigits: 3 })
 const fmt1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const fmt2 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+const pctBonus = (m) => `+${fmt1.format((m - 1) * 100)}%`
 const fmt3 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 })
 const curto = (v) => (Number.isFinite(v) ? (Math.abs(v) < 10000 ? fmtInt.format(v) : fmtCurto.format(v)) : '—')
 const pct = (v, casas = 1) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: casas })}%`
@@ -203,8 +204,8 @@ function atualizarEfeitos() {
   const b = st.r?.bonus
   const o = st.op
   const val = {
-    conta: (() => { const m = (o.vip ? 1.5 : 1) * (o.boostGuild ? 1.1 : 1) * (o.sacrificio ? 1.2 : 1); return m > 1.001 ? `XP ×${fmt2.format(m)}` : '' })(),
-    xp: b ? `pokémon ×${fmt2.format(b.pokemon)}${Math.abs(b.treinador - b.pokemon) > 0.001 ? ` · treinador ×${fmt2.format(b.treinador)}` : ''}` : '',
+    conta: (() => { const m = (o.vip ? 1.5 : 1) * (o.boostGuild ? 1.1 : 1) * (o.sacrificio ? 1.2 : 1); return m > 1.001 ? `XP ${pctBonus(m)}` : '' })(),
+    xp: b ? `pokémon ${pctBonus(b.pokemon)}${Math.abs(b.treinador - b.pokemon) > 0.001 ? ` · treinador ${pctBonus(b.treinador)}` : ''}` : '',
     captura: [o.captureBoost || o.liveCaptura ? `captura ×${fmt2.format((o.captureBoost ? 2 : 1) * (o.liveCaptura ? 1.15 : 1))}` : null, o.shinyLure || o.liveCaptura ? `shiny ×${fmt2.format((o.shinyLure ? 2 : 1) * (o.liveCaptura ? 1.15 : 1))}` : null, b?.lootPct ? `loot +${fmtInt.format(b.lootPct)}%` : null].filter(Boolean).join(' · '),
     prey: (o.prey || []).filter((p) => p?.pk).length ? `${(o.prey || []).filter((p) => p?.pk).length} ativa${(o.prey || []).filter((p) => p?.pk).length > 1 ? 's' : ''}` : 'nenhuma'
   }
@@ -292,7 +293,7 @@ function resumos() {
   const chip = (ic, rot, valor, cor) => el('span', { class: 'hn-rz', style: cor ? `--c:${cor}` : null }, [el('span', { class: 'hn-rz-ic', html: svg(ic, 2.1) }), el('small', { text: rot }), typeof valor === 'string' ? el('b', { text: valor }) : valor])
   const itens = [
     chip(IC_RESUMO.bike, 'Bike', BIKES.find((x) => x.id === st.op.bike)?.rotulo ?? '—'),
-    b ? chip(IC_RESUMO.xp, 'XP', `×${fmt2.format(b.pokemon)}`) : null,
+    b ? chip(IC_RESUMO.xp, 'XP', pctBonus(b.pokemon)) : null,
     b?.lootPct ? chip(IC_TOG.lootBoost, 'Loot', `+${fmtInt.format(b.lootPct)}%`) : null,
     chip(IC_RESUMO.bola, 'Bola', bola ? bola.nome.replace(/ Ball$/, '') : 'Nenhuma'),
     dia ? chip(IC_ELEM[dia.tipo] ?? IC_RESUMO.dia, 'Tipo do dia', tipoChip(dia.tipo), COR_TIPO[dia.tipo]) : null,
@@ -901,7 +902,7 @@ async function imagemDoLink(dados) {
     valor: m ? (m.ord.id === 'shiny' ? tempoCurto(1 / m.l.shinyH) : m.ord.id === 'ovo' ? `${fmt2.format(m.l.fragOvoH)}/h` : m.ord.id === 'cap' ? `${fmt1.format(m.l.capturasH)}/h` : m.ord.id === 'coins' ? curto(m.l.coinsLiqH) : curto(m.l.xpPokemonH)) : '—',
     valorSub: m ? (m.ord.id === 'xp' ? `faixa ${faixaTxt(m.l.xpFaixa) ?? ''}` : `${curto(m.l.xpPokemonH)} XP/h`) : '',
     valor2: m ? curto(m.l.kph) : '—', valor2Sub: m ? (m.l.origem === 'medido' ? 'ritmo medido em jogo' : 'ritmo simulado') : '',
-    rodape: [`Bike ${BIKES.find((x) => x.id === st.op.bike)?.rotulo.toLowerCase() ?? ''}`, b ? `XP ×${fmt2.format(b.pokemon)}` : null, bola?.nome ?? 'sem bola', diaAtivo() ? `dia ${NOME_TIPO[diaAtivo().tipo] ?? ''}` : null].filter(Boolean).join(' · ')
+    rodape: [`Bike ${BIKES.find((x) => x.id === st.op.bike)?.rotulo.toLowerCase() ?? ''}`, b ? `XP ${pctBonus(b.pokemon)}` : null, bola?.nome ?? 'sem bola', diaAtivo() ? `dia ${NOME_TIPO[diaAtivo().tipo] ?? ''}` : null].filter(Boolean).join(' · ')
   })
 }
 
