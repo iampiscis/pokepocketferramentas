@@ -16,7 +16,7 @@ const FAIXAS_NOTA = [[1, 'Extremamente fraco', '#b0b5bc'], [2, 'Fraco', '#c94444
 const FAIXAS_SCORE = [[0, 'Baixo', '#ff6b6b'], [300, 'Regular', '#ffb547'], [500, 'Bom', '#ffd75e'], [700, 'Excelente', '#5ee69a']]
 const ESCALA_PVP = [10, 25000]
 const CURVA = 1.8
-const ORDENS = [['recentes', 'Captura recente'], ['favoritos', 'Mais favoritados'], ['nota', 'Maior nota'], ['pvp', 'Maior Score PvP'], ['pvpJogo', 'Maior Score PvE'], ['preco', 'Menor preço']]
+const ORDENS = [['recentes', 'Captura recente'], ['favoritos', 'Mais favoritados'], ['nota', 'Maior nota'], ['notaFinal', 'Maior nota final'], ['pvp', 'Maior Score PvP'], ['pvpJogo', 'Maior Score PvE'], ['preco', 'Menor preço']]
 const LADOS = [['todos', 'Todos'], ['venda', 'À venda'], ['fora', 'Fora']]
 const POR_PAGINA = 30
 const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocketferramentas/contents/shinies.json?ref=shinies'
@@ -25,7 +25,7 @@ const NOVO_POR = 10 * 60000
 const DIA = 24 * 3600000
 const REGISTRO = 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/registro/'
 const MODOS = [['24h', 'Últimas 24 h'], ['todos', 'Todos']]
-const ORDENS_TODOS = new Set(['recentes', 'nota', 'preco'])
+const ORDENS_TODOS = new Set(['recentes', 'nota', 'notaFinal', 'pvp', 'pvpJogo', 'preco'])
 const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const fmtMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const reg = { modo: '24h', mes: null, pag: 0, idx: null, meses: new Map(), dados24: null }
@@ -130,9 +130,8 @@ function filtrar(linhas) {
   const nMax = lerNivel(f.nivelMax)
   const scMin = lerScore(f.scoreMin)
   const pvpMin = lerScore(f.scorePvpMin)
-  const semScore = todos()
-  return linhas.filter((l) => (semScore || !scMin || scoreDe(l, 'pvp') >= scMin)
-    && (semScore || !pvpMin || scoreDe(l, 'pvpJogo') >= pvpMin)
+  return linhas.filter((l) => (!scMin || scoreDe(l, 'pvp') >= scMin)
+    && (!pvpMin || scoreDe(l, 'pvpJogo') >= pvpMin)
     && (!f.primeiroDono || primeiroDono(l))
     && (!busca || normalizar(l.nome).includes(busca) || normalizar(l.dono).includes(busca))
     && (!nota || notaDe(l) >= nota)
@@ -145,7 +144,8 @@ function ordenar(linhas) {
   const precoOrd = (l) => (l.an ? (l.an.moeda === 'orb' ? 1e12 : 0) + Number(l.an.preco) : Infinity)
   const por = {
     recentes: (a, b) => cap(b) - cap(a),
-    nota: (a, b) => (notaDe(b) || 0) - (notaDe(a) || 0),
+    nota: (a, b) => (Number(b.nota) || 0) - (Number(a.nota) || 0),
+    notaFinal: (a, b) => (notaDe(b) || 0) - (notaDe(a) || 0),
     favoritos: (a, b) => (Number(b.an?.fav) || 0) - (Number(a.an?.fav) || 0) || (b.an ? 1 : 0) - (a.an ? 1 : 0),
     preco: (a, b) => precoOrd(a) - precoOrd(b),
     pvp: (a, b) => (Number(b.fz?.pvp) || 0) - (Number(a.fz?.pvp) || 0),
@@ -177,18 +177,18 @@ function cartao(l) {
   const lado = l.an
     ? el('span', { class: `sh-preco ${l.an.moeda}`, title: l.an.moeda === 'orb' ? 'À venda em Gemas' : 'À venda em Coins' }, [ico(l.an.moeda === 'orb' ? 'gema' : 'coin'), el('b', { text: l.an.moeda === 'orb' ? fmt.format(l.an.preco) : curto(l.an.preco) })])
     : el('span', { class: 'sh-fora', text: 'Fora do Mercado' })
-  const origem = l.cap === true
-    ? el('span', { class: 'sh-origem primeiro', title: 'Ainda com quem capturou' }, [ico('dono'), el('span', { text: '1º dono' })])
-    : typeof l.cap === 'string' && l.cap
-      ? el('span', { class: 'sh-origem revendido', title: `Já vendido: capturado por ${l.cap}` }, [ico('troca'), el('span', { text: 'revendido' })])
-      : null
   const fav = Number(l.an?.fav) || 0
+  const quem = l.cap === true ? l.dono : typeof l.cap === 'string' && l.cap ? l.cap : null
+  const quando = ehNum(l.em) ? new Date(Number(l.em)) : null
+  const pessoa = (rot, nome) => el('span', { class: 'sh-pessoa', title: nome ? `${rot}: ${nome}` : null }, [el('small', { text: rot }), el('b', { text: nome || '—' })])
   const meta = [
-    el('span', { class: 'sh-dono', text: `de ${l.dono || '?'}` }),
-    origem,
-    fav > 0 ? el('span', { class: 'sh-fav', title: `${fmt.format(fav)} ${fav === 1 ? 'jogador favoritou' : 'jogadores favoritaram'} este anúncio` }, [ico('coracao', true), el('span', { text: fmt.format(fav) })]) : null,
-    ehNum(l.em) ? el('span', { class: 'sh-ha', title: `Capturado em ${fmtDia.format(new Date(l.em))} às ${fmtHora.format(new Date(l.em))}`, text: fmtHa(Date.now() - l.em) }) : null
-  ].filter(Boolean)
+    el('div', { class: 'sh-pessoas' }, [pessoa('Capturou', quem), pessoa('Dono atual', l.dono)]),
+    el('div', { class: 'sh-quando' }, [
+      ico('hora'),
+      el('span', { text: quando ? `${fmtData.format(quando)} às ${fmtHora.format(quando)}` : 'Data da captura desconhecida', title: quando ? `Capturado ${fmtHa(Date.now() - quando.getTime())}` : null }),
+      fav > 0 ? el('span', { class: 'sh-fav', title: `${fmt.format(fav)} ${fav === 1 ? 'jogador favoritou' : 'jogadores favoritaram'} este anúncio` }, [ico('coracao', true), el('span', { text: fmt.format(fav) })]) : null
+    ])
+  ]
   const selo = el('span', { class: 'sh-selo', style: fx ? `--n:${fx[2]}` : null, title: fx ? `Nota ${fmtNota.format(nota)} · ${fx[1]}${temFinal ? ` · nota final ${fmtNota.format(nf)} se evoluir` : ''}` : 'Sem nota' }, [
     ico('estrela', true),
     el('span', { text: nota != null ? fmtNota.format(nota) : 'shiny' }),
@@ -384,10 +384,10 @@ function painel(visiveis) {
   return el('div', { class: 'sh-painel', id: 'sh-painel' }, [
     el('label', { class: 'busca pos-busca sh-busca' }, [el('span', { class: 'busca-ico', 'aria-hidden': 'true' }, [ico('busca')]), busca]),
     el('div', { class: 'sh-grupos' }, [
-      grupo('estrela', 'Nota mínima', el('div', { class: 'sh-campos' }, [nota, el('small', { text: 'de 0 a 10' })])),
+      grupo('estrela', 'Nota final mínima', el('div', { class: 'sh-campos' }, [nota, el('small', { text: 'de 0 a 10' })])),
       grupo('nivel', 'Nível', el('div', { class: 'sh-campos' }, [nivel('Min'), el('span', { class: 'sh-ate', text: '–' }), nivel('Max')])),
-      todos() ? null : grupo('pvp', 'Score PvP acima de', el('div', { class: 'sh-campos' }, [score('scoreMin', 'Score PvP mínimo'), el('small', { text: 'de 0 a 1.000' })])),
-      todos() ? null : grupo('pvp', 'Score PvE acima de', el('div', { class: 'sh-campos' }, [score('scorePvpMin', 'Score PvE mínimo'), el('small', { text: 'de 0 a 1.000' })])),
+      grupo('pvp', 'Score PvP acima de', el('div', { class: 'sh-campos' }, [score('scoreMin', 'Score PvP mínimo'), el('small', { text: 'de 0 a 1.000' })])),
+      grupo('pvp', 'Score PvE acima de', el('div', { class: 'sh-campos' }, [score('scorePvpMin', 'Score PvE mínimo'), el('small', { text: 'de 0 a 1.000' })])),
       grupo('dono', 'Dono', dono)
     ]),
     el('div', { class: 'sh-painel-pe' }, [limpar, ver])
@@ -402,10 +402,10 @@ function chipsAtivos() {
     itens.push(b)
   }
   if (f.busca.trim()) chip(`“${f.busca.trim()}”`, () => { f.busca = '' }, 'busca')
-  if (lerNota(f.notaMin)) chip(`Nota ≥ ${f.notaMin}`, () => { f.notaMin = '' }, 'estrela')
+  if (lerNota(f.notaMin)) chip(`Nota final ≥ ${f.notaMin}`, () => { f.notaMin = '' }, 'estrela')
   if (lerNivel(f.nivelMin) || lerNivel(f.nivelMax)) chip(lerNivel(f.nivelMin) && lerNivel(f.nivelMax) ? `Nv ${f.nivelMin}–${f.nivelMax}` : lerNivel(f.nivelMin) ? `Nv ≥ ${f.nivelMin}` : `Nv ≤ ${f.nivelMax}`, () => { f.nivelMin = ''; f.nivelMax = '' }, 'nivel')
-  if (!todos() && lerScore(f.scoreMin)) chip(`PvP ≥ ${f.scoreMin}`, () => { f.scoreMin = '' }, 'pvp')
-  if (!todos() && lerScore(f.scorePvpMin)) chip(`PvE ≥ ${f.scorePvpMin}`, () => { f.scorePvpMin = '' }, 'pvp')
+  if (lerScore(f.scoreMin)) chip(`PvP ≥ ${f.scoreMin}`, () => { f.scoreMin = '' }, 'pvp')
+  if (lerScore(f.scorePvpMin)) chip(`PvE ≥ ${f.scorePvpMin}`, () => { f.scorePvpMin = '' }, 'pvp')
   if (f.primeiroDono) chip('1º dono', () => { f.primeiroDono = false }, 'dono')
   return itens.length ? el('div', { class: 'sh-chips' }, itens) : null
 }
