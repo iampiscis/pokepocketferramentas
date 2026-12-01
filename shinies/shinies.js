@@ -255,6 +255,11 @@ async function lerAoVivo() {
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
   return r.json()
 }
+async function lerRaw() {
+  const r = await fetch(`https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/shinies/shinies.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-cache' })
+  if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  return r.json()
+}
 async function lerEstatico() {
   const r = await fetch(`shinies.json?t=${Math.floor(Date.now() / 300000)}`, { cache: 'no-cache' })
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
@@ -276,6 +281,7 @@ async function buscar() {
   if (Date.now() >= pausaAoVivoAte) {
     try { return { d: await lerAoVivo(), vivo: true } } catch { pausaAoVivoAte = Date.now() + 5 * 60000 }
   }
+  try { return { d: await lerRaw(), vivo: true } } catch {}
   return { d: await lerEstatico(), vivo: false }
 }
 async function carregar() {
