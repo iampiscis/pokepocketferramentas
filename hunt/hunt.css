@@ -436,3 +436,4 @@
 .bd-l i, .bd-x i { flex: none; font-style: normal; font-weight: 700; color: var(--apagado); }
 .bd-x em { flex: none; font-style: normal; font-weight: 900; color: #8cc8f7; }
 .bd-rod { font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--apagado); }
+.hn-bonus-cab { cursor: default; }

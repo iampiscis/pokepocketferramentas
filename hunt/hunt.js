@@ -201,23 +201,6 @@ function cartao(ic, titulo, partes, classe = '') {
   return el('section', { class: `hn-bloco ${classe}` }, [el('h3', { class: 'hn-bloco-cab', html: `<span class="ico-cab" aria-hidden="true">${svg(ICONES[ic])}</span><span>${esc(titulo)}</span><em class="hn-bloco-ef" data-ef="${ic}"></em>` }), ...partes.filter(Boolean)])
 }
 
-
-async function pedirBonusDoJogo() {
-  st.bonusArmado = Date.now()
-  avisoBonus('Cole o print (Ctrl+V) ou escolha o arquivo')
-  try {
-    for (const it of (await navigator.clipboard?.read?.()) ?? []) {
-      const tipo = it.types.find((t) => t.startsWith('image/'))
-      if (tipo && await lerBonusDoJogo(await it.getType(tipo), { daAreaDeTransferencia: true })) return
-      if (it.types.includes('text/plain')) {
-        const t = await (await it.getType('text/plain')).text()
-        if (pareceBonus(t)) return lerBonusDoJogo(t)
-      }
-    }
-  } catch {}
-  $('bonus-arquivo').click()
-}
-
 function blocoLerBonus() {
   return el('small', { class: 'hn-bonus-msg', id: 'bonus-msg', hidden: '' })
 }
@@ -230,8 +213,7 @@ function avisoBonus(txt, tipo = '') {
   m.className = `hn-bonus-msg${tipo ? ` ${tipo}` : ''}`
 }
 
-async function lerBonusDoJogo(fonte, { daAreaDeTransferencia = false } = {}) {
-  st.bonusArmado = 0
+async function lerBonusDoJogo(fonte) {
   let texto = typeof fonte === 'string' ? fonte : null
   if (texto == null) {
     avisoBonus('Lendo o print…')
@@ -244,7 +226,6 @@ async function lerBonusDoJogo(fonte, { daAreaDeTransferencia = false } = {}) {
   }
   const r = lerBonus(texto, { tabelaGuild: st.c?.mod?.guildPremios?.BONUS_RANKING_GP ?? null })
   if (!r.achados) {
-    if (daAreaDeTransferencia) { avisoBonus('Escolha o print da tela Bônus de XP do jogo'); return false }
     avisoBonus('Não achei os bônus nesse print. No jogo, abra Bônus de XP e mande a lista inteira.', 'erro')
     return false
   }
@@ -853,7 +834,6 @@ function montarFiltros() {
 function ligar() {
   $('pk-ficha').addEventListener('input', () => { clearTimeout(lerTexto.t); lerTexto.t = setTimeout(() => lerTexto($('pk-ficha').value), 250) })
   $('pk-imagem').addEventListener('click', () => $('pk-arquivo').click())
-  $('bonus-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerBonusDoJogo(f); e.target.value = '' })
   const cfgDet = $('det-cfg')
   cfgDet.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.items || [])].some((i) => i.type.startsWith('image/'))) { e.preventDefault(); cfgDet.classList.add('soltar') } })
   cfgDet.addEventListener('dragleave', () => cfgDet.classList.remove('soltar'))
@@ -870,8 +850,6 @@ function ligar() {
   $('bonus-ler-cab').addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
-    $('det-cfg').open = true
-    pedirBonusDoJogo()
   })
   $('pk-colar').addEventListener('click', async () => {
     try {
@@ -905,7 +883,6 @@ function ligar() {
     if (!st.c) return
     const alvo = e.target
     const img = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'))
-    if (img && Date.now() - (st.bonusArmado || 0) < 120000) { e.preventDefault(); lerBonusDoJogo(img.getAsFile()); return }
     if (img) { e.preventDefault(); lerImagemQualquer(img.getAsFile()); return }
     if (alvo?.closest?.('input, textarea, select') && alvo.id !== 'pk-ficha') return
     const t = e.clipboardData?.getData('text')
