@@ -22,6 +22,8 @@ const IC = {
   topo: '<path d="M8 3.5h8V9a4 4 0 0 1-8 0z"/><path d="M8 5.5H5a3 3 0 0 0 3.2 4M16 5.5h3a3 3 0 0 1-3.2 4M12 13v3.5M8.5 20.5h7M9.5 16.5h5v4h-5z"/>',
   maior: '<path d="M4 19.5h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/>',
   ordem: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>',
+  azarado: '<path d="M7 15a4 4 0 1 1 .9-7.9A5 5 0 0 1 17.6 9 3.5 3.5 0 0 1 17 16H7z"/><path d="M9 19l-1 2.5M13 19l-1 2.5M17 19l-1 2.5"/>',
+  sortudo: '<path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(90 12 12)"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(180 12 12)"/><path d="M12 12C10.2 11 8.6 9.7 8.6 8a1.7 1.7 0 0 1 3.4-.5 1.7 1.7 0 0 1 3.4.5c0 1.7-1.6 3-3.4 4z" transform="rotate(270 12 12)"/><path d="M12 12c.8 3.2 2.4 6 5 8.5"/>',
   jogador: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'
 }
 
@@ -434,7 +436,7 @@ function pintarPerfil() {
         el('button', { type: 'button', class: 'jg-fechar', title: 'Fechar e voltar aos destaques', 'aria-label': 'Fechar perfil', onclick: voltarAosDestaques }, [el('span', { class: 'jg-fechar-x', html: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4) })])
       ])
     ]),
-    fichaTreinador(t),
+    fichaTreinador(t, j.n),
     ...(st.indice?.itensDesde ? [] : [el('div', { class: 'jg-periodo' }, [
     st.indice?.desde ? el('span', { class: 'jg-ficha-rot', text: `Pokémon · desde ${diaMes(st.indice.desde)}` }) : null,
     el('div', { class: 'jg-kpis' }, [
@@ -542,7 +544,7 @@ function periodoComparado(j) {
   ])
 }
 
-function fichaTreinador(t) {
+function fichaTreinador(t, nick = '') {
   if (!t) return el('p', { class: 'jg-ficha-vazia', text: 'Sem ficha de treinador: este jogador não aparece nos rankings, no Top farm nem no top 200 do PvP que acompanhamos.' })
   const chips = []
   const cartao = (cls, ic, pos, rot, sub, title) => el('span', { class: `jg-rk${cls}`, title }, [el('span', { class: 'jg-rk-ic', html: svg(ic) }), el('b', { text: `#${fmt.format(pos)}` }), el('span', { class: 'jg-rk-txt' }, [el('span', { text: rot }), el('small', { text: sub || ' ' })])])
@@ -551,6 +553,18 @@ function fichaTreinador(t) {
     const [rot, ic] = RANKS[aba] || [aba, RANKS.nivel[1]]
     const sub = aba === 'elo' ? `${tier ? `${TIERS[tier] || tier} · ` : ''}${fmt.format(v)}` : aba === 'poder' ? nome : aba === 'coins' ? curto(v) : aba === 'nivel' ? (t.nv ? `Nv ${fmt.format(t.nv)}` : '') : fmt.format(v)
     chips.push(cartao(pos <= 3 ? ' top' : '', ic, pos, rot, sub, sub ? `${rot} · ${sub}` : rot))
+  }
+  const d = st.indice?.destaques || {}
+  const k = minusculo(nick)
+  const SORTE = [
+    ['semCaptura', 'Azarados', IC.azarado, (x) => `${fmt.format(x[1])} vistos`, 'mais vistos sem captura'],
+    ['semCapturaNivel', 'Azarados', IC.azarado, (x) => `Nv ${fmt.format(x[1])}`, 'maior nível sem captura'],
+    ['maiorTaxa', 'Sortudos', IC.sortudo, (x) => `${fmt.format(Math.round((100 * x[1]) / x[2]))}% · ${fmt.format(x[1])} de ${fmt.format(x[2])}`, 'maior taxa de captura'],
+    ['maisCapturados', 'Sortudos', IC.sortudo, (x) => `${fmt.format(x[1])} capturados`, 'mais shinies capturados']
+  ]
+  for (const [lista, rot, ic, sub, desc] of SORTE) {
+    const i = k ? (d[lista] || []).slice(0, 100).findIndex((x) => minusculo(x[0]) === k) : -1
+    if (i >= 0) chips.push(cartao(` ${rot === 'Sortudos' ? 'sortudo' : 'azarado'}${i < 3 ? ' sorte-top' : i < 10 ? ' sorte-10' : ''}`, ic, i + 1, rot, sub(d[lista][i]), `${rot}: #${i + 1} em ${desc} · ${sub(d[lista][i])}`))
   }
   return el('div', { class: 'jg-ficha' }, [
     t.time?.length ? el('div', { class: 'jg-time', 'aria-label': 'Time' }, [el('span', { class: 'jg-ficha-rot', text: 'Time' }), el('div', { class: 'jg-time-pks' }, t.time.map(([e, sh, nv, nome]) => el('span', { class: 'jg-time-pk', title: `${sh ? 'Shiny ' : ''}${nome} · Nv ${fmt.format(nv)}` }, [sprite(e, !!sh, 60, nome), el('span', { class: 'jg-time-txt' }, [el('span', { class: sh ? 'shiny' : null, text: nome.replace(/^Mega /, '') }), el('small', { text: `${/^Mega /.test(nome) ? 'Mega · ' : ''}Nv ${fmt.format(nv)}` })])])))]) : null,
