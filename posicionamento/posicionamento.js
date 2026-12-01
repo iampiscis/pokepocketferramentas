@@ -1,4 +1,4 @@
-import { abrirFicha } from './ficha.js?v=20261129b'
+import { abrirFicha } from './ficha.js?v=20261201h'
 
 const SPRITES = '../calculadora/jogo/sprites-png/'
 const BOLA = '../assets/pokebola.svg'

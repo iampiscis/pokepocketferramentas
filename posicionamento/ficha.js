@@ -120,7 +120,7 @@ function corIv(v) {
   return v >= 26 ? '#51cf66' : v >= 18 ? '#ffd34d' : v >= 10 ? '#ffa94d' : '#ff6b6b'
 }
 
-function corpo(p, j, s, alcance, tier, spriteDe, semZ) {
+function corpo(p, j, s, alcance, tier, spriteDe, semZ, evolucao = null) {
   const f = p.f
   const ref = f.refino || {}
   const refTotal = STATS.reduce((t, [k]) => t + (k === 'speed' ? 0 : Number(ref[k]) || 0), 0)
@@ -152,10 +152,10 @@ function corpo(p, j, s, alcance, tier, spriteDe, semZ) {
   ])
   const topo = el('div', { class: 'pf-topo' }, [
     scoreTile,
-    el('div', { class: 'pf-tiles' }, [
+    el('div', { class: `pf-tiles${alcance == null ? ' pf-tiles-cheio' : ''}` }, [
       tile(ehNum(nota) ? fmt2.format(nota) : '—', 'Nota', fxNota?.[1] || '', { style: fxNota ? `--c:${fxNota[2]}` : null, class: 'pf-nota' }),
       tile(grande(s?.pvp), 'Poder no PvP', ehNum(s?.nivelPvp) ? [el('span', { class: 'pf-longo', text: 'conta ' }), `como Nv ${fmt.format(s.nivelPvp)}`] : ''),
-      tileAlcance(alcance)
+      alcance != null ? tileAlcance(alcance) : null
     ]),
     el('dl', { class: 'pf-linha' }, [
       ['Potência', `P${fmt.format(f.potencia || 1)}`],
@@ -189,7 +189,34 @@ function corpo(p, j, s, alcance, tier, spriteDe, semZ) {
       ehNum(g.pw) ? el('span', { class: 'pf-golpe-pw' }, [el('b', { text: fmt.format(g.pw) }), ehNum(g.cd) ? el('small', { text: `${fmt.format(Math.round(g.cd / 1000))} s` }) : null]) : null
     ]))) : el('p', { class: 'pf-vazio', text: 'Sem golpe calculado para esta espécie.' })
   ])
+  const evo = evolucao ? evolucao() : null
+  if (evo) lado.append(evo)
   return [lado, el('div', { class: 'pf-main' }, [el('p', { class: 'pf-aba', text: 'Avaliação' }), topo, el('div', { class: 'pf-secs' }, [atributos, golpesSec])])]
+}
+
+function tabelaEvolucao(m, pk, spriteDe) {
+  const atual = m.especie(pk.speciesId)
+  const lista = [atual, ...m.formas(pk.speciesId).filter((f) => Number(f.speciesId) !== Number(pk.speciesId))].filter(Boolean)
+  if (lista.length < 2) return null
+  const linhas = lista.map((f) => {
+    let s = m.simular({ ...pk, speciesId: f.speciesId })
+    if (pk.tmElemental && !s?.erro && (s.stats?.atk ?? 0) >= (s.stats?.spAtk ?? 0)) s = m.simular({ ...pk, speciesId: f.speciesId, tmFisico: true })
+    return { f, s: s?.erro ? null : s }
+  })
+  return el('section', { class: 'pf-evo-lista' }, [
+    el('h3', { class: 'pf-evo-tit', text: 'Evolução' }),
+    el('ul', {}, linhas.map(({ f, s }) => {
+      const atualAqui = Number(f.speciesId) === Number(pk.speciesId)
+      const fx = ehNum(s?.nota) ? faixaNota(s.nota) : null
+      return el('li', { class: atualAqui ? 'atual' : null, title: atualAqui ? 'Forma atual' : `Se evoluir para ${f.nome}` }, [
+        el('span', { class: 'pf-evo-sprite' }, [spriteDe({ looktype: pk.shiny ? f.lookShiny || f.looktype : f.looktype, speciesId: f.speciesId, shiny: pk.shiny })]),
+        el('span', { class: 'pf-evo-txt' }, [
+          el('b', { text: f.nome }),
+          el('small', { style: fx ? `color:${fx[2]}` : null, text: ehNum(s?.nota) ? `nota ${fmt2.format(s.nota)}` : 'nota —' })
+        ])
+      ])
+    }))
+  ])
 }
 
 function corpoSemFicha(p, j, e, alcance, tier, spriteDe) {
@@ -241,7 +268,7 @@ export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone }
     let s = m.simular(pk)
     if (pk.tmElemental && !s?.erro && (s.stats?.atk ?? 0) >= (s.stats?.spAtk ?? 0)) s = m.simular({ ...pk, tmFisico: true })
     const semZ = pk.tmElemental ? m.simular({ ...pk, tmElemental: null, tmFisico: false }) : s
-    caixa.replaceChildren(...corpo(p, j, s?.erro ? null : s, alcance, tier, spriteDe, semZ?.erro ? null : semZ))
+    caixa.replaceChildren(...corpo(p, j, s?.erro ? null : s, alcance, tier, spriteDe, semZ?.erro ? null : semZ, () => tabelaEvolucao(m, pk, spriteDe)))
   } catch {
     caixa.replaceChildren(el('div', { class: 'pf-carga' }, [el('b', { text: 'Não deu para montar a ficha agora.' })]))
   }

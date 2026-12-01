@@ -69,7 +69,8 @@
       temFicha && f.z ? 1 : 0, temFicha && f.a ? 1 : 0,
       x.sh * L, x.sh * L * L, (a.mega || 0) * L, x.sh * N, x.sh * N * N,
       efr ?? 0, temFicha ? ((f.iv[0] + f.iv[2] + f.iv[4]) / 3 - 16) / 16 : 0,
-      efr != null ? Math.max(0, N0 - 0.5) * Math.max(0, -efr - 0.1) : 0
+      efr != null ? Math.max(0, N0 - 0.5) * Math.max(0, -efr - 0.1) : 0,
+      x.pot === 4 ? L : 0, x.pot === 5 ? L : 0
     ]
   }
 
@@ -117,6 +118,25 @@
       }
     }
     return melhor ? { corr: melhor.v[0], neff: melhor.v[1] } : null
+  }
+
+  function gradeFinal(pub, x) {
+    const t = x.orb ? pub.vzf?.[`${x.g}|${x.pot}`] : null
+    if (!t) return 0
+    const fl = LN(Math.max(1, x.lv)) / 0.2
+    const fnb = (x.nota ?? 0) / 0.15
+    const lb = Math.round(fl)
+    const nb = Math.round(fnb)
+    let melhor = null
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const v = t[`${lb + i}|${nb + j}`]
+        if (v == null) continue
+        const d = (lb + i - fl) ** 2 + (nb + j - fnb) ** 2
+        if (!melhor || d < melhor.d) melhor = { d, v }
+      }
+    }
+    return melhor ? melhor.v : 0
   }
 
   function vizinhanca(pub, x) {
@@ -178,10 +198,12 @@
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
     if (!x) return null
-    const r = rotular(pub, preverLinha(pub, x), x)
+    const r0 = rotular(pub, preverLinha(pub, x), x)
+    const f = Math.exp(gradeFinal(pub, x))
+    const r = f === 1 ? r0 : { ...r0, p10: r0.p10 * f, p20: r0.p20 * f, p50: r0.p50 * f, p80: r0.p80 * f, p90: r0.p90 * f }
     const arred = (v) => (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, preverLinha, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, preverLinha, gradeFinal, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })

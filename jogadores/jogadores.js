@@ -232,7 +232,7 @@ const IC_SECAO = {
   negocios: '<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>',
   shinies: '<path d="M12 2.5c.9 4.6 2.9 6.6 7.5 7.5-4.6.9-6.6 2.9-7.5 7.5-.9-4.6-2.9-6.6-7.5-7.5 4.6-.9 6.6-2.9 7.5-7.5z"/><path d="M19 16v4.5M16.75 18.25h4.5"/>'
 }
-const escolhaDest = { coins: 0, gemas: 0, negocios: 0 }
+const escolhaDest = { coins: 0, gemas: 0, negocios: 0, shinies: 0 }
 
 function pintarDestaques() {
   const d = st.indice?.destaques || {}
@@ -244,14 +244,14 @@ function pintarDestaques() {
     { id: 'coins', nome: 'Coins', opcoes: [['Gastaram', d.compraCoins, 'g'], ['Receberam', d.vendaCoins, 'g']] },
     { id: 'gemas', nome: 'Gemas', opcoes: [['Gastaram', d.compraGemas, 'o'], ['Receberam', d.vendaGemas, 'o']] },
     { id: 'negocios', nome: 'Negociações', opcoes: [['Compras', top((j) => j[1]), null], ['Vendas', top((j) => j[2]), null]] },
-    { id: 'shinies', nome: 'Shinies', opcoes: [[desdeShiny ? `Capturados desde ${desdeShiny}` : 'Capturados', top((j) => j[3]), null]] }
+    { id: 'shinies', nome: 'Shinies', opcoes: [[d.azarados ? 'Capturados' : desdeShiny ? `Capturados desde ${desdeShiny}` : 'Capturados', top((j) => j[3]), null], ...(d.azarados ? [['Azarados', d.azarados.map(([n, v, c]) => [n, v - c, `${n}: viu ${fmt.format(v)} shinies e capturou ${fmt.format(c)} (${Math.round((100 * c) / v)}%)`]), null, `Vistos (perfil) menos capturados (registro do jogo), desde o começo${st.indice?.registroShinies?.jogadores ? ` · ${fmt.format(st.indice.registroShinies.jogadores)} jogadores lidos até agora` : ''}`]] : [])] }
   ]
   const lista = (itens, moeda) => {
     const l = (itens || []).slice(0, 5)
     const max = Math.max(1, ...l.map((x) => x[1]))
     if (!l.length) return el('p', { class: 'jg-nada', text: 'Sem dados ainda.' })
-    return el('ol', { class: 'jg-dest-lista' }, l.map(([nick, v], i) => el('li', {}, [
-      el('button', { type: 'button', class: `jg-dest-linha${i === 0 ? ' primeiro' : ''}`, title: `Ver ${nick}`, onclick: () => abrir(nick) }, [
+    return el('ol', { class: 'jg-dest-lista' }, l.map(([nick, v, dica], i) => el('li', {}, [
+      el('button', { type: 'button', class: `jg-dest-linha${i === 0 ? ' primeiro' : ''}`, title: dica || `Ver ${nick}`, onclick: () => abrir(nick) }, [
         el('span', { class: 'jg-dest-n', text: String(i + 1) }),
         el('span', { class: 'jg-dest-quem' }, [el('span', { class: 'jg-dest-nick', text: nick }), el('i', { class: 'jg-dest-barra', style: `--p:${Math.max(4, Math.round((v / max) * 100))}%` })]),
         moeda ? el('span', { class: 'jg-dest-moeda' }, [moedaIc(moeda)]) : el('span'),
@@ -261,13 +261,14 @@ function pintarDestaques() {
   }
   const secao = (s) => {
     const k = escolhaDest[s.id] ?? 0
-    const [, itens, moeda] = s.opcoes[k] || s.opcoes[0]
+    const [, itens, moeda, nota] = s.opcoes[k] || s.opcoes[0]
     return el('article', { class: `jg-dest ${s.id}` }, [
       el('header', { class: 'jg-dest-cab' }, [el('span', { class: 'jg-dest-ic', html: svg(IC_SECAO[s.id]) }), el('h3', { text: s.nome })]),
       s.opcoes.length > 1
         ? el('div', { class: 'jg-dest-seg seg', role: 'group', 'aria-label': s.nome }, s.opcoes.map(([nome], i) => el('button', { type: 'button', 'aria-pressed': String(i === k), text: nome, onclick: () => { escolhaDest[s.id] = i; pintarDestaques() } })))
         : el('p', { class: 'jg-dest-sub', text: s.opcoes[0][0] }),
-      lista(itens, moeda)
+      lista(itens, moeda),
+      nota ? el('p', { class: 'jg-dest-nota', text: nota }) : null
     ])
   }
   $('jg-destaques').replaceChildren(
@@ -418,7 +419,8 @@ function pintarPerfil() {
     t?.nv ? ['Nível', fmt.format(t.nv)] : null,
     t?.cap != null ? ['Capturas', fmt.format(t.cap)] : null,
     t?.sh != null ? ['Shinies', fmt.format(t.sh)] : null,
-    t?.p5 != null ? ['P5', fmt.format(t.p5)] : null
+    t?.p5 != null ? ['P5', fmt.format(t.p5)] : null,
+    t?.az && t.az[0] > 0 ? ['Escaparam', `${fmt.format(Math.max(0, t.az[0] - t.az[1]))} de ${fmt.format(t.az[0])}`, `Viu ${fmt.format(t.az[0])} shinies desde o começo e capturou ${fmt.format(t.az[1])} que ainda existem no jogo`] : null
   ].filter(Boolean)
   $('jg-perfil').replaceChildren(
     el('div', { class: 'jg-cab' }, [
@@ -479,7 +481,7 @@ function resumoTreinador(t, stats) {
   const doRank = (aba) => t?.rk?.find((r) => r[0] === aba)?.[2]
   const gm = t?.gm ?? doRank('gemas')
   const cn = t?.cn ?? doRank('coins')
-  const celulas = stats.map(([rot, v]) => el('div', { class: 'jg-res' }, [el('small', { text: rot }), el('b', { text: v })]))
+  const celulas = stats.map(([rot, v, dica]) => el('div', { class: 'jg-res', title: dica || null }, [el('small', { text: rot }), el('b', { text: v })]))
   const ha = (ms) => { const min = Math.max(1, Math.round(ms / 60000)); return min < 60 ? `há ${min} min` : min < 2880 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} d` }
   const moeda = (m, v, rot) => {
     const lido = (m === 'o' ? t?.gmEm : t?.cnEm) || t?.pem || null

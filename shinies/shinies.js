@@ -1,3 +1,5 @@
+import { abrirFicha } from '../posicionamento/ficha.js?v=20261201h'
+
 const SPRITES = '../calculadora/jogo/sprites-png/'
 const BOLA = '../assets/pokebola.svg'
 const CHAVE = 'pp-shinies-filtro'
@@ -21,6 +23,14 @@ const AO_VIVO = 'https://api.github.com/repos/iampiscis/pokepocketferramentas/co
 const A_CADA = 60000
 const NOVO_POR = 10 * 60000
 const DIA = 24 * 3600000
+const REGISTRO = 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/registro/'
+const MODOS = [['24h', 'Últimas 24 h'], ['todos', 'Todos']]
+const ORDENS_TODOS = new Set(['recentes', 'nota', 'preco'])
+const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+const fmtMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const reg = { modo: '24h', mes: null, pag: 0, idx: null, meses: new Map(), dados24: null }
+try { reg.modo = localStorage.getItem('pp-shinies-modo') === 'todos' ? 'todos' : '24h' } catch {}
+const todos = () => reg.modo === 'todos'
 
 const ICO = {
   busca: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
@@ -120,8 +130,9 @@ function filtrar(linhas) {
   const nMax = lerNivel(f.nivelMax)
   const scMin = lerScore(f.scoreMin)
   const pvpMin = lerScore(f.scorePvpMin)
-  return linhas.filter((l) => (!scMin || scoreDe(l, 'pvp') >= scMin)
-    && (!pvpMin || scoreDe(l, 'pvpJogo') >= pvpMin)
+  const semScore = todos()
+  return linhas.filter((l) => (semScore || !scMin || scoreDe(l, 'pvp') >= scMin)
+    && (semScore || !pvpMin || scoreDe(l, 'pvpJogo') >= pvpMin)
     && (!f.primeiroDono || primeiroDono(l))
     && (!busca || normalizar(l.nome).includes(busca) || normalizar(l.dono).includes(busca))
     && (!nota || notaDe(l) >= nota)
@@ -140,7 +151,8 @@ function ordenar(linhas) {
     pvp: (a, b) => (Number(b.fz?.pvp) || 0) - (Number(a.fz?.pvp) || 0),
     pvpJogo: (a, b) => (Number(b.fz?.pvpJogo) || 0) - (Number(a.fz?.pvpJogo) || 0)
   }
-  return [...linhas].sort((a, b) => (por[f.ordem] || por.recentes)(a, b) || cap(b) - cap(a))
+  const ordem = todos() && !ORDENS_TODOS.has(f.ordem) ? 'recentes' : f.ordem
+  return [...linhas].sort((a, b) => (por[ordem] || por.recentes)(a, b) || cap(b) - cap(a))
 }
 
 function barraScore(sc) {
@@ -183,7 +195,7 @@ function cartao(l) {
     temFinal ? el('span', { class: 'sh-final', style: `color:${faixaNota(nf)?.[2] || 'inherit'}`, text: `› ${fmtNota.format(nf)}` }) : null
   ])
   const d = (rot, val, titulo) => el('span', { class: 'sh-d', title: titulo }, [el('small', { text: rot }), el('b', { text: val })])
-  return el('article', { class: `sh-cartao${ehNovo(l) ? ' sh-recente' : ''}${acabouDeChegar(l) ? ' sh-chegou' : ''}` }, [
+  const art = el('article', { class: `sh-cartao${ehNovo(l) ? ' sh-recente' : ''}${acabouDeChegar(l) ? ' sh-chegou' : ''}${l.ivs ? ' sh-abre' : ''}`, tabindex: l.ivs ? '0' : null, title: l.ivs ? 'Ver a ficha completa' : null }, [
     el('div', { class: 'sh-topo' }, [
       el('span', { class: 'sh-arte' }, [sprite(l), el('i', { class: 'sh-brilho', 'aria-hidden': 'true', text: '✦' })]),
       el('div', { class: 'sh-id' }, [
@@ -201,6 +213,37 @@ function cartao(l) {
       el('span', { class: 'sh-lado' }, [lado])
     ])
   ])
+  if (l.ivs) {
+    art.onclick = () => abrirFichaShiny(l)
+    art.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFichaShiny(l) } }
+  }
+  return art
+}
+
+const STATS_FICHA = ['hp', 'atk', 'def', 'spAtk', 'spDef', 'speed']
+async function abrirFichaShiny(l) {
+  const porStat = (a) => Object.fromEntries(STATS_FICHA.map((k, i) => [k, Number(a?.[i]) || 0]))
+  const p = { speciesId: l.sp, nome: l.nome, shiny: true, looktype: l.look, f: { level: Number(l.nv) || 1, potencia: Number(l.p) || 1, quality: Number(l.q) || 1, ivs: porStat(l.ivs), refino: porStat(l.rf), tmElemental: l.tm || null, tmAoe: !!l.aoe, nota: l.nota, poder: l.pw } }
+  const ok = await abrirFicha({ p, j: { nick: l.dono || '?' }, alcance: null, tier: null, criar: el, spriteDe: (x) => sprite({ look: x.looktype, sp: x.speciesId }), icone: ico })
+  const secs = ok && document.querySelector('.pf-dlg .pf-secs')
+  const golpes = secs?.children?.[1]
+  if (!golpes) return
+  const quem = l.cap === true ? l.dono : typeof l.cap === 'string' ? l.cap : null
+  const quando = ehNum(l.em) ? new Date(Number(l.em)) : null
+  const mercado = l.an ? `${fmt.format(l.an.preco)} ${l.an.moeda === 'orb' ? 'Gemas' : 'Coins'}` : 'Fora'
+  const item = (rot, val, titulo, largo = false) => el('div', { class: largo ? 'largo' : null, title: titulo || null }, [el('dt', { text: rot }), el('dd', { text: val })])
+  const captura = el('section', { class: 'pf-sec' }, [
+    el('header', { class: 'pf-sec-cab' }, [el('h3', { text: 'Captura' })]),
+    el('dl', { class: 'pf-cap-dl' }, [
+      item('Capturado por', quem || '—', quem || null),
+      item('Dono atual', l.dono || '—', l.dono || null),
+      item('Em', quando ? fmtData.format(quando) : '—', quando ? `às ${fmtHora.format(quando)}` : null),
+      item('Mercado', mercado)
+    ])
+  ])
+  const col = el('div', { class: 'pf-col' })
+  golpes.before(col)
+  col.append(golpes, captura)
 }
 
 let dados = null
@@ -242,7 +285,10 @@ async function carregar() {
     const { d, vivo } = await buscar()
     receber(d)
     dados.vivo = vivo
+    reg.dados24 = dados
     montar()
+    tituloModo()
+    if (todos() && !document.documentElement.classList.contains('embed')) trocarModo('todos')
     if (!document.documentElement.classList.contains('embed')) agendada = setTimeout(atualizar, A_CADA)
   } catch {
     const tentar = el('button', { type: 'button', class: 'botao pequeno', text: 'Tentar de novo' })
@@ -268,6 +314,7 @@ function avisarNovos(n) {
 async function atualizar() {
   clearTimeout(agendada)
   if (document.hidden) return
+  if (todos()) { agendada = setTimeout(atualizar, A_CADA); return }
   ultimaBusca = Date.now()
   try {
     const { d, vivo } = await buscar()
@@ -291,7 +338,7 @@ const contagem = el('p', { class: 'sh-contagem' })
 const lista = el('div', { class: 'sh-lista' })
 const mais = el('div', { class: 'sh-mais' })
 
-function mudar() { salvar(); limite = POR_PAGINA; pintar() }
+function mudar() { salvar(); limite = POR_PAGINA; reg.pag = 0; pintar() }
 
 function campo({ valor, placeholder, rotulo, modo = 'decimal', ler, aoMudar }) {
   const i = el('input', { class: 'campo sh-campo', type: 'text', inputmode: modo, placeholder, 'aria-label': rotulo, autocomplete: 'off', value: valor || '' })
@@ -319,7 +366,7 @@ function segmentado(opcoes, atual, aoEscolher, rotulo, contagens = null) {
 function painel(visiveis) {
   const busca = el('input', { class: 'campo', type: 'search', placeholder: 'Pokémon ou jogador', 'aria-label': 'Buscar pokémon ou jogador', autocomplete: 'off', spellcheck: 'false', value: f.busca })
   let t = null
-  busca.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.busca = busca.value; salvar(); limite = POR_PAGINA; pintarLista(); pintarRodapePainel() }, 220) })
+  busca.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.busca = busca.value; salvar(); limite = POR_PAGINA; reg.pag = 0; pintarLista(); pintarRodapePainel() }, 220) })
   const nota = campo({ valor: f.notaMin, placeholder: '3,5', rotulo: 'Nota mínima', ler: lerNota, aoMudar: (v) => { f.notaMin = v; mudar() } })
   const nivel = (ponta) => campo({ valor: f[`nivel${ponta}`], placeholder: ponta === 'Min' ? 'de' : 'até', rotulo: `Nível ${ponta === 'Min' ? 'mínimo' : 'máximo'}`, modo: 'numeric', ler: lerNivel, aoMudar: (v) => { f[`nivel${ponta}`] = v; mudar() } })
   const score = (k, rot) => campo({ valor: f[k], placeholder: '800', rotulo: rot, modo: 'numeric', ler: lerScore, aoMudar: (v) => { f[k] = v; mudar() } })
@@ -333,8 +380,8 @@ function painel(visiveis) {
     el('div', { class: 'sh-grupos' }, [
       grupo('estrela', 'Nota mínima', el('div', { class: 'sh-campos' }, [nota, el('small', { text: 'de 0 a 10' })])),
       grupo('nivel', 'Nível', el('div', { class: 'sh-campos' }, [nivel('Min'), el('span', { class: 'sh-ate', text: '–' }), nivel('Max')])),
-      grupo('pvp', 'Score PvP acima de', el('div', { class: 'sh-campos' }, [score('scoreMin', 'Score PvP mínimo'), el('small', { text: 'de 0 a 1.000' })])),
-      grupo('pvp', 'Score PvE acima de', el('div', { class: 'sh-campos' }, [score('scorePvpMin', 'Score PvE mínimo'), el('small', { text: 'de 0 a 1.000' })])),
+      todos() ? null : grupo('pvp', 'Score PvP acima de', el('div', { class: 'sh-campos' }, [score('scoreMin', 'Score PvP mínimo'), el('small', { text: 'de 0 a 1.000' })])),
+      todos() ? null : grupo('pvp', 'Score PvE acima de', el('div', { class: 'sh-campos' }, [score('scorePvpMin', 'Score PvE mínimo'), el('small', { text: 'de 0 a 1.000' })])),
       grupo('dono', 'Dono', dono)
     ]),
     el('div', { class: 'sh-painel-pe' }, [limpar, ver])
@@ -351,8 +398,8 @@ function chipsAtivos() {
   if (f.busca.trim()) chip(`“${f.busca.trim()}”`, () => { f.busca = '' }, 'busca')
   if (lerNota(f.notaMin)) chip(`Nota ≥ ${f.notaMin}`, () => { f.notaMin = '' }, 'estrela')
   if (lerNivel(f.nivelMin) || lerNivel(f.nivelMax)) chip(lerNivel(f.nivelMin) && lerNivel(f.nivelMax) ? `Nv ${f.nivelMin}–${f.nivelMax}` : lerNivel(f.nivelMin) ? `Nv ≥ ${f.nivelMin}` : `Nv ≤ ${f.nivelMax}`, () => { f.nivelMin = ''; f.nivelMax = '' }, 'nivel')
-  if (lerScore(f.scoreMin)) chip(`PvP ≥ ${f.scoreMin}`, () => { f.scoreMin = '' }, 'pvp')
-  if (lerScore(f.scorePvpMin)) chip(`PvE ≥ ${f.scorePvpMin}`, () => { f.scorePvpMin = '' }, 'pvp')
+  if (!todos() && lerScore(f.scoreMin)) chip(`PvP ≥ ${f.scoreMin}`, () => { f.scoreMin = '' }, 'pvp')
+  if (!todos() && lerScore(f.scorePvpMin)) chip(`PvE ≥ ${f.scorePvpMin}`, () => { f.scorePvpMin = '' }, 'pvp')
   if (f.primeiroDono) chip('1º dono', () => { f.primeiroDono = false }, 'dono')
   return itens.length ? el('div', { class: 'sh-chips' }, itens) : null
 }
@@ -363,8 +410,9 @@ function pintarTopo() {
   const n = { todos: base.length, venda: base.filter((l) => l.an).length, fora: base.filter((l) => !l.an).length }
   const seg = segmentado(LADOS, f.lado, (k) => { if (k === f.lado) return; f.lado = k; mudar() }, 'Situação no Mercado', n)
   seg.classList.add('sh-lados')
-  const atual = ORDENS.find(([k]) => k === f.ordem) || ORDENS[0]
-  const sel = el('select', { 'aria-label': `Ordem: ${atual[1]}` }, ORDENS.map(([k, rot]) => el('option', { value: k, text: rot })))
+  const ordens = todos() ? ORDENS.filter(([k]) => ORDENS_TODOS.has(k)) : ORDENS
+  const atual = ordens.find(([k]) => k === f.ordem) || ordens[0]
+  const sel = el('select', { 'aria-label': `Ordem: ${atual[1]}` }, ordens.map(([k, rot]) => el('option', { value: k, text: rot })))
   sel.value = atual[0]
   sel.onchange = () => { f.ordem = sel.value; mudar() }
   const ordem = el('label', { class: `sh-pilula sh-ordem${atual[0] !== 'recentes' ? ' ligado' : ''}` }, [ico('ordem'), el('span', { class: 'sh-pilula-txt' }, [el('small', { text: 'Ordem' }), el('b', { text: atual[1] })]), ico('seta'), sel])
@@ -374,14 +422,24 @@ function pintarTopo() {
   const vis = () => filtrar(dados.linhas).filter(ladoOk).length
   const extra = aberto ? painel(vis()) : chipsAtivos()
   pintarRodapePainel = () => { const v = topo.querySelector('.sh-ver'); if (v) v.textContent = `Ver ${fmt.format(vis())}` }
-  topo.replaceChildren(...[el('div', { class: 'sh-barra-topo' }, [seg, el('div', { class: 'sh-barra-dir' }, [ordem, abrir])]), extra].filter(Boolean))
+  const modo = segmentado(MODOS, reg.modo, (k) => { if (k !== reg.modo) trocarModo(k) }, 'Período')
+  modo.classList.add('sh-modos')
+  const mes = todos() && reg.idx ? seletorMes() : null
+  topo.replaceChildren(...[el('div', { class: 'sh-barra-topo' }, [el('div', { class: 'sh-barra-esq' }, [modo, mes, seg].filter(Boolean)), el('div', { class: 'sh-barra-dir' }, [ordem, abrir])]), extra].filter(Boolean))
 }
 
 function pintarLista() {
   const vis = ordenar(filtrar(dados.linhas).filter(ladoOk))
   if (!vis.length) {
-    lista.replaceChildren(el('p', { class: 'vazio sh-vazio' }, [el('b', { text: dados.linhas.length ? 'Nenhum shiny com esse filtro' : 'Nenhum shiny nas últimas 24 h' }), dados.linhas.length ? el('span', { text: 'Mude a busca ou limpe os filtros.' }) : null]))
+    lista.replaceChildren(el('p', { class: 'vazio sh-vazio' }, [el('b', { text: dados.linhas.length ? 'Nenhum shiny com esse filtro' : todos() ? 'Nenhum shiny neste mês' : 'Nenhum shiny nas últimas 24 h' }), dados.linhas.length ? el('span', { text: 'Mude a busca ou limpe os filtros.' }) : null]))
     mais.replaceChildren()
+    return
+  }
+  if (todos()) {
+    const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA))
+    reg.pag = Math.min(reg.pag, paginas - 1)
+    lista.replaceChildren(...vis.slice(reg.pag * POR_PAGINA, reg.pag * POR_PAGINA + POR_PAGINA).map(cartao))
+    mais.replaceChildren(...(paginas > 1 ? [paginador(paginas)] : []))
     return
   }
   lista.replaceChildren(...vis.slice(0, limite).map(cartao))
@@ -400,6 +458,7 @@ function pintar() {
 
 const infoUl = el('ul', { class: 'indicadores', 'aria-label': 'Resumo' })
 function pintarInds() {
+  if (todos()) return pintarIndsTodos()
   const ls = dados.linhas || []
   const jogadores = new Set(ls.map((l) => String(l.dono || '').toLowerCase())).size
   const g = new Date(dados.lidoEm || dados.geradoEm)
@@ -413,6 +472,101 @@ function pintarInds() {
     Number.isNaN(g.getTime()) ? null : ind('hora', `${vivo ? 'Atualizado' : 'Lido'} ${fmtDia.format(g)} às ${fmtHora.format(g)}`, 'Hora da última leitura da lista de shinies do jogo')
   ].filter(Boolean))
 }
+function pintarIndsTodos() {
+  const ls = dados.linhas || []
+  const ind = (icone, texto, titulo) => el('li', { class: `ind ind-${icone}`, title: titulo || null }, [ico(icone), el('span', { text: texto })])
+  const jogadores = new Set(ls.map((l) => String(l.dono || '').toLowerCase())).size
+  const g = new Date(reg.idx?.em || 0)
+  infoUl.replaceChildren(...[
+    ind('shiny', `${fmt.format(reg.idx?.publicados || 0)} shinies no servidor`, 'Todos os shinies que ainda existem no jogo, do registro de shinies'),
+    ind('jogadores', `${fmt.format(jogadores)} ${jogadores === 1 ? 'dono' : 'donos'} neste período`),
+    ind('venda', `${fmt.format(ls.filter((l) => l.an).length)} à venda`),
+    Number.isNaN(g.getTime()) || !reg.idx?.em ? null : ind('hora', `Registro lido ${fmtDia.format(g)} às ${fmtHora.format(g)}`, 'O registro completo é relido a cada 6 h')
+  ].filter(Boolean))
+}
+const nomeMes = (m) => { const [a, mm] = m.split('-').map(Number); return a && mm ? fmtMes.format(new Date(Date.UTC(a, mm - 1, 1))).replace(/^./, (c) => c.toUpperCase()) : 'Sem data' }
+function seletorMes() {
+  const opcoes = [...(reg.idx?.meses || []).map(([m, n]) => [m, `${nomeMes(m)} · ${fmt.format(n)}`]), ['tudo', `Todos os meses · ${fmt.format(reg.idx?.publicados || 0)}`]]
+  const sel = el('select', { 'aria-label': 'Mês da captura' }, opcoes.map(([k, rot]) => el('option', { value: k, text: rot })))
+  sel.value = reg.mes
+  sel.onchange = () => escolherMes(sel.value)
+  const atual = opcoes.find(([k]) => k === reg.mes)
+  return el('label', { class: 'sh-pilula sh-mes ligado' }, [ico('hora'), el('span', { class: 'sh-pilula-txt' }, [el('small', { text: 'Capturados em' }), el('b', { text: atual ? atual[1].split(' · ')[0] : '' })]), ico('seta'), sel])
+}
+function paginador(paginas) {
+  const ir = (p) => { reg.pag = p; pintarLista(); lista.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }
+  const ant = el('button', { type: 'button', class: 'botao-leve sh-pag-bt', text: 'Anterior', disabled: reg.pag === 0 })
+  const prox = el('button', { type: 'button', class: 'botao-leve sh-pag-bt', text: 'Próxima', disabled: reg.pag >= paginas - 1 })
+  ant.onclick = () => ir(reg.pag - 1)
+  prox.onclick = () => ir(reg.pag + 1)
+  return el('nav', { class: 'sh-pag', 'aria-label': 'Páginas' }, [ant, el('span', { class: 'sh-pag-txt', text: `Página ${fmt.format(reg.pag + 1)} de ${fmt.format(paginas)}` }), prox])
+}
+async function lerRegistro(caminho) {
+  const r = await fetch(`${REGISTRO}${caminho}`, { cache: 'no-cache' })
+  if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  return r.json()
+}
+async function linhasDoMes(m) {
+  if (m === 'tudo') {
+    const todas = []
+    for (const [mm] of reg.idx.meses) todas.push(...await linhasDoMes(mm))
+    return todas
+  }
+  if (!reg.meses.has(m)) reg.meses.set(m, lerRegistro(`m/${m}.json?v=${reg.idx.em}`).then((d) => d.linhas || []).catch((e) => { reg.meses.delete(m); throw e }))
+  return reg.meses.get(m)
+}
+function carregandoLista(texto) {
+  lista.replaceChildren(el('div', { class: 'carga vao' }, [el('img', { class: 'carga-bola', src: BOLA, alt: '' }), el('b', { text: texto })]))
+  mais.replaceChildren()
+}
+async function escolherMes(m) {
+  reg.mes = m
+  reg.pag = 0
+  carregandoLista(m === 'tudo' ? 'Carregando todos os meses' : `Carregando ${nomeMes(m).toLowerCase()}`)
+  try {
+    const linhas = await linhasDoMes(m)
+    if (!todos() || reg.mes !== m) return
+    dados = { linhas, lidoEm: reg.idx.em, todos: true }
+    pintarInds()
+    pintar()
+  } catch {
+    const tentar = el('button', { type: 'button', class: 'botao pequeno', text: 'Tentar de novo' })
+    tentar.onclick = () => escolherMes(m)
+    lista.replaceChildren(el('div', { class: 'carga vao falhou' }, [el('b', { text: 'Não deu para carregar esse mês agora.' }), tentar]))
+  }
+}
+function tituloModo() {
+  const span = document.querySelector('.abre h1 .shiny')
+  if (span) span.textContent = todos() ? 'do servidor' : '24h'
+  const sub = document.querySelector('.abre > p')
+  if (sub) sub.textContent = todos() ? 'Todos os shinies que ainda existem no servidor, desde o começo do jogo, por mês de captura' : 'Os shinies capturados no servidor nas últimas 24 horas, com nota, score, dono e preço'
+}
+async function trocarModo(k) {
+  reg.modo = k
+  try { localStorage.setItem('pp-shinies-modo', k) } catch {}
+  tituloModo()
+  reg.pag = 0
+  if (!todos()) {
+    if (reg.dados24) dados = reg.dados24
+    pintarInds()
+    pintar()
+    atualizar()
+    return
+  }
+  if (!dados?.todos) reg.dados24 = dados
+  pintarTopo()
+  carregandoLista('Carregando o registro de shinies')
+  try {
+    reg.idx ??= await lerRegistro(`indice.json?t=${Math.floor(Date.now() / 60000)}`)
+    if (!reg.mes || (reg.mes !== 'tudo' && !reg.idx.meses.some(([m]) => m === reg.mes))) reg.mes = reg.idx.meses[0]?.[0] || 'tudo'
+    await escolherMes(reg.mes)
+  } catch {
+    const tentar = el('button', { type: 'button', class: 'botao pequeno', text: 'Tentar de novo' })
+    tentar.onclick = () => trocarModo('todos')
+    lista.replaceChildren(el('div', { class: 'carga vao falhou' }, [el('b', { text: 'O registro completo ainda não está disponível.' }), tentar]))
+  }
+}
+
 function montar() {
   const corpo = $('sh-corpo')
   const ls = dados.linhas || []
