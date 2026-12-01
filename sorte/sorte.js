@@ -71,13 +71,13 @@ function palco(tipo, linhas) {
 }
 
 function tabela(linhas, [rotSec, rotV]) {
-  const l = (linhas || []).slice(0, QUANTOS)
+  const l = (linhas || []).slice(3, QUANTOS)
   if (!l.length) return el('p', { class: 'jg-nada', text: 'Sem dados ainda.' })
   return el('div', { class: 'jg-sorte-tab' }, [
     el('div', { class: 'jg-sorte-cab', 'aria-hidden': 'true' }, [el('span', { text: '#' }), el('span', { text: 'Jogador' }), el('span', { text: rotSec || '' }), el('span', { text: rotV })]),
     el('ol', { class: 'jg-sorte-lista' }, l.map(([nick, sec, v], i) => el('li', {}, [
-      el('a', { class: `jg-sorte-linha${i < 3 ? ' podio' : ''}`, href: `../jogadores/#${encodeURIComponent(nick)}`, title: `Ver ${nick} em Jogadores` }, [
-        el('span', { class: 'jg-dest-n', text: String(i + 1) }),
+      el('a', { class: 'jg-sorte-linha', href: `../jogadores/#${encodeURIComponent(nick)}`, title: `Ver ${nick} em Jogadores` }, [
+        el('span', { class: 'jg-dest-n', text: String(i + 4) }),
         el('span', { class: 'jg-dest-nick', text: nick }),
         el('span', { class: 'jg-sorte-sec', text: sec ?? '' }),
         el('b', { class: 'jg-sorte-v', text: v })

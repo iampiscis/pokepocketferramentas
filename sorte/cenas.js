@@ -643,5 +643,13 @@ export function criarCena(canvas, id, urlBoneco) {
   s.quadro(performance.now())
   return s
 }
+export function congelar(canvas, t) {
+  const s = canvas._cena
+  if (!s) return
+  vivas.delete(s)
+  if (vigia) vigia.unobserve(canvas)
+  s.ultimo = null
+  for (let k = Math.max(0, t - 2); k <= t + 1e-6; k += 1 / 30) s.quadro(INICIO + (k / VEL) * 1000)
+}
 export const LARGURA = VW
 export const ALTURA = VH
