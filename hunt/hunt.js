@@ -549,6 +549,99 @@ function buscarEspecie() {
   ul.hidden = !r.length
 }
 
+const RAW_JOG = 'https://raw.githubusercontent.com/iampiscis/pokepocketferramentas/jogadores/'
+const jog = { indice: null, nomes: null, carga: null, fatias: new Map(), pos: null, nick: '', lista: [] }
+const minusculo = (s) => String(s || '').trim().toLowerCase()
+function fnv(s) {
+  let h = 0x811c9dc5
+  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) }
+  return h >>> 0
+}
+function indiceJog() {
+  jog.carga ??= fetch(`${RAW_JOG}indice.json?t=${Math.floor(Date.now() / 600000)}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((d) => { jog.indice = d; jog.nomes = (d.jogadores || []).map((j) => [minusculo(j[0]), j[0]]) }).catch(() => { jog.carga = null })
+  return jog.carga
+}
+function fatiaJog(nick) {
+  const f = (fnv(minusculo(nick)) % (jog.indice?.fatias || 256)).toString(16).padStart(2, '0')
+  if (!jog.fatias.has(f)) jog.fatias.set(f, fetch(`${RAW_JOG}j/${f}.json?v=${jog.indice?.em || Math.floor(Date.now() / 600000)}`).then((r) => (r.ok ? r.json() : null)).catch(() => { jog.fatias.delete(f); return null }))
+  return jog.fatias.get(f)
+}
+const posJog = () => (jog.pos ??= fetch('../posicionamento/posicionamento.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => { jog.pos = null; return null }))
+
+async function sugerirJogador() {
+  const inp = $('jog-nick')
+  const ul = $('jog-sugestoes')
+  const q = minusculo(inp.value)
+  if (!q) { ul.hidden = true; return }
+  if (!jog.nomes) {
+    ul.replaceChildren(el('li', { class: 'hn-jog-carga', text: 'Carregando jogadores…' }))
+    ul.hidden = false
+    await indiceJog()
+    if (!jog.nomes) { ul.replaceChildren(el('li', { class: 'hn-jog-carga', text: 'Não deu para carregar os jogadores agora.' })); return }
+    if (minusculo(inp.value) !== q) return
+  }
+  const comeca = []
+  const contem = []
+  for (const [k, n] of jog.nomes) {
+    if (k.startsWith(q)) comeca.push(n)
+    else if (contem.length < 8 && k.includes(q)) contem.push(n)
+    if (comeca.length >= 8) break
+  }
+  const r = [...comeca, ...contem].slice(0, 8)
+  ul.replaceChildren(...(r.length ? r.map((n) => el('li', {}, [el('button', { type: 'button', class: 'hn-jog-sug', onclick: () => escolherJogador(n) }, [el('span', { class: 'hn-jog-ic', html: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>', 2.2) }), el('span', { text: n })])])) : [el('li', { class: 'hn-jog-carga', text: 'Nenhum jogador com esse nick.' })]))
+  ul.hidden = false
+}
+
+async function escolherJogador(nick) {
+  const ul = $('jog-sugestoes')
+  const box = $('jog-pks')
+  ul.hidden = true
+  $('jog-nick').value = nick
+  jog.nick = nick
+  status('')
+  box.hidden = false
+  box.replaceChildren(el('small', { class: 'hn-jog-msg', text: 'Buscando os pokémon…' }))
+  await indiceJog()
+  const [fatia, pos] = await Promise.all([fatiaJog(nick), posJog()])
+  if (jog.nick !== nick) return
+  const j = fatia?.[minusculo(nick)]
+  const nome = j?.n || nick
+  const pvp = [...(pos?.jogadores || []), ...(pos?.outros || [])].find((x) => minusculo(x.nick) === minusculo(nick))
+  const lista = []
+  for (const p of pvp?.pks || []) {
+    if (!p?.f || !motor.especie(p.speciesId)) continue
+    lista.push({ speciesId: Number(p.speciesId), shiny: !!p.shiny, level: p.f.level, potencia: p.f.potencia, quality: p.f.quality, ivs: p.f.ivs, refino: p.f.refino, tmElemental: p.f.tmElemental, tmAoe: p.f.tmAoe, completo: true })
+  }
+  for (const [e, sh, nv] of j?.t?.time || []) {
+    if (!motor.especie(e) || lista.some((x) => x.speciesId === Number(e) && x.shiny === !!sh)) continue
+    lista.push({ speciesId: Number(e), shiny: !!sh, level: Number(nv) || 100, completo: false })
+  }
+  jog.lista = lista
+  if (!lista.length) {
+    box.replaceChildren(el('small', { class: 'hn-jog-msg', text: j || pvp ? `${nome} não tem pokémon visíveis no perfil nem fichas no PvP.` : `Não achei “${nick}” nos perfis coletados.` }))
+    return
+  }
+  box.replaceChildren(
+    el('small', { class: 'hn-jog-rot', text: `${lista.length} pokémon de ${nome}${pvp ? ' · com ficha do PvP' : ' · do perfil'}` }),
+    ...lista.map((p, i) => {
+      const e = motor.especie(p.speciesId)
+      const b = el('button', { type: 'button', class: `hn-jog-pk${p.shiny ? ' shiny' : ''}`, 'data-i': i, title: p.completo ? 'Ficha completa do PvP (IVs, qualidade, potência, Z-Move e disco)' : 'Só espécie e nível aparecem no perfil; IVs, qualidade e potência ficam supostos' }, [
+        spriteImg(p.speciesId, 34, p.shiny),
+        el('span', { class: 'hn-jog-txt' }, [el('b', { text: e?.nome ?? '?' }), el('small', { text: `Nv ${fmtInt.format(p.level)}${p.completo ? ' · ficha' : ''}` })])
+      ])
+      b.addEventListener('click', () => usarDoJogador(p, nome, b))
+      return b
+    })
+  )
+}
+
+function usarDoJogador(p, nome, bt) {
+  const { completo, ...pk } = p
+  definirPk(pk, 'jogador')
+  for (const b of $('jog-pks').querySelectorAll('.hn-jog-pk')) b.classList.toggle('ativo', b === bt)
+  status(completo ? `Ficha do PvP de ${nome}: Nv ${fmtInt.format(st.pk.level)}${pk.tmElemental ? ' com Z-Move' : ''}${pk.tmAoe ? ' e AoE' : ''}.` : `Do perfil de ${nome}: espécie e nível. IVs 16, qualidade 1 e P1 supostos; cole a ficha para o número real.`, completo ? 'ok' : 'aviso')
+}
+
 let timer = 0
 function agendar(ms = 120) {
   if (st.pk && !st.r && st.c) {
@@ -875,6 +968,18 @@ function ligar() {
   })
   $('pk-arquivo').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) lerImagemQualquer(f); e.target.value = '' })
   $('pk-busca').addEventListener('input', buscarEspecie)
+  const jn = $('jog-nick')
+  jn.addEventListener('focus', () => { indiceJog() }, { once: true })
+  jn.addEventListener('input', () => { clearTimeout(sugerirJogador.t); sugerirJogador.t = setTimeout(sugerirJogador, 120) })
+  jn.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { $('jog-sugestoes').hidden = true; return }
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    const primeiro = $('jog-sugestoes').querySelector('.hn-jog-sug')
+    if (primeiro && !$('jog-sugestoes').hidden) primeiro.click()
+    else if (jn.value.trim()) escolherJogador(jn.value.trim())
+  })
+  document.addEventListener('click', (e) => { if (!e.target.closest?.('.hn-jog-busca')) $('jog-sugestoes').hidden = true })
   $('copiar-link').addEventListener('click', copiarLink)
   $('pk-trocar').addEventListener('click', () => { $('pk-entrada').hidden = false; $('pk-id').hidden = true; $('pk-trocar').hidden = true; $('pk-ficha').focus() })
   $('busca-hunt').addEventListener('input', () => { st.mostrar = PASSO_LISTA; render() })

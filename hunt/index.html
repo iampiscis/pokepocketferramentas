@@ -28,8 +28,8 @@
   <link rel="stylesheet" href="../tier/tier.css?v=20261130a" />
   <link rel="stylesheet" href="../posicionamento/posicionamento.css?v=20261201n" />
   <link rel="stylesheet" href="../farm/farm.css?v=20261130m" />
-  <link rel="stylesheet" href="hunt.css?v=20" />
-  <script type="module" src="hunt.js?v=31"></script>
+  <link rel="stylesheet" href="hunt.css?v=21" />
+  <script type="module" src="hunt.js?v=32"></script>
 </head>
 <body>
   <div class="ceu" aria-hidden="true"></div>
@@ -126,6 +126,14 @@
             <small class="hn-ia-aviso">Prints são lidos por IA (Claude) só para preencher a ficha; não guardamos a imagem.</small>
           </div>
           <div id="pk-id" class="hn-id" hidden></div>
+          <div class="hn-jog">
+            <div class="busca hn-jog-busca">
+              <span class="busca-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span>
+              <input id="jog-nick" class="campo" type="search" autocomplete="off" spellcheck="false" placeholder="Pokémon de um jogador" aria-label="Nick do jogador para puxar os pokémon" aria-controls="jog-sugestoes" />
+              <ul id="jog-sugestoes" class="resultados hn-resultados" hidden></ul>
+            </div>
+            <div id="jog-pks" class="hn-jog-pks" aria-live="polite" hidden></div>
+          </div>
           <div id="leitura" class="leitura" role="status" aria-live="polite" hidden>
             <span>Lendo o print…</span>
             <div class="carga-trilho" aria-hidden="true"><i id="leitura-barra"></i></div>
