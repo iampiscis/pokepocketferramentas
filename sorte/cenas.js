@@ -154,6 +154,57 @@ function arcoIris(x, t, cresce, alfa) {
   }
   x.globalAlpha = 1
 }
+function disco(x, cx, cy, r, cor) {
+  x.fillStyle = cor
+  for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(r * r - yy * yy)); x.fillRect(cx - w, cy + yy, w * 2 + 1, 1) }
+}
+const arcoMini = []
+function arcoFlutuante(x, t, cresce, alfa, cx, base) {
+  if (!arcoMini.length) for (let y = -19; y <= 0; y++) for (let xx = -19; xx <= 19; xx++) {
+    const d = Math.hypot(xx + 0.5, y - 0.5)
+    const i = Math.floor((18.5 - d) / 2)
+    if (i >= 0 && i < 6) arcoMini.push([xx, y, i, 1 - Math.atan2(-(y - 0.5), xx + 0.5) / Math.PI])
+  }
+  const sol = Math.min(1, cresce * 1.4)
+  if (sol > 0) {
+    const sx = cx + 13
+    const sy = base - 15
+    x.globalAlpha = alfa * 0.9
+    x.strokeStyle = '#ffe066'
+    for (let k = 0; k < 8; k++) {
+      const a = t * 0.8 + (k * Math.PI) / 4
+      const r0 = 7 * sol
+      const r1 = (10 + (k % 2) * 2) * sol
+      for (let r = r0; r < r1; r++) { x.fillStyle = '#ffe066'; x.fillRect(Math.round(sx + Math.cos(a) * r), Math.round(sy + Math.sin(a) * r), 1, 1) }
+    }
+    disco(x, Math.round(sx), Math.round(sy), Math.max(1, Math.round(5 * sol)), '#ffd43b')
+    disco(x, Math.round(sx) - 1, Math.round(sy) - 1, Math.max(1, Math.round(3 * sol)), '#fff3bf')
+    x.globalAlpha = 1
+  }
+  const onda = (t * 0.45) % 1.6 - 0.3
+  for (const [xx, y, i, f] of arcoMini) {
+    if (f > cresce) continue
+    const luz = Math.max(0, 1 - Math.abs(f - onda) * 6)
+    x.globalAlpha = alfa * (0.85 + 0.15 * Math.sin(t * 3 + f * 9))
+    x.fillStyle = ARCO[i]
+    x.fillRect(cx + xx, base + y, 1, 1)
+    if (luz > 0) { x.globalAlpha = alfa * luz * 0.5; x.fillStyle = '#ffffff'; x.fillRect(cx + xx, base + y, 1, 1) }
+  }
+  x.globalAlpha = alfa * cresce
+  x.fillStyle = '#ffffff'
+  for (const px of [cx - 15, cx + 15]) { x.fillRect(px - 5, base - 2, 10, 3); x.fillRect(px - 3, base - 4, 6, 2); x.fillRect(px - 6, base, 12, 2) }
+  x.globalAlpha = 1
+}
+function feixe(x, cx, topo, alfa) {
+  for (let y = topo; y < CHAO; y++) {
+    const p = (y - topo) / (CHAO - topo)
+    const meia = Math.round(5 + p * 12)
+    x.globalAlpha = alfa * (0.16 - p * 0.06)
+    x.fillStyle = '#fff3bf'
+    x.fillRect(cx - meia, y, meia * 2, 1)
+  }
+  x.globalAlpha = 1
+}
 let ceuBonitoC = null
 function ceuBonito() {
   if (ceuBonitoC) return ceuBonitoC
@@ -218,6 +269,7 @@ function halo(x, cx, cy, r, a, cor = '#fff3bf') {
 }
 
 const tintaTela = document.createElement('canvas')
+const centro = (s, cx) => Math.round(cx - (s.img ? s.img.width : 24) / 2)
 function boneco(x, s, bx, opts = {}) {
   const img = s.img
   const w = img ? img.width : 24
@@ -301,16 +353,17 @@ const arremesso = (t, a) => (t > a - 0.25 && t < a ? -2 : t >= a && t < a + 0.2 
 const CENAS = {
   dupla: {
     passo(s, t, ant, x) {
-      const c = { x: 10 }
+      const c = { x: centro(s, 46) }
       const pegou = t >= 4.5
       const dy = pulo(t, 3.2, 0.35, 10) + pulo(t, 3.65, 0.35, 7)
       const ceu = t < 3.1 ? 0 : t < 5.2 ? prog(t, 3.1, 3.6) : 1 - prog(t, 5.2, 6)
-      if (ceu > 0) arcoIris(x, t, prog(t, 3.1, 3.9), t < 5.2 ? 1 : ceu)
+      const base = Math.round(VY + 20 - (1 - ceu) * 10 + Math.sin(t * 2) * 1.5)
+      if (ceu > 0) { feixe(x, 46, base, ceu); arcoFlutuante(x, t, prog(t, 3.1, 3.9), t < 5.2 ? 1 : ceu, 46, base) }
       const b = boneco(x, s, c.x + arremesso(t, 1.5), { dy })
-      const alvo = [80, CHAO - 26]
+      const alvo = [84, CHAO - 24]
       const chegou = prog(t, 0.2, 1.3)
       const some = prog(t, 2.2, 2.5)
-      for (const [nome, cx, fase] of [['mew', 70, 0], ['celebi', 91, 1.3]]) {
+      for (const [nome, cx, fase] of [['mew', 78, 0], ['celebi', 94, 1.3]]) {
         if (t >= 2.5) continue
         const base = lerp(-12, CHAO - 14 + Math.sin(t * 3 + fase) * 2, 1 - (1 - chegou) ** 2)
         poke(x, nome, t, lerp(lerp(cx + 30, cx, chegou), alvo[0], some), lerp(base, alvo[1] + 4, some), { escala: Math.max(0.15, 1 - some), vermelho: some })
@@ -336,11 +389,11 @@ const CENAS = {
   },
   trevo: {
     passo(s, t, ant, x) {
-      const c = { x: 34 }
+      const c = { x: centro(s, 46) }
       const agacha = t > 2.4 && t < 3.2
       const dy = pulo(t, 3.6, 0.35, 10) + pulo(t, 4.05, 0.35, 7)
       const b = boneco(x, s, c.x, { dy, agacha })
-      const solo = [72, CHAO - 12]
+      const solo = [70, CHAO - 12]
       const mao = [b.x + b.w - 8, b.topo + 4]
       const cima = [b.meio - 6, b.topo - 15]
       let p = solo
@@ -361,17 +414,17 @@ const CENAS = {
   },
   rattata: {
     passo(s, t, ant, x) {
-      const c = { x: 8 }
+      const c = { x: centro(s, 46) }
       const murcha = t > 3.9 && t < 5.6
       const ceu = t < 3.1 ? 0 : t < 5.2 ? prog(t, 3.1, 3.6) : 1 - prog(t, 5.2, 6)
       if (ceu > 0) {
         const nv = nuvemEscura()
-        const nx = 30
+        const nx = 22
         const ny = Math.round(VY + 4 - (1 - ceu) * 10 + Math.sin(t * 2) * 1)
         if (ceu > 0.5) for (let i = 0; i < 2; i++) s.parts.push({ tipo: 'gota', x: nx + 4 + Math.random() * (nv.width - 8), y: ny + nv.height - 3, vx: -6, vy: 120 + Math.random() * 30, vida: 1, chao: true })
         if (t >= 3.9 && t < 4.12) {
           let yy = ny + nv.height - 2
-          let xx = nx + 30
+          let xx = nx + 24
           while (yy < CHAO - 2) { x.fillStyle = '#fff3bf'; x.fillRect(Math.round(xx) - 1, yy, 3, 3); x.fillStyle = '#ffe066'; x.fillRect(Math.round(xx), yy, 1, 3); yy += 3; xx += (yy % 6 < 3 ? 2 : -2) }
         }
         x.globalAlpha = ceu
@@ -380,7 +433,7 @@ const CENAS = {
       }
       const dy = pulo(t, 3.15, 0.3, 8)
       const b = boneco(x, s, c.x + arremesso(t, 1.5), { dy, murcha })
-      const lugar = 84
+      const lugar = 86
       const some = prog(t, 2.2, 2.5)
       if (t < 2.5) {
         const chega = prog(t, 0, 0.9)
@@ -413,12 +466,12 @@ const CENAS = {
   gato: {
     passo(s, t, ant, x) {
       const recua = t < 2.5 ? 0 : t < 2.8 ? prog(t, 2.5, 2.8) : t < 4.6 ? 1 : 1 - prog(t, 4.6, 5.2)
-      const b = boneco(x, s, 22 - recua * 6, { dy: pulo(t, 2.5, 0.3, 8), murcha: t > 3.6 && t < 4.6 })
+      const b = boneco(x, s, centro(s, 44) - recua * 6, { dy: pulo(t, 2.5, 0.3, 8), murcha: t > 3.6 && t < 4.6 })
       let gx = 128
       let sentado = false
-      if (t >= 0.8 && t < 2.4) gx = lerp(128, 56, prog(t, 0.8, 2.4))
-      else if (t >= 2.4 && t < 3.8) { gx = 56; sentado = true }
-      else if (t >= 3.8) gx = lerp(56, -30, prog(t, 3.8, 5.8))
+      if (t >= 0.8 && t < 2.4) gx = lerp(128, 72, prog(t, 0.8, 2.4))
+      else if (t >= 2.4 && t < 3.8) { gx = 72; sentado = true }
+      else if (t >= 3.8) gx = lerp(72, -30, prog(t, 3.8, 5.8))
       if (sentado) x.drawImage(mapa((t > 2.9 && t < 3.02) || (t > 3.4 && t < 3.5) ? 'gatoPisca' : 'gatoSentado'), Math.round(gx) - 2, CHAO - 11)
       else if (t >= 0.8) { x.save(); x.translate(Math.round(gx) + 19, CHAO - 10); x.scale(-1, 1); x.drawImage(mapa(Math.floor(t * 8) % 2 ? 'gato1' : 'gato2'), 0, 0); x.restore() }
       if (t >= 2.5 && t < 3.4) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
@@ -426,7 +479,7 @@ const CENAS = {
   },
   espelho: {
     passo(s, t, ant, x) {
-      const mx = 68
+      const mx = 62
       const mw = 24
       const mh = 32
       const my = CHAO - 7 - mh
@@ -480,7 +533,7 @@ const CENAS = {
         for (const [ang, len] of [[0.3, 13], [1.6, 17], [2.6, 12], [3.9, 13], [5.1, 12]]) for (let i = 0; i < len * p; i++) x.fillRect(Math.round(cx + Math.cos(ang + Math.sin(i) * 0.2) * i), Math.round(cy + Math.sin(ang + Math.sin(i) * 0.2) * i), 1, 1)
       }
       if (passou(ant, t, quebra)) for (let i = 0; i < 26; i++) s.parts.push({ x: mx + Math.random() * mw, y: my + Math.random() * mh, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, g: 160, vida: 1.6 + Math.random() * 0.8, cor: Math.random() < 0.5 ? '#d0ebff' : '#74c0fc', tam: 2, chao: true, fade: 0.6 })
-      const b = boneco(x, s, 32 + (t > 2.9 && t < quebra ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0), { dy, murcha })
+      const b = boneco(x, s, centro(s, 40) + (t > 2.9 && t < quebra ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0), { dy, murcha })
       if (t >= quebra + 0.05 && t < 3.9) x.drawImage(mapa('alerta'), Math.round(b.meio) + 4, b.topo - 12)
       if (murcha) { x.fillStyle = '#4dabf7'; for (let i = 0; i < 3; i++) x.fillRect(Math.round(b.meio) - 6 + i * 5, b.topo - 7 + ((Math.floor(t * 6) + i) % 3), 1, 3) }
     }
@@ -505,7 +558,7 @@ const CENAS = {
         halo(x, cx, cy, 5, 0.5)
         x.drawImage(mapa('estrela'), Math.round(cx) - 2, Math.round(cy) - 2)
       }
-      const c = { x: 44 }
+      const c = { x: centro(s, 54) }
       const dy = pulo(t, 2.9, 0.35, 10) + pulo(t, 3.35, 0.35, 7)
       const b = boneco(x, s, c.x, { dy })
       if (t > 2.9 && t < 4.4 && Math.random() < 0.2) s.parts.push({ tipo: 'estrela', x: b.meio + (Math.random() - 0.5) * 10, y: b.topo, vx: (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 8, vida: 1.4, fade: 0.7 })
