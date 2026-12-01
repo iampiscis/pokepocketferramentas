@@ -319,7 +319,6 @@ const ICO = {
   evo: '<path d="M4 12h11M11 7l5 5-5 5"/><circle cx="19" cy="12" r="1.6"/>',
   escudo: '<path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
   stats: '<path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/>',
-  calc: '<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M8.5 18h.01M12 18h.01M15.5 14.5V18"/>',
   link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>'
 }
 let motorP = null
@@ -426,8 +425,7 @@ function pintarFicha({ p, tier, fora }) {
     ]),
     bloco('escudo', 'Contra tipos', defs),
     bloco('stats', 'Atributos base', stats),
-    el('p', { class: 'f-uso', text: fora ? `${uso} · fora do meta no período` : uso }),
-    el('div', { class: 'f-pe' }, [el('a', { class: 'botao pequeno', href: linkCalc(p) }, [ico('calc'), 'Abrir na calculadora'])])
+    el('p', { class: 'f-uso', text: fora ? `${uso} · fora do meta no período` : uso })
   )
   carregarMotor().then((m) => {
     if (seq !== fichaSeq) return

@@ -122,7 +122,6 @@
 .f-stat b { text-align: right; color: #fff; font-weight: 900; font-variant-numeric: tabular-nums; }
 .f-stat > i { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .f-stat > i > i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c); }
-.f-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 2px; }
 .f-ok { font-size: 13px; font-weight: 800; color: #86efac; }
 
 @media (max-width: 600px) {
@@ -133,7 +132,6 @@
   .f-def { grid-template-columns: 1fr; gap: 4px; }
   .f-stats { grid-template-columns: 1fr; }
   .f-id h2 { font-size: 21px; }
-  .f-pe .botao { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ficha[open] { animation: none; } }
 
@@ -146,7 +144,6 @@
 .f-mult small { font-size: 11px; font-weight: 900; opacity: 0.85; }
 .f-def-nota { font-size: 11.5px; font-weight: 700; color: var(--apagado); }
 .f-uso { font-size: 12.5px; font-weight: 800; color: var(--apagado); }
-.f-pe .botao svg { width: 17px; height: 17px; }
 
 @media (max-width: 560px) {
   .barra { gap: 6px; padding: 6px; }
