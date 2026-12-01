@@ -139,6 +139,48 @@
     return melhor ? melhor.v : 0
   }
 
+  function curvaEm(tab, v) {
+    const f = Math.max(0, Math.min(tab.length - 1, v / 0.05))
+    const i = Math.min(tab.length - 2, Math.floor(f))
+    return tab[i] + (tab[i + 1] - tab[i]) * (f - i)
+  }
+
+  function justoReferencia(b, x) {
+    const t = b?.cel?.[x.g]
+    if (!t || x.nota == null) return null
+    const lL = LN(Math.max(1, x.lv))
+    const fl = lL / b.passoL
+    const fnb = x.nota / b.passoN
+    const lb = Math.round(fl)
+    const nb = Math.round(fnb)
+    let melhor = null
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const v = t[`${lb + i}|${nb + j}`]
+        if (v == null) continue
+        const d = (lb + i - fl) ** 2 + (nb + j - fnb) ** 2
+        if (!melhor || d < melhor.d) melhor = { d, v, l: (lb + i) * b.passoL, n: (nb + j) * b.passoN }
+      }
+    }
+    if (!melhor) return null
+    const c = b.curvas[x.sh ? 1 : 0]
+    const ajuste = c.kp * (lL - melhor.l) + curvaEm(c.fl, lL) - curvaEm(c.fl, melhor.l) + curvaEm(c.fn, x.nota) - curvaEm(c.fn, melhor.n)
+    return Math.exp(melhor.v + ajuste - b.bias[x.sh ? 1 : 0]) + (t.m ? b.pedra[x.sh ? 1 : 0] : 0)
+  }
+
+  function termoReferencia(b, x, p50, tm = {}) {
+    if (!b || !x?.orb || !(p50 > 0)) return { f: 1, soma: 0, justo: null }
+    const justo = justoReferencia(b, x)
+    const mega = b.cel?.[x.g]?.m === 1
+    const w = b.pesos[mega ? 2 : x.sh ? 1 : 0][p50 < b.cortes[0] ? 0 : p50 < b.cortes[1] ? 1 : 2]
+    const soma = mega ? 0 : (tm.z ? b.tm.z : 0) + (tm.a ? b.tm.a : 0)
+    if (!(justo > 0) || !(w > 0)) return { f: 1, soma, justo }
+    const r = LN(p50 / justo)
+    const c = Math.abs(r) > b.teto ? Math.sign(r) * b.teto - r : 0
+    const d = Math.max(-b.max, Math.min(b.max, c + w * (-r - c)))
+    return { f: Math.exp(d), soma, justo }
+  }
+
   function vizinhanca(pub, x) {
     const v = pub.viz[`${x.g}|${x.orb}|${faixaNivel(x.lv)}`] || pub.viz[`${x.g}|${x.orb}|*`]
     return v ? { corr: v[1], neff: v[2] } : { corr: 0, neff: 0 }
@@ -199,11 +241,13 @@
     const x = linha(pub, pk, moeda)
     if (!x) return null
     const r0 = rotular(pub, preverLinha(pub, x), x)
-    const f = Math.exp(gradeFinal(pub, x))
-    const r = f === 1 ? r0 : { ...r0, p10: r0.p10 * f, p20: r0.p20 * f, p50: r0.p50 * f, p80: r0.p80 * f, p90: r0.p90 * f }
+    const f0 = Math.exp(gradeFinal(pub, x))
+    const tb = termoReferencia(pub.vzb, x, r0.p50 * f0, { z: !!pk.tmElemental, a: pk.tmAoe === true || pk.tmAoe === 1 })
+    const f = f0 * tb.f
+    const r = f === 1 && !tb.soma ? r0 : { ...r0, p10: r0.p10 * f + tb.soma, p20: r0.p20 * f + tb.soma, p50: r0.p50 * f + tb.soma, p80: r0.p80 * f + tb.soma, p90: r0.p90 * f + tb.soma }
     const arred = (v) => (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, preverLinha, gradeFinal, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, preverLinha, gradeFinal, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })
