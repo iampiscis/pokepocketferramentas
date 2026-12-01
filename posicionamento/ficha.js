@@ -19,6 +19,8 @@ function grande(v) {
   return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: x < 10 ? 1 : 0 }).format(x)} ${un[1]}`
 }
 
+import { codificarCompacto } from '../calculadora/link.js'
+
 let el = null
 let ico = null
 let animJson = null
@@ -120,7 +122,7 @@ function corIv(v) {
   return v >= 26 ? '#51cf66' : v >= 18 ? '#ffd34d' : v >= 10 ? '#ffa94d' : '#ff6b6b'
 }
 
-function corpo(p, j, s, alcance, tier, spriteDe, semZ, evolucao = null) {
+function corpo(p, j, s, alcance, tier, spriteDe, semZ, evolucao = null, calc = null) {
   const f = p.f
   const ref = f.refino || {}
   const refTotal = STATS.reduce((t, [k]) => t + (k === 'speed' ? 0 : Number(ref[k]) || 0), 0)
@@ -141,7 +143,8 @@ function corpo(p, j, s, alcance, tier, spriteDe, semZ, evolucao = null) {
     el('h2', { class: 'pf-nome', id: 'pf-titulo', text: s?.nome || p.nome }),
     el('p', { class: 'pf-nv' }, [el('b', { text: `Nv ${fmt.format(f.level)}` }), el('span', { class: 'pf-dono', text: `de ${j.nick}` })]),
     el('p', { class: 'pf-id', text: `#${p.speciesId}${p.shiny ? ' · Shiny' : ''}` }),
-    tipos(s?.tipos)
+    tipos(s?.tipos),
+    calc ? el('a', { class: 'pf-calc', href: calc, target: '_blank', rel: 'noopener', text: 'Abrir na calculadora' }) : null
   ])
   const scoreTile = el('div', { class: 'pf-score', style: `--sc:${corScore}` }, [
     el('span', { class: 'pf-score-rot', text: 'Score PvP' }),
@@ -243,6 +246,10 @@ function corpoSemFicha(p, j, e, alcance, tier, spriteDe) {
   ])]
 }
 
+function linkCalc(pk) {
+  try { return `${new URL('../calculadora/', import.meta.url).pathname}#k=${codificarCompacto({ hoje: pk, sim: pk })}` } catch { return null }
+}
+
 let dlg = null
 export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone }) {
   el = criar
@@ -266,9 +273,10 @@ export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone }
     }
     const pk = { speciesId: p.speciesId, shiny: !!p.shiny, level: p.f.level, potencia: p.f.potencia, quality: p.f.quality, ivs: p.f.ivs, refino: p.f.refino, tmElemental: p.f.tmElemental, tmFisico: false, tmAoe: !!p.f.tmAoe }
     let s = m.simular(pk)
-    if (pk.tmElemental && !s?.erro && (s.stats?.atk ?? 0) >= (s.stats?.spAtk ?? 0)) s = m.simular({ ...pk, tmFisico: true })
+    let usado = pk
+    if (pk.tmElemental && !s?.erro && (s.stats?.atk ?? 0) >= (s.stats?.spAtk ?? 0)) { usado = { ...pk, tmFisico: true }; s = m.simular(usado) }
     const semZ = pk.tmElemental ? m.simular({ ...pk, tmElemental: null, tmFisico: false }) : s
-    caixa.replaceChildren(...corpo(p, j, s?.erro ? null : s, alcance, tier, spriteDe, semZ?.erro ? null : semZ, () => tabelaEvolucao(m, pk, spriteDe)))
+    caixa.replaceChildren(...corpo(p, j, s?.erro ? null : s, alcance, tier, spriteDe, semZ?.erro ? null : semZ, () => tabelaEvolucao(m, pk, spriteDe), linkCalc(usado)))
   } catch {
     caixa.replaceChildren(el('div', { class: 'pf-carga' }, [el('b', { text: 'Não deu para montar a ficha agora.' })]))
   }
