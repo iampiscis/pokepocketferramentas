@@ -312,6 +312,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     b.className = 'nv-botao'
     b.href = `${isolado}#novidades`
     b.setAttribute('aria-label', 'Novidades e sugestões')
+    b.title = 'Novidades'
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="nv-botao-txt">Novidades</span>'
     acoes.insertBefore(b, acoes.querySelector('.coracao') || acoes.firstChild)
   }

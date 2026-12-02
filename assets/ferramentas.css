@@ -383,3 +383,16 @@ a.nv-tem-novo::after { content: ''; position: absolute; top: 5px; right: 5px; wi
 }
 @media (prefers-reduced-motion: reduce) { .topo .acoes-topo .nv-botao { transition: none; } }
 @media (max-width: 389px) { .so-ferr .topo .marca .marca-ferr { display: none; } }
+@media (min-width: 900px) {
+  .so-ferr .topo .envolve { gap: 16px; }
+  .so-ferr .topo .marca, .so-ferr .topo .acoes-topo { flex: none; }
+  .so-ferr .topo .acoes-topo { gap: 10px; }
+  .so-ferr .topo .secoes[data-ferr] { flex: none; grid-auto-columns: auto; }
+}
+@media (min-width: 900px) and (max-width: 1239px) {
+  .topo .acoes-topo .nv-botao { width: 50px; padding: 0; }
+  .topo .acoes-topo .nv-botao .nv-botao-txt { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1180px) {
+  .so-ferr .topo .marca-ferr { display: none; }
+}
