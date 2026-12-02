@@ -36,7 +36,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=1`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=2`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -259,4 +259,45 @@ async function ranking() {
   paineis.votacao.append(el('p', { class: 'nv-nota', text: 'Vote nas que você quer primeiro' }), lista)
   abas.votacao.hidden = false
   return true
+}
+
+let cv = null
+const GEMA = `<svg class="nv-cv-gema" viewBox="0 0 120 100" aria-hidden="true">
+  <defs>
+    <linearGradient id="nv-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f7ff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+    <linearGradient id="nv-g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+    <linearGradient id="nv-g3" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+  </defs>
+  <path d="M30 12h60l22 26H8z" fill="url(#nv-g1)"/>
+  <path d="M8 38h104L60 94z" fill="url(#nv-g2)"/>
+  <path d="M60 38 44 12h32zM8 38l22-26 14 26zM112 38 90 12 76 38z" fill="#fff" opacity=".35"/>
+  <path d="M60 38 44 38 60 94zM76 38 60 94l52-56z" fill="url(#nv-g3)" opacity=".75"/>
+  <path d="M8 38h104M30 12l14 26 16-26 16 26 14-26M44 38l16 56 16-56" fill="none" stroke="#0b3a6e" stroke-opacity=".35" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M30 12h60l22 26L60 94 8 38z" fill="none" stroke="#e0f7ff" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>`
+
+export function convite() {
+  if (!cv) {
+    cv = el('dialog', { class: 'nv-cv', 'aria-labelledby': 'nv-cv-tit' })
+    const fechar = el('button', { type: 'button', class: 'apoie-fechar nv-fechar', 'aria-label': 'Fechar', html: IC.fechar })
+    const ir = el('button', { type: 'button', class: 'botao nv-cv-ir', html: IC.sugerir }, [el('span', { text: 'Dar minha ideia' })])
+    const depois = el('button', { type: 'button', class: 'nv-cv-depois', text: 'Agora não' })
+    const brilhos = [[14, 22, 0], [82, 14, 0.9], [88, 62, 1.7], [10, 70, 2.4]].map(([x, y, d]) => el('i', { style: `left:${x}%;top:${y}%;animation-delay:${d}s` }))
+    cv.append(
+      fechar,
+      el('div', { class: 'nv-cv-palco', 'aria-hidden': 'true' }, [el('span', { class: 'nv-cv-luz' }), el('span', { class: 'nv-cv-raios' }), el('div', { class: 'nv-cv-gema-caixa', html: GEMA }), ...brilhos, el('b', { class: 'nv-cv-selo', text: PREMIO })]),
+      el('div', { class: 'nv-cv-corpo' }, [
+        el('span', { class: 'nv-cv-rot', text: 'Sugestão da semana' }),
+        el('h2', { id: 'nv-cv-tit', text: `Sua ideia pode valer ${PREMIO}` }),
+        el('p', { text: 'Toda semana a melhor sugestão para o site ganha o prêmio. Leva 1 minuto.' }),
+        el('div', { class: 'nv-cv-acoes' }, [ir, depois])
+      ])
+    )
+    fechar.addEventListener('click', () => cv.close())
+    depois.addEventListener('click', () => cv.close())
+    ir.addEventListener('click', () => { cv.close(); abrir('sugerir') })
+    cv.addEventListener('click', (e) => { if (e.target === cv) cv.close() })
+    document.body.append(cv)
+  }
+  if (!cv.open) cv.showModal()
 }

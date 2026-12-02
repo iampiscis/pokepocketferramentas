@@ -251,20 +251,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     pop.querySelector('.apoie-fechar').addEventListener('click', () => pop.close())
     pop.addEventListener('click', (e) => { if (e.target === pop) pop.close() })
   }
-  const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
-  const ler = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch { return null } }
-  const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
-  const abrir = () => { if (!pop) montar(); if (!pop.open) pop.showModal(); gravar('pp-apoio-visto', hoje()) }
-  const USO_ATE_MOSTRAR = 3 * 60000
-  const PASSO = 5000
-  setInterval(() => {
-    if (document.hidden || ler('pp-apoio-visto') === hoje()) return
-    const u = ler('pp-uso')
-    const ms = (u?.dia === hoje() ? u.ms : 0) + PASSO
-    gravar('pp-uso', { dia: hoje(), ms })
-    if (ms < USO_ATE_MOSTRAR || document.querySelector('dialog[open]')) return
-    abrir()
-  }, PASSO)
+  const abrir = () => { if (!pop) montar(); if (!pop.open) pop.showModal() }
   if (iso) document.addEventListener('click', (e) => {
     const a = e.target.closest?.('.coracao, .apoio, a[href$="#apoie"]')
     if (!a) return
@@ -318,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   }
   let modulo = null
   const abrir = async (aba) => {
-    modulo ??= import(`${fonte}assets/novidades.js?v=1`)
+    modulo ??= import(`${fonte}assets/novidades.js?v=2`)
     try { (await modulo).abrir(aba) } catch { modulo = null }
   }
   const abaDe = (href) => { try { return ABAS[new URL(href, location.href).hash] || null } catch { return null } }
@@ -330,6 +317,18 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     abrir(aba)
   }, true)
   if (ABAS[location.hash]) abrir(ABAS[location.hash])
+  const hoje = () => new Date().toLocaleDateString('sv')
+  const lerLs = (k) => { try { return localStorage.getItem(k) } catch { return null } }
+  const enviouHoje = () => { try { return (JSON.parse(lerLs('pp-sugestoes-envios')) || []).some((t) => Date.now() - t < 864e5) } catch { return false } }
+  if (isolado && !ABAS[location.hash] && lerLs('pp-convite-sugestao') !== hoje() && !enviouHoje()) {
+    const tentar = async () => {
+      if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(tentar, 4000); return }
+      try { localStorage.setItem('pp-convite-sugestao', hoje()) } catch {}
+      modulo ??= import(`${fonte}assets/novidades.js?v=2`)
+      try { (await modulo).convite() } catch { modulo = null }
+    }
+    setTimeout(tentar, 2500)
+  }
   fetch(`${fonte}assets/novidades.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     const v = j?.versoes?.[0]?.versao
     let visto = null
