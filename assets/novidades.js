@@ -48,7 +48,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=6`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=8`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -284,17 +284,20 @@ async function ranking() {
         el('small', { text: s.meuVoto ? 'votado' : 'votar' })
       ])
       bt.addEventListener('click', () => votar(s, bt))
-      const meta = [
-        el('span', { class: 'nv-meta-item', html: IC.pessoa }, s.autor ? [el('b', { text: s.autor })] : ['Anônima']),
-        s.em ? el('span', { class: 'nv-meta-item', title: `Sugerida em ${new Date(s.em).toLocaleDateString('pt-BR')}`, html: IC.data }, [quandoFoi(s.em)]) : null,
-        NOMES_PAG[s.pagina] ? el('span', { class: 'nv-meta-item nv-meta-pag', html: IC.ferramenta }, [NOMES_PAG[s.pagina]]) : null
-      ]
+      const txt = s.texto ? el('p', { text: s.texto, title: s.texto }) : null
+      txt?.addEventListener('click', () => txt.classList.toggle('aberto'))
+      const data = s.em ? new Date(s.em).toLocaleDateString('pt-BR') : ''
+      const cab = el('div', { class: 'nv-cab' }, [
+        el('span', { class: `nv-quem${s.autor ? '' : ' anon'}`, html: IC.pessoa }, [s.autor ? el('b', { text: s.autor }) : 'Anônima']),
+        s.em ? el('span', { class: 'nv-cab-info', title: `Sugerida em ${data}`, html: IC.data }, [quandoFoi(s.em)]) : null,
+        NOMES_PAG[s.pagina] ? el('span', { class: 'nv-cab-info', title: `Sugerida na página ${NOMES_PAG[s.pagina]}`, html: IC.ferramenta }, [NOMES_PAG[s.pagina]]) : null
+      ])
       return el('li', { class: `nv-item${i < 3 && s.votos > 0 ? ` nv-top${i + 1}` : ''}${s.meuVoto ? ' meu' : ''}` }, [
         el('span', { class: 'nv-pos', text: String(i + 1) }),
         el('div', { class: 'nv-item-txt' }, [
+          cab,
           el('b', { class: 'nv-item-tit', text: s.titulo }),
-          s.texto ? el('p', { text: s.texto }) : null,
-          el('div', { class: 'nv-meta' }, meta)
+          txt
         ]),
         bt,
         el('span', { class: 'nv-barra', 'aria-hidden': 'true' }, [el('i', { style: `width:${Math.round((s.votos / maior) * 100)}%` })])
