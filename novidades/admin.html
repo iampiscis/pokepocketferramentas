@@ -9,7 +9,7 @@
   <link rel="icon" href="../assets/icone.png" />
   <link rel="stylesheet" href="../assets/ferramentas.css?v=20261202g" />
   <link rel="stylesheet" href="../calculadora/calc.css?v=20261130a" />
-  <link rel="stylesheet" href="../assets/novidades.css?v=4" />
+  <link rel="stylesheet" href="../assets/novidades.css?v=5" />
   <style>
     .adm { width: min(900px, calc(100% - 32px)); margin: 24px auto 60px; display: grid; align-content: start; gap: 16px; }
     .adm h1 { font-family: var(--display, inherit); }
@@ -115,6 +115,9 @@
         const titulo = campo('Título na votação', document.createElement('input'))
         titulo.maxLength = 80
         titulo.value = s.titulo || s.texto.replace(/\s+/g, ' ').slice(0, 60)
+        const autor = campo('Autor na votação (vazio = anônima)', document.createElement('input'))
+        autor.maxLength = 24
+        autor.value = s.nick || ''
         const texto = campo('Texto na votação', document.createElement('textarea'))
         texto.maxLength = 500
         texto.value = s.texto_pub || s.texto
@@ -135,7 +138,7 @@
           const t = titulo.value.trim(), x = texto.value.trim()
           if (t.length < 3) { status('Título com 3 letras ou mais', 'erro'); titulo.focus(); return }
           if (x.length < 10) { status('Texto com 10 letras ou mais', 'erro'); texto.focus(); return }
-          agir(b, 'publicar', { titulo: t, texto: x === s.texto ? '' : x })
+          agir(b, 'publicar', { titulo: t, texto: x === s.texto ? '' : x, autor: autor.value.trim() })
         })
       }
       if (s.estado === 'nova') botao('Arquivar', '', (b) => agir(b, 'arquivar'))

@@ -117,3 +117,5 @@
 @media (prefers-reduced-motion: reduce) { .nv-convite-gema { animation: none; } }
 .nv-ts { display: flex; justify-content: center; }
 .nv-ts[hidden] { display: none; }
+.nv-autor { display: block; margin-top: 6px; font-size: 12px; line-height: 1.3; color: var(--apagado, #a88e86); }
+.nv-item-txt .nv-autor b { display: inline; font-size: 12px; font-weight: 800; color: var(--ouro, #ffd34d); }

@@ -36,7 +36,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=4`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=5`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -266,7 +266,7 @@ async function ranking() {
       bt.addEventListener('click', () => votar(s, bt))
       return el('li', { class: 'nv-item' }, [
         el('span', { class: 'nv-pos', text: String(i + 1) }),
-        el('div', { class: 'nv-item-txt' }, [el('b', { text: s.titulo }), s.texto ? el('p', { text: s.texto }) : null]),
+        el('div', { class: 'nv-item-txt' }, [el('b', { text: s.titulo }), s.texto ? el('p', { text: s.texto }) : null, el('span', { class: 'nv-autor' }, s.autor ? ['Sugestão de ', el('b', { text: s.autor })] : ['Sugestão anônima'])]),
         bt
       ])
     }))
