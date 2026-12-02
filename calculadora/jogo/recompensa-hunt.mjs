@@ -1,7 +1,7 @@
 
-import { ouroDoNivel, xpDoNivel, ouroPorKillDoNivel, TETO_OURO_KILL, NIVEL_TETO_OURO } from './sell-value.mjs';
+import { xpDoNivel, ouroPorKillDoNivel, TETO_OURO_KILL, NIVEL_TETO_OURO } from './sell-value.mjs';
 
-export { ouroDoNivel, xpDoNivel };
+export { xpDoNivel };
 
 
 

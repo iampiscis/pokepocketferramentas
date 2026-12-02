@@ -176,5 +176,3 @@ export const formaPorPokeId = (pokeId) => FORMA_POR_POKEID.get(Number(pokeId)) ?
 
 export const dexBaseDaForma = (pokeId) => FORMA_POR_POKEID.get(Number(pokeId))?.dex ?? null;
 
-
-export const looktypeShinyDaForma = (pokeId) => FORMA_POR_POKEID.get(Number(pokeId))?.looktypeShiny ?? null;

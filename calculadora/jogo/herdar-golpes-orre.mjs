@@ -34,8 +34,11 @@
 
 
 
-const ORRE_MIN = 13000;
-const ORRE_MAX = 14000;
+
+
+
+export const ORRE_MIN = 13000;
+export const ORRE_MAX = 14000;
 
 
 export const nacionalDeOrre = (pokeId) =>

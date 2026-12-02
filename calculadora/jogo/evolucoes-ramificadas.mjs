@@ -42,9 +42,8 @@
 
 
 
-import { LOOKTYPE_SEM_ARTE, temSpriteJogo } from './sprite-jogo.mjs';
+import { temSpriteJogo } from './sprite-jogo.mjs';
 
-export { LOOKTYPE_SEM_ARTE };
 
 
 export function temArteJogavel(especie) {

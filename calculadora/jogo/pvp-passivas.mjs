@@ -46,20 +46,7 @@
 
 
 
-import { inicioDaTemporada } from './pvp-rank.mjs';
 
-
-
-
-
-
-export const PASSIVAS_DESDE_MS = Date.UTC(2026, 10, 29, 3, 0, 0);
-
-
-
-if (inicioDaTemporada('2026-11-29') !== PASSIVAS_DESDE_MS) {
-  throw new Error('PASSIVAS_DESDE_MS não é o começo de uma semana do PvP (inicioDaTemporada)');
-}
 
 
 export const BST_MAX_PASSIVA = 500;
@@ -532,49 +519,6 @@ export const recebeDoAliado = (esp) => {
   const b = bstDaEspecie(esp);
   return b != null && b <= BST_MAX_PASSIVA;
 };
-
-
-
-
-
-
-export const passivasNoAr = (agora = Date.now()) => Number(agora) >= PASSIVAS_DESDE_MS;
-
-
-export const MODOS_PREVIA = Object.freeze(['treino', 'amistoso']);
-
-
-
-
-
-
-
-
-
-
-
-
-export const CAMPEONATOS_SEM_PASSIVA = Object.freeze(['2026-11-30']);
-
-
-const idDaEdicao = (edicao) => String((edicao && typeof edicao === 'object' ? edicao.id : edicao) ?? '');
-
-
-
-
-
-
-export const campeonatoForaDasPassivas = (edicao) => CAMPEONATOS_SEM_PASSIVA.includes(idDaEdicao(edicao));
-
-
-
-
-
-
-
-
-export const campeonatoTemPassivas = (edicao) =>
-  !!edicao && typeof edicao === 'object' && passivasNoAr(Number(edicao.lutasEm)) && !campeonatoForaDasPassivas(edicao);
 
 
 

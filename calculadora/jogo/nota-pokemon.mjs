@@ -135,6 +135,7 @@ export const MERCADO_POKEMON_MIN = { level: 50, nota: 3.5 };
 
 
 
+
 export const pokemonSoEmGemas = (pk) => !!pk?.shiny;
 
 

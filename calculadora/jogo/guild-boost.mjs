@@ -51,6 +51,7 @@
 
 
 
+
 export const BOOST_GUILD = Object.freeze({
 
   pct: 10,
