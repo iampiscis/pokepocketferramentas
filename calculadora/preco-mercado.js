@@ -22,6 +22,8 @@
     return no
   }
 
+  const FICHA_NO_PRECO = false
+
   function linha(pub, pk, moeda) {
     const sp0 = Number(pk?.speciesId)
     const sp = pub.alias?.[sp0] ?? sp0
@@ -42,7 +44,7 @@
       lv: Number(pk.level) || 1,
       nota,
       pot: Number(pk.potencia) || 1,
-      f: ivs ? { iv: ivs, q: Number(pk.quality ?? pk.qualidade) || null, pve: Number(pk.pve) > 0 ? Number(pk.pve) : null, z: pk.tmElemental || null, a: pk.tmAoe ? 1 : 0, efr: Number.isFinite(Number(pk.efr)) && pk.efr != null ? Number(pk.efr) : null } : null,
+      f: FICHA_NO_PRECO && ivs ? { iv: ivs, q: Number(pk.quality ?? pk.qualidade) || null, pve: Number(pk.pve) > 0 ? Number(pk.pve) : null, z: pk.tmElemental || null, a: pk.tmAoe ? 1 : 0, efr: Number.isFinite(Number(pk.efr)) && pk.efr != null ? Number(pk.efr) : null } : null,
       vel: LN(1 + (pub.vel[g] || 0)),
       attr: { raro: esp[1], caca: esp[2], mega: esp[3] }
     }
@@ -390,5 +392,5 @@
     return f === 1 && !tb.soma && kp === 1 ? r0 : { ...r0, p10: (r0.p10 * f + tb.soma) * kp, p20: (r0.p20 * f + tb.soma) * kp, p50: (r0.p50 * f + tb.soma) * kp, p80: (r0.p80 * f + tb.soma) * kp, p90: (r0.p90 * f + tb.soma) * kp }
   }
 
-  return { prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, notaLocal, LOCAL_FAIXA, FORMAS, fatorFormas, foraDaFaixa, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { FICHA_NO_PRECO, prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, notaLocal, LOCAL_FAIXA, FORMAS, fatorFormas, foraDaFaixa, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })

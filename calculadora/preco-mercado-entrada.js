@@ -216,12 +216,19 @@
     const p = normalizar({ ...pk, speciesId })
     const esp = ctx.jogo.get(speciesId)
     const temIvs = STATS.some((k) => p.ivs[k] > 0)
+    const notaJogo = pk.nota != null && pk.nota !== '' && Number.isFinite(Number(pk.nota)) ? Number(pk.nota) : null
+    const refinoSoTotal = Number(pk.refino) > 0 && typeof pk.refino !== 'object'
     let nota = null
+    let dif = 0
     if (temIvs) {
       const n = ctx.m.nota.notaDePokemon(p, esp)
       nota = Number.isFinite(n) ? Number(n) : null
-    } else if (pk.nota != null && pk.nota !== '' && Number.isFinite(Number(pk.nota))) {
-      nota = Number(pk.nota)
+      if (refinoSoTotal && notaJogo != null && nota != null) {
+        dif = notaJogo - nota
+        nota = notaJogo
+      }
+    } else if (notaJogo != null) {
+      nota = notaJogo
     }
     return {
       speciesId,
@@ -235,7 +242,7 @@
       efr: temIvs ? eficiencia(ctx, p) : null,
       tmElemental: p.tmElemental,
       tmAoe: pk.tmAoe === true || pk.tmAoe === 1,
-      preEvolucoes: temIvs && p.shiny ? notasPreEvolucoes(ctx, p) : null
+      preEvolucoes: temIvs && p.shiny ? notasPreEvolucoes(ctx, p).map((f) => ({ ...f, nota: f.nota + dif })) : null
     }
   }
 
