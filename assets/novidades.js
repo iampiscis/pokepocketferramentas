@@ -222,12 +222,16 @@ function formulario(p) {
   })
 }
 
+const CHAVE_DISP = 'pp-voto-disp'
+const cabDisp = () => { const d = ler(CHAVE_DISP); return d ? { 'x-disp': d } : {} }
 async function ranking() {
   let itens = []
   try {
-    const r = await fetch(`${API}/ranking`)
+    const r = await fetch(`${API}/ranking`, { headers: cabDisp() })
     if (!r.ok) return false
-    itens = (await r.json()).itens || []
+    const j = await r.json()
+    if (j.disp) gravar(CHAVE_DISP, j.disp)
+    itens = j.itens || []
   } catch { return false }
   if (!itens.length) return false
   const lista = el('ol', { class: 'nv-lista' })
@@ -245,10 +249,13 @@ async function ranking() {
       ])
     }))
   }
+  const aviso = el('p', { class: 'nv-nota nv-voto-aviso', role: 'status', 'aria-live': 'polite' })
   const votar = async (s, bt) => {
     bt.disabled = true
+    aviso.textContent = ''
     try {
-      const r = await fetch(`${API}/votar`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: s.id, voto: !s.meuVoto }) })
+      if (!ler(CHAVE_DISP)) { aviso.textContent = 'Não deu para liberar o voto nesta conexão hoje'; bt.disabled = false; return }
+      const r = await fetch(`${API}/votar`, { method: 'POST', headers: { 'content-type': 'application/json', ...cabDisp() }, body: JSON.stringify({ id: s.id, voto: !s.meuVoto }) })
       const j = await r.json().catch(() => ({}))
       if (r.ok && j.ok) {
         s.votos = j.votos
@@ -256,11 +263,21 @@ async function ranking() {
         desenhar()
         return
       }
-    } catch {}
+      if (j.erro === 'novo') {
+        const seg = Math.max(1, Number(j.espera) || 30)
+        aviso.textContent = `Seu voto entra em ${seg} s, pode deixar aberto`
+        setTimeout(() => votar(s, bt), seg * 1000 + 300)
+        return
+      }
+      if (j.erro === 'disp') { try { localStorage.removeItem(CHAVE_DISP) } catch {} aviso.textContent = 'Feche e abra as Novidades para votar' }
+      else if (j.erro === 'rede') aviso.textContent = 'Esta conexão já usou todos os votos nesta sugestão'
+      else if (j.erro === 'limite') aviso.textContent = `Muitas trocas de voto. Tente de novo ${espera(Number(j.espera) || 60)}`
+      else aviso.textContent = 'Não deu para votar agora'
+    } catch { aviso.textContent = 'Não deu para votar agora' }
     bt.disabled = false
   }
   desenhar()
-  paineis.votacao.append(el('p', { class: 'nv-nota', text: 'Vote nas que você quer primeiro' }), lista)
+  paineis.votacao.append(el('p', { class: 'nv-nota', text: 'Vote nas que você quer primeiro' }), lista, aviso)
   abas.votacao.hidden = false
   return true
 }
