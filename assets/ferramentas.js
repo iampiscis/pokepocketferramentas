@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     if (!alvo) return
     alvo.setAttribute('aria-label', 'Ferramentas')
     alvo.dataset.ferr = ''
-    alvo.replaceChildren(link(ITENS[0]), ...SECOES_FERR.map(([id, nome, pags, icSec]) => {
+    alvo.replaceChildren(...SECOES_FERR.map(([id, nome, pags, icSec]) => {
       const itens = doGrupo(pags)
       const caixa = novoEl('div', 'sec-menu')
       const botao = novoEl('button', 'sec-botao')

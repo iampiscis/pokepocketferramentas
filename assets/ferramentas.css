@@ -387,7 +387,7 @@ a.nv-tem-novo::after { content: ''; position: absolute; top: 5px; right: 5px; wi
   .so-ferr .topo .envolve { gap: 16px; }
   .so-ferr .topo .marca, .so-ferr .topo .acoes-topo { flex: none; }
   .so-ferr .topo .acoes-topo { gap: 10px; }
-  .so-ferr .topo .secoes[data-ferr] { flex: none; grid-auto-columns: auto; }
+  .so-ferr .topo .secoes[data-ferr] { flex: none; grid-auto-columns: 1fr; }
 }
 @media (min-width: 900px) and (max-width: 1239px) {
   .topo .acoes-topo .nv-botao { width: 50px; padding: 0; }
@@ -395,4 +395,9 @@ a.nv-tem-novo::after { content: ''; position: absolute; top: 5px; right: 5px; wi
 }
 @media (min-width: 900px) and (max-width: 1180px) {
   .so-ferr .topo .marca-ferr { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1023px) {
+  .so-ferr .topo .envolve { gap: 12px; }
+  .so-ferr .topo .acoes-topo { gap: 8px; }
+  .so-ferr .topo .secoes[data-ferr] .sec-botao { padding: 0 8px; gap: 6px; font-size: 13.5px; }
 }
