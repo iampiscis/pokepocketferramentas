@@ -36,7 +36,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=2`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=3`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -115,7 +115,11 @@ async function versoes() {
       lista.querySelectorAll('.nv-versao[hidden]').forEach((li) => { li.hidden = false })
       mais.remove()
     })
-    const convite = el('a', { class: 'nv-convite', href: '#sugerir', html: IC.diamante }, [el('span', {}, ['Tem uma ideia? ', el('b', { text: `A melhor da semana ganha ${PREMIO}` })])])
+    const convite = el('a', { class: 'nv-convite', href: '#sugerir' }, [
+      el('span', { class: 'nv-convite-gema', html: GEMA }),
+      el('span', { class: 'nv-convite-txt' }, [el('b', { text: `Ganhe ${PREMIO.replace(' ', '\u00a0')}` }), el('small', { text: 'Pela melhor ideia da semana' })]),
+      el('span', { class: 'nv-convite-seta', html: svg('<path d="m9 6 6 6-6 6"/>') })
+    ])
     convite.addEventListener('click', (e) => { e.preventDefault(); mostrar('sugerir') })
     p.replaceChildren(convite, lista, mais)
     if (vs[0]?.versao) {
