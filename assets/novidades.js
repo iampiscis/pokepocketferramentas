@@ -32,6 +32,13 @@ const el = (tag, props = {}, filhos = []) => {
 }
 const fmtN = new Intl.NumberFormat('pt-BR')
 const NOMES_PAG = { inicio: 'Início', calculadora: 'Calculadora', hunt: 'Onde caçar', nivel: 'Nível', tier: 'Tier PvP', posicionamento: 'Posicionamento', 'monte-seu-time': 'Monte seu time', farm: 'Top farm', shinies: 'Shinies', sorte: 'Sortudos & Azarados', jogadores: 'Jogadores' }
+const semanaAtual = (agora = Date.now()) => {
+  const fuso = 3 * 36e5
+  const local = new Date(agora - fuso)
+  const volta = (local.getUTCDay() - 3 + 7) % 7
+  const ini = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - volta) + fuso
+  return { ini, fim: ini + 7 * 864e5 }
+}
 const quandoFoi = (ms) => {
   const dia = (d) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5)
   const n = dia(new Date()) - dia(new Date(ms))
@@ -48,7 +55,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=8`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=9`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -165,14 +172,14 @@ const pagina = () => {
 function formulario(p) {
   const texto = el('textarea', { name: 'texto', rows: '5', maxlength: '500', required: true, placeholder: 'Ex.: filtro por nível na lista de shinies' })
   const conta = el('span', { text: '0' })
-  const nick = el('input', { name: 'nick', type: 'text', maxlength: '24', autocomplete: 'nickname' })
+  const nick = el('input', { name: 'nick', type: 'text', maxlength: '24', autocomplete: 'nickname', required: true, placeholder: 'Seu nick no PokeIdle' })
   const isca = el('input', { name: 'site', type: 'text', tabindex: '-1', autocomplete: 'off' })
   const botao = el('button', { type: 'submit', class: 'botao nv-enviar', text: 'Enviar' })
   const status = el('p', { class: 'nv-status', role: 'status', 'aria-live': 'polite' })
   const form = el('form', { class: 'nv-form', novalidate: true }, [
     el('p', { class: 'nv-premio', html: IC.diamante }, [el('span', {}, ['A melhor sugestão da semana ganha ', el('b', { text: PREMIO })])]),
     el('label', { class: 'nv-campo' }, [el('span', { text: 'Sua ideia' }), texto, el('small', { class: 'nv-conta' }, [conta, '/500'])]),
-    el('label', { class: 'nv-campo' }, [el('span', {}, ['Nick no jogo ', el('em', { text: 'para receber o prêmio' })]), nick]),
+    el('label', { class: 'nv-campo' }, [el('span', {}, ['Nick no jogo ', el('em', { text: 'obrigatório, para receber o prêmio' })]), nick]),
     el('label', { class: 'nv-isca', 'aria-hidden': 'true' }, ['Site', isca]),
     botao,
     status,
@@ -189,6 +196,7 @@ function formulario(p) {
     aviso('Você já mandou 3 hoje. Volte amanhã.', 'info')
     return true
   }
+  nick.addEventListener('input', () => { if (status.classList.contains('erro')) aviso('') })
   texto.addEventListener('input', () => {
     conta.textContent = fmtN.format(texto.value.length)
     if (status.classList.contains('erro')) aviso('')
@@ -204,13 +212,18 @@ function formulario(p) {
       texto.focus()
       return
     }
+    if (nick.value.trim().length < 2) {
+      aviso('Informe seu nick no jogo.', 'erro')
+      nick.focus()
+      return
+    }
     botao.disabled = true
     aviso('Enviando')
     try {
       const r = await fetch(`${API}/enviar`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ texto: t, nick: nick.value.trim() || null, pagina: pagina(), site: isca.value })
+        body: JSON.stringify({ texto: t, nick: nick.value.trim(), pagina: pagina(), site: isca.value })
       })
       const j = await r.json().catch(() => ({}))
       if (r.ok && j.ok) {
@@ -225,7 +238,7 @@ function formulario(p) {
       if (r.status === 429) aviso(`Limite atingido. Tente de novo ${espera(Number(j.espera) || 60)}.`, 'info')
       else if (r.status === 409) aviso('Essa ideia já chegou. Obrigado.', 'info')
       else if (j.erro === 'texto') aviso('Escreva de 10 a 500 letras, sem muitos links.', 'erro')
-      else if (j.erro === 'nick') aviso('Nick com até 24 letras.', 'erro')
+      else if (j.erro === 'nick') aviso('Informe seu nick no jogo, de 2 a 24 letras.', 'erro')
       else aviso('Não deu para enviar. Tente de novo.', 'erro')
     } catch {
       aviso('Sem conexão. Tente de novo.', 'erro')
@@ -260,16 +273,28 @@ async function tokenTs(caixa) {
 const cabDisp = () => { const d = ler(CHAVE_DISP); return d ? { 'x-disp': d } : {} }
 async function ranking() {
   let itens = []
+  let semana = null
   try {
     const r = await fetch(`${API}/ranking`, { headers: cabDisp() })
     if (!r.ok) return false
     const j = await r.json()
     if (j.disp) gravar(CHAVE_DISP, j.disp)
     itens = j.itens || []
+    semana = j.semana
   } catch { return false }
   if (!itens.length) return false
   const lista = el('ol', { class: 'nv-lista' })
   const resumo = el('div', { class: 'nv-vt-resumo' })
+  const sem = semana?.ini ? semana : semanaAtual()
+  const dm = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+  const faltam = Math.max(0, Math.ceil((sem.fim - Date.now()) / 864e5))
+  const cabSemana = el('div', { class: 'nv-vt-semana' }, [
+    el('span', { class: 'nv-vt-semana-ic', html: IC.data }),
+    el('div', {}, [
+      el('b', { text: `Semana de ${dm(sem.ini)} a ${dm(sem.fim - 1)}` }),
+      el('small', { text: `Quarta a terça · ${faltam <= 1 ? 'encerra hoje' : `encerra em ${faltam} dias`}` })
+    ])
+  ])
   const desenhar = () => {
     const total = itens.reduce((t, s) => t + s.votos, 0)
     const maior = Math.max(1, ...itens.map((s) => s.votos))
@@ -337,6 +362,7 @@ async function ranking() {
       if (j.erro === 'robo') aviso.textContent = 'Não deu para confirmar o voto, tente de novo'
       else if (j.erro === 'disp') { try { localStorage.removeItem(CHAVE_DISP); localStorage.removeItem(CHAVE_DISP_OK) } catch {} aviso.textContent = 'Feche e abra as Novidades para votar' }
       else if (j.erro === 'rede') aviso.textContent = 'Esta conexão já usou todos os votos nesta sugestão'
+      else if (j.erro === 'nao_encontrado') aviso.textContent = 'A votação desta semana já encerrou'
       else if (j.erro === 'limite') aviso.textContent = `Muitas trocas de voto. Tente de novo ${espera(Number(j.espera) || 60)}`
       else aviso.textContent = 'Não deu para votar agora'
     } catch { aviso.textContent = 'Não deu para votar agora' }
@@ -345,7 +371,7 @@ async function ranking() {
   desenhar()
   const outra = el('button', { type: 'button', class: 'nv-vt-outra', html: IC.sugerir }, [el('span', {}, [el('b', { text: 'Tem outra ideia?' }), ` A melhor da semana ganha ${PREMIO.replace(' ', '\u00a0')}`])])
   outra.addEventListener('click', () => mostrar('sugerir'))
-  paineis.votacao.append(resumo, lista, caixaTs, aviso, outra)
+  paineis.votacao.append(cabSemana, resumo, lista, caixaTs, aviso, outra)
   abas.votacao.hidden = false
   return true
 }
