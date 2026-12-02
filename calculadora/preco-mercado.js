@@ -172,7 +172,15 @@
     return b.bias[sh ? 1 : 0] + (!sh && faixa != null ? b.ajusteBias?.[faixa] ?? 0 : 0)
   }
 
+  const REF_ALCANCE = { raio: 4, perto: 1 }
+  const pesoDistancia = (d) => (d <= REF_ALCANCE.perto ? 1 : Math.max(0, 1 - (d - REF_ALCANCE.perto) / (REF_ALCANCE.raio - REF_ALCANCE.perto)))
+
   function justoReferencia(b, x, pve = null, faixa = null) {
+    const r = celulaReferencia(b, x, pve, faixa)
+    return r ? r.justo : null
+  }
+
+  function celulaReferencia(b, x, pve = null, faixa = null) {
     const t = b?.cel?.[x.g]
     if (!t || x.nota == null) return null
     const lL = LN(Math.max(1, x.lv))
@@ -181,7 +189,7 @@
     const lb = Math.round(fl)
     const nb = Math.round(fnb)
     let melhor = null
-    for (let i = -1; i <= 1; i++) {
+    for (let i = -REF_ALCANCE.raio; i <= REF_ALCANCE.raio; i++) {
       for (let j = -1; j <= 1; j++) {
         const v = t[`${lb + i}|${nb + j}`]
         if (v == null) continue
@@ -189,7 +197,8 @@
         if (!melhor || d < melhor.d) melhor = { d, v: Array.isArray(v) ? v[0] : v, c: Array.isArray(v) ? v : null, l: (lb + i) * b.passoL, n: (nb + j) * b.passoN }
       }
     }
-    if (!melhor) return null
+    const peso = melhor ? pesoDistancia(Math.sqrt(melhor.d)) : 0
+    if (!(peso > 0)) return null
     const c = b.curvas[x.sh ? 1 : 0]
     let ajuste = c.kp * (lL - melhor.l) + curvaEm(c.fl, lL) - curvaEm(c.fl, melhor.l) + curvaEm(c.fn, x.nota) - curvaEm(c.fn, melhor.n)
     if (melhor.c && pve > 0 && t.k != null && t.m !== 1) {
@@ -197,13 +206,14 @@
       const dp = Math.max(-lim, Math.min(lim, LN(pve) + t.k - (melhor.c[2] + lL)))
       ajuste += melhor.c[1] * dp
     }
-    return Math.exp(melhor.v + ajuste - biasReferencia(b, t, x.sh, faixa)) + (t.m ? b.pedra[x.sh ? 1 : 0] : 0)
+    return { justo: Math.exp(melhor.v + ajuste - biasReferencia(b, t, x.sh, faixa)) + (t.m ? b.pedra[x.sh ? 1 : 0] : 0), peso }
   }
 
   function termoReferencia(b, x, p50, tm = {}) {
     if (!b || !x?.orb || !(p50 > 0)) return { f: 1, soma: 0, justo: null }
     const faixa = p50 < b.cortes[0] ? 0 : p50 < b.cortes[1] ? 1 : 2
-    const justo = justoReferencia(b, x, tm.pve, faixa)
+    const cel = celulaReferencia(b, x, tm.pve, faixa)
+    const justo = cel ? cel.justo : null
     const t = b.cel?.[x.g]
     const mega = t?.m === 1
     const comPve = !mega && x.sh && tm.pve > 0 && t?.k != null && b.pesosPve
@@ -215,7 +225,7 @@
     if (!(justo > 0) || !(w > 0)) return { f: 1, soma, justo }
     const r = LN(p50 / justo)
     const c = Math.abs(r) > b.teto ? Math.sign(r) * b.teto - r : 0
-    const d = Math.max(-b.max, Math.min(b.max, c + w * (-r - c)))
+    const d = cel.peso * Math.max(-b.max, Math.min(b.max, c + w * (-r - c)))
     return { f: Math.exp(d), soma, justo }
   }
 
@@ -294,6 +304,10 @@
     return lv === x.lv && nota === x.nota ? x : { ...x, lv, nota }
   }
 
+  function nivelPiso(lmin, lv) {
+    return Number.isFinite(lmin) && LN(Math.max(1, lv)) < lmin ? Math.exp(lmin) : null
+  }
+
   function bandaRotulo(p50, orb, sh) {
     if (orb) return sh ? 'sh' : p50 < 20 ? 'a' : p50 < 150 ? 'b' : 'c'
     return p50 < 1e8 ? 'a' : 'c'
@@ -312,7 +326,12 @@
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
     if (!x) return null
-    const rl = preverLinha(pub, visto(pub, x))
+    let rl = preverLinha(pub, visto(pub, x))
+    const piso = nivelPiso(pub.vnf?.[x.g], x.lv)
+    if (piso != null) {
+      const rp = preverLinha(pub, visto(pub, { ...x, lv: piso }))
+      if (rp.p50 < rl.p50) rl = rp
+    }
     const r0 = rotular(pub, rl, x)
     const ig = pub.igp ? iguaisDasCelulas(pub.igu?.[`${x.g}|${x.orb}|${x.pot}`], LN(Math.max(1, x.lv)), x.nota, pub.igp) : null
     const kIg = ig && rl.p50 > 0 ? (ig.mediana / rl.p50) ** pub.igp.peso : 1
@@ -326,5 +345,5 @@
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, visto, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, visto, nivelPiso, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })
