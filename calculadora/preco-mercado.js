@@ -94,10 +94,18 @@
     return !!(x.sh || x.attr.mega || x.attr.raro === 2 || (x.orb && (pub.grupos[x.g]?.[0] ?? 0) < 20))
   }
 
+  const LOCAL_FAIXA = { folga: 0.25, meia: 0 }
+  function notaLocal(nota, faixa) {
+    if (nota == null || !Array.isArray(faixa) || !Number.isFinite(faixa[0]) || !Number.isFinite(faixa[1])) return nota
+    const c = Math.min(faixa[1] + LOCAL_FAIXA.folga, Math.max(faixa[0] - LOCAL_FAIXA.folga, nota))
+    return c + LOCAL_FAIXA.meia * (nota - c)
+  }
+
   function local(pub, x) {
     const c = pub.loc[`${x.g}|${x.orb}|${x.pot}`] || pub.loc[`${x.g}|${x.orb}|0`]
     if (!c) return { corr: 0, neff: 0 }
-    const v = c[0] + c[1] * (LN(Math.max(1, x.lv)) - 7) + c[2] * (x.nota != null ? x.nota - 4 : 0)
+    const nota = x.sh ? notaLocal(x.nota, pub.vlf?.[x.g]) : x.nota
+    const v = c[0] + c[1] * (LN(Math.max(1, x.lv)) - 7) + c[2] * (nota != null ? nota - 4 : 0)
     const lim = Math.max(-LN(5), Math.min(LN(5), v))
     return { corr: lim * (c[3] / (c[3] + pub.opcoes.kLocal)), neff: c[3] }
   }
@@ -345,5 +353,5 @@
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, visto, nivelPiso, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, visto, nivelPiso, notaLocal, LOCAL_FAIXA, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })
