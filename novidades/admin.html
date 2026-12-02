@@ -30,6 +30,14 @@
     .adm-acoes button.apaga { color: var(--vermelho); }
     .adm-acoes button.apaga.confirma { color: #fff; background: #b91c1c; box-shadow: none; }
     .adm-acoes button:disabled { opacity: 0.5; cursor: default; }
+    .adm-acoes button.ia { color: #fff3df; background: rgba(125, 211, 252, 0.12); box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.4); }
+    .adm-edita { display: grid; gap: 8px; }
+    .adm-edita label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 800; color: var(--suave); }
+    .adm-edita input, .adm-edita textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 233, 163, 0.2); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.45; color: #fff3df; background: rgba(11, 6, 8, 0.6); }
+    .adm-edita textarea { min-height: 72px; resize: vertical; }
+    .adm-edita.ia-ok input, .adm-edita.ia-ok textarea { border-color: rgba(125, 211, 252, 0.55); }
+    .adm-pub { padding: 10px 12px; border-radius: 10px; background: rgba(11, 6, 8, 0.45); }
+    .adm-pub b { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--suave); }
   </style>
 </head>
 <body>
@@ -91,18 +99,43 @@
         acoes.querySelectorAll('button').forEach((x) => { x.disabled = true })
         try { await chamar('/admin/acao', { id: s.id, acao, ...extra }); status('Feito', 'ok'); carregar() } catch (e) { status(e.message, 'erro'); acoes.querySelectorAll('button').forEach((x) => { x.disabled = false }) }
       }
+      let edita = null
       if (s.estado !== 'publicada') {
-        const titulo = document.createElement('input')
+        edita = document.createElement('div')
+        edita.className = 'adm-edita'
+        const campo = (rotulo, el) => { const l = document.createElement('label'); const sp = document.createElement('span'); sp.textContent = rotulo; l.append(sp, el); edita.append(l); return el }
+        const titulo = campo('Título na votação', document.createElement('input'))
         titulo.maxLength = 80
-        titulo.placeholder = 'Título para votação'
         titulo.value = s.titulo || s.texto.replace(/\s+/g, ' ').slice(0, 60)
-        acoes.append(titulo)
-        botao('Pôr em votação', 'pub', (b) => { const t = titulo.value.trim(); if (t.length < 3) { status('Título com 3 letras ou mais', 'erro'); titulo.focus(); return } agir(b, 'publicar', { titulo: t }) })
+        const texto = campo('Texto na votação', document.createElement('textarea'))
+        texto.maxLength = 500
+        texto.value = s.texto_pub || s.texto
+        botao('Melhorar com IA', 'ia', async (b) => {
+          acoes.querySelectorAll('button').forEach((x) => { x.disabled = true })
+          b.textContent = 'Reescrevendo'
+          try {
+            const j = await chamar('/admin/ia', { id: s.id })
+            titulo.value = j.titulo
+            texto.value = j.texto
+            edita.classList.add('ia-ok')
+            status('Texto da IA pronto: revise antes de publicar', 'ok')
+          } catch (e) { status(e.message === 'ia_falhou' ? 'A IA não devolveu um texto válido, tente de novo' : e.message, 'erro') }
+          b.textContent = 'Melhorar com IA'
+          acoes.querySelectorAll('button').forEach((x) => { x.disabled = false })
+        })
+        botao('Pôr em votação', 'pub', (b) => {
+          const t = titulo.value.trim(), x = texto.value.trim()
+          if (t.length < 3) { status('Título com 3 letras ou mais', 'erro'); titulo.focus(); return }
+          if (x.length < 10) { status('Texto com 10 letras ou mais', 'erro'); texto.focus(); return }
+          agir(b, 'publicar', { titulo: t, texto: x === s.texto ? '' : x })
+        })
       }
       if (s.estado === 'nova') botao('Arquivar', '', (b) => agir(b, 'arquivar'))
       if (s.estado !== 'nova') botao('Voltar para novas', '', (b) => agir(b, 'restaurar'))
       botao('Apagar', 'apaga', (b) => { if (!b.classList.contains('confirma')) { b.classList.add('confirma'); b.textContent = 'Confirmar apagar'; setTimeout(() => { b.classList.remove('confirma'); b.textContent = 'Apagar' }, 4000); return } agir(b, 'apagar') })
-      li.append(p, meta, acoes)
+      const extra = []
+      if (s.estado === 'publicada' && s.texto_pub) { const d = document.createElement('div'); d.className = 'adm-pub'; const b = document.createElement('b'); b.textContent = 'Publicado como'; const t = document.createElement('p'); t.textContent = s.texto_pub; d.append(b, t); extra.push(d) }
+      li.append(p, meta, ...extra, ...(edita ? [edita] : []), acoes)
       return li
     }
     async function carregar() {
