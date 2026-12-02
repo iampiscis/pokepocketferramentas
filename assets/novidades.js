@@ -36,7 +36,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=3`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=4`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -223,6 +223,28 @@ function formulario(p) {
 }
 
 const CHAVE_DISP = 'pp-voto-disp'
+const CHAVE_DISP_OK = 'pp-voto-ok'
+const TS_SITE = '0x4AAAAAAGcvAhsnlxCk6pmj'
+let tsScript = null
+const carregarTs = () => tsScript ||= new Promise((ok, falha) => {
+  const sc = document.createElement('script')
+  sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+  sc.async = true
+  sc.onload = () => ok(window.turnstile)
+  sc.onerror = () => { tsScript = null; falha(new Error('ts')) }
+  document.head.append(sc)
+})
+async function tokenTs(caixa) {
+  const ts = await carregarTs()
+  return new Promise((ok, falha) => {
+    caixa.replaceChildren()
+    caixa.hidden = false
+    const alvo = document.createElement('div')
+    caixa.append(alvo)
+    const fim = (fn, v) => { try { ts.remove(alvo) } catch {} caixa.hidden = true; fn(v) }
+    ts.render(alvo, { sitekey: TS_SITE, appearance: 'interaction-only', theme: 'dark', language: 'pt-br', callback: (t) => fim(ok, t), 'error-callback': () => fim(falha, new Error('ts')), 'timeout-callback': () => fim(falha, new Error('ts')) })
+  })
+}
 const cabDisp = () => { const d = ler(CHAVE_DISP); return d ? { 'x-disp': d } : {} }
 async function ranking() {
   let itens = []
@@ -250,26 +272,37 @@ async function ranking() {
     }))
   }
   const aviso = el('p', { class: 'nv-nota nv-voto-aviso', role: 'status', 'aria-live': 'polite' })
-  const votar = async (s, bt) => {
+  const caixaTs = el('div', { class: 'nv-ts' })
+  caixaTs.hidden = true
+  const votar = async (s, bt, comTs = false) => {
     bt.disabled = true
     aviso.textContent = ''
     try {
       if (!ler(CHAVE_DISP)) { aviso.textContent = 'Não deu para liberar o voto nesta conexão hoje'; bt.disabled = false; return }
-      const r = await fetch(`${API}/votar`, { method: 'POST', headers: { 'content-type': 'application/json', ...cabDisp() }, body: JSON.stringify({ id: s.id, voto: !s.meuVoto }) })
+      const corpo = { id: s.id, voto: !s.meuVoto }
+      if (corpo.voto && (comTs || !ler(CHAVE_DISP_OK))) {
+        aviso.textContent = 'Conferindo que você não é um robô'
+        try { corpo.ts = await tokenTs(caixaTs) } catch { aviso.textContent = 'Não deu para conferir agora, tente de novo'; bt.disabled = false; return }
+        aviso.textContent = ''
+      }
+      const r = await fetch(`${API}/votar`, { method: 'POST', headers: { 'content-type': 'application/json', ...cabDisp() }, body: JSON.stringify(corpo) })
       const j = await r.json().catch(() => ({}))
       if (r.ok && j.ok) {
+        if (corpo.voto) gravar(CHAVE_DISP_OK, '1')
         s.votos = j.votos
         s.meuVoto = j.meuVoto
         desenhar()
         return
       }
+      if (j.erro === 'robo' && !comTs) { try { localStorage.removeItem(CHAVE_DISP_OK) } catch {} return votar(s, bt, true) }
       if (j.erro === 'novo') {
         const seg = Math.max(1, Number(j.espera) || 30)
         aviso.textContent = `Seu voto entra em ${seg} s, pode deixar aberto`
-        setTimeout(() => votar(s, bt), seg * 1000 + 300)
+        setTimeout(() => votar(s, bt, comTs), seg * 1000 + 300)
         return
       }
-      if (j.erro === 'disp') { try { localStorage.removeItem(CHAVE_DISP) } catch {} aviso.textContent = 'Feche e abra as Novidades para votar' }
+      if (j.erro === 'robo') aviso.textContent = 'Não deu para confirmar o voto, tente de novo'
+      else if (j.erro === 'disp') { try { localStorage.removeItem(CHAVE_DISP); localStorage.removeItem(CHAVE_DISP_OK) } catch {} aviso.textContent = 'Feche e abra as Novidades para votar' }
       else if (j.erro === 'rede') aviso.textContent = 'Esta conexão já usou todos os votos nesta sugestão'
       else if (j.erro === 'limite') aviso.textContent = `Muitas trocas de voto. Tente de novo ${espera(Number(j.espera) || 60)}`
       else aviso.textContent = 'Não deu para votar agora'
@@ -277,7 +310,7 @@ async function ranking() {
     bt.disabled = false
   }
   desenhar()
-  paineis.votacao.append(el('p', { class: 'nv-nota', text: 'Vote nas que você quer primeiro' }), lista, aviso)
+  paineis.votacao.append(el('p', { class: 'nv-nota', text: 'Vote nas que você quer primeiro' }), lista, caixaTs, aviso)
   abas.votacao.hidden = false
   return true
 }

@@ -115,3 +115,5 @@
 .nv-convite-txt small { font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--azul, #7dd3fc); text-wrap: balance; }
 .nv-pop .nv-convite .nv-convite-seta svg { width: 18px; height: 18px; color: var(--azul, #7dd3fc); }
 @media (prefers-reduced-motion: reduce) { .nv-convite-gema { animation: none; } }
+.nv-ts { display: flex; justify-content: center; }
+.nv-ts[hidden] { display: none; }

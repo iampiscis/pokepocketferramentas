@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   }
   let modulo = null
   const abrir = async (aba) => {
-    modulo ??= import(`${fonte}assets/novidades.js?v=4`)
+    modulo ??= import(`${fonte}assets/novidades.js?v=5`)
     try { (await modulo).abrir(aba) } catch { modulo = null }
   }
   const abaDe = (href) => { try { return ABAS[new URL(href, location.href).hash] || null } catch { return null } }
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     const tentar = async () => {
       if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(tentar, 4000); return }
       try { localStorage.setItem('pp-convite-sugestao', hoje()) } catch {}
-      modulo ??= import(`${fonte}assets/novidades.js?v=4`)
+      modulo ??= import(`${fonte}assets/novidades.js?v=5`)
       try { (await modulo).convite() } catch { modulo = null }
     }
     setTimeout(tentar, 2500)
