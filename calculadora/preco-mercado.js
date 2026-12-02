@@ -103,41 +103,31 @@
   }
 
   function grade(pub, x) {
-    const t = pub.vzg?.[`${x.g}|${x.orb}|${x.pot}`]
-    if (!t || x.nota == null) return null
+    if (x.nota == null) return null
+    const t = pub.vzg?.[`${x.g}|${x.orb}|${x.pot}`] ?? pub.vzg?.[`${x.g}|${x.orb}|0`]
+    if (!t) return { corr: 0, neff: 0 }
     const fl = LN(Math.max(1, x.lv)) / 0.2
-    const fnb = x.nota / 0.15
-    const lb = Math.round(fl)
-    const nb = Math.round(fnb)
-    let melhor = null
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        const v = t[`${lb + i}|${nb + j}`]
-        if (!v) continue
-        const d = (lb + i - fl) ** 2 + (nb + j - fnb) ** 2
-        if (!melhor || d < melhor.d) melhor = { d, v }
-      }
+    const fn = x.nota / 0.15
+    const l0 = Math.floor(fl)
+    const n0 = Math.floor(fn)
+    const u = fl - l0
+    const w = fn - n0
+    let corr = 0
+    let neff = 0
+    for (const [dl, dn, p] of [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]]) {
+      const r = t[l0 + dl]
+      const i = r ? 1 + 2 * (n0 + dn - r[0]) : -1
+      if (i >= 1 && i + 1 < r.length) { corr += p * r[i]; neff += p * r[i + 1] }
     }
-    return melhor ? { corr: melhor.v[0], neff: melhor.v[1] } : null
+    return { corr, neff }
   }
 
   function gradeFinal(pub, x) {
-    const t = x.orb ? pub.vzf?.[`${x.g}|${x.pot}`] : null
+    const t = x.orb ? pub.vzf?.[`${x.g}|${x.pot}`] ?? pub.vzf?.[`${x.g}|0`] : null
     if (!t) return 0
-    const fl = LN(Math.max(1, x.lv)) / 0.2
-    const fnb = (x.nota ?? 0) / 0.15
-    const lb = Math.round(fl)
-    const nb = Math.round(fnb)
-    let melhor = null
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        const v = t[`${lb + i}|${nb + j}`]
-        if (v == null) continue
-        const d = (lb + i - fl) ** 2 + (nb + j - fnb) ** 2
-        if (!melhor || d < melhor.d) melhor = { d, v }
-      }
-    }
-    return melhor ? melhor.v : 0
+    const r = t[Math.round(LN(Math.max(1, x.lv)) / 0.2)]
+    const i = r ? 1 + Math.round((x.nota ?? 0) / 0.15) - r[0] : -1
+    return i >= 1 && i < r.length ? r[i] : 0
   }
 
   function faixaFinal(pub, x, p) {
@@ -315,7 +305,7 @@
     return { ...r, p10: Math.min(r.p10 * Math.exp(q[1]), p20), p20, p50, p80, p90: Math.max(r.p90 * Math.exp(q[1]), p80) }
   }
 
-  function prever(pub, pk, moeda) {
+  function prever(pub, pk, moeda, semArred = false) {
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
     if (!x) return null
@@ -329,9 +319,9 @@
     const f = f0 * fh * tb.f
     const kp = Math.exp(gradePerfil(pub, x, r0.p50 * f + tb.soma))
     const r = f === 1 && !tb.soma && kp === 1 ? r0 : { ...r0, p10: (r0.p10 * f + tb.soma) * kp, p20: (r0.p20 * f + tb.soma) * kp, p50: (r0.p50 * f + tb.soma) * kp, p80: (r0.p80 * f + tb.soma) * kp, p90: (r0.p90 * f + tb.soma) * kp }
-    const arred = (v) => (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
+    const arred = (v) => semArred ? v : (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
     return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
-  return { prever, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, visto, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })
