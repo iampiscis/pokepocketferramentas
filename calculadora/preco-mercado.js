@@ -312,6 +312,14 @@
     return lv === x.lv && nota === x.nota ? x : { ...x, lv, nota }
   }
 
+  const TETO_NOTA = { k: 0.5, max: 2, smax: 3 }
+  function acimaDoTeto(f, nota) {
+    if (!Array.isArray(f) || nota == null || f[3] == null || !(f[4] > 0)) return 1
+    const d = nota - 3.5 - f[3]
+    if (!(d > 0)) return 1
+    return Math.min(TETO_NOTA.max, Math.exp(Math.min(TETO_NOTA.smax, f[4]) * TETO_NOTA.k * LN(1 + d / TETO_NOTA.k)))
+  }
+
   function nivelPiso(lmin, lv) {
     return Number.isFinite(lmin) && LN(Math.max(1, lv)) < lmin ? Math.exp(lmin) : null
   }
@@ -330,9 +338,40 @@
     return { ...r, p10: Math.min(r.p10 * Math.exp(q[1]), p20), p20, p50, p80, p90: Math.max(r.p90 * Math.exp(q[1]), p80) }
   }
 
+  const FORMAS = { peso: 0.25, pesoFora: 1 }
+  const foraDaFaixa = (nota, faixa) => !Array.isArray(faixa) || !Number.isFinite(faixa[1]) || (nota != null && nota > faixa[1] + LOCAL_FAIXA.folga)
+  const fatorFormas = (p50, pre, fora = false) => (pre > p50 && p50 > 0 ? (pre / p50) ** (fora ? FORMAS.pesoFora : FORMAS.peso) : 1)
+
+  function maiorPreEvolucao(pub, pk, moeda, x) {
+    if (!x.sh || !Array.isArray(pk.preEvolucoes)) return null
+    const fam = pub.esp[x.sp][0]
+    const formas = new Map()
+    for (const f of pk.preEvolucoes) {
+      const sp = pub.alias?.[f?.speciesId] ?? Number(f?.speciesId)
+      if (sp === x.sp || pub.esp[sp]?.[0] !== fam || f.nota == null || !Number.isFinite(Number(f.nota))) continue
+      if (!formas.has(sp) || Number(f.speciesId) === sp) formas.set(sp, Number(f.nota))
+    }
+    let maior = null
+    for (const [sp, nota] of formas) {
+      const r = preverBruto(pub, { ...pk, speciesId: sp, nota, preEvolucoes: null }, moeda)
+      if (r && (maior == null || r.p50 > maior)) maior = r.p50
+    }
+    return maior
+  }
+
   function prever(pub, pk, moeda, semArred = false) {
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
+    if (!x) return null
+    let r = preverBruto(pub, pk, moeda, x)
+    const k = fatorFormas(r.p50, maiorPreEvolucao(pub, pk, moeda, x), foraDaFaixa(x.nota, pub.vlf?.[x.g]))
+    if (k !== 1) r = { ...r, p10: r.p10 * k, p20: r.p20 * k, p50: r.p50 * k, p80: r.p80 * k, p90: r.p90 * k }
+    const arred = (v) => semArred ? v : (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
+    return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
+  }
+
+  function preverBruto(pub, pk, moeda, x0 = null) {
+    const x = x0 || linha(pub, pk, moeda)
     if (!x) return null
     let rl = preverLinha(pub, visto(pub, x))
     const piso = nivelPiso(pub.vnf?.[x.g], x.lv)
@@ -347,11 +386,9 @@
     const fh = Math.exp(faixaFinal(pub, x, r0.p50 * f0))
     const tb = termoReferencia(pub.vzb, x, r0.p50 * f0 * fh, { z: !!pk.tmElemental, a: pk.tmAoe === true || pk.tmAoe === 1, pve: Number(pk.pve) > 0 ? Number(pk.pve) : null })
     const f = f0 * fh * tb.f
-    const kp = Math.exp(gradePerfil(pub, x, r0.p50 * f + tb.soma))
-    const r = f === 1 && !tb.soma && kp === 1 ? r0 : { ...r0, p10: (r0.p10 * f + tb.soma) * kp, p20: (r0.p20 * f + tb.soma) * kp, p50: (r0.p50 * f + tb.soma) * kp, p80: (r0.p80 * f + tb.soma) * kp, p90: (r0.p90 * f + tb.soma) * kp }
-    const arred = (v) => semArred ? v : (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
-    return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
+    const kp = Math.exp(gradePerfil(pub, x, r0.p50 * f + tb.soma)) * acimaDoTeto(pub.vis?.[`${x.sh}|${x.attr?.mega ? 1 : 0}`], x.nota)
+    return f === 1 && !tb.soma && kp === 1 ? r0 : { ...r0, p10: (r0.p10 * f + tb.soma) * kp, p20: (r0.p20 * f + tb.soma) * kp, p50: (r0.p50 * f + tb.soma) * kp, p80: (r0.p80 * f + tb.soma) * kp, p90: (r0.p90 * f + tb.soma) * kp }
   }
 
-  return { prever, visto, nivelPiso, notaLocal, LOCAL_FAIXA, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, notaLocal, LOCAL_FAIXA, FORMAS, fatorFormas, foraDaFaixa, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })

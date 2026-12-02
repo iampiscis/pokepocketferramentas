@@ -121,6 +121,33 @@
     return [...vistos.values()]
   }
 
+  const antecessoresDe = new WeakMap()
+  function antecessores(c) {
+    let mapa = antecessoresDe.get(c.indicador)
+    if (!mapa) {
+      mapa = new Map()
+      for (const e of c.indicador.values()) {
+        for (const f of formasAlcancaveis(e, c.indicador, c.m)) {
+          if (f.pokeId === e.pokeId) continue
+          if (!mapa.has(f.pokeId)) mapa.set(f.pokeId, [])
+          mapa.get(f.pokeId).push(e.pokeId)
+        }
+      }
+      antecessoresDe.set(c.indicador, mapa)
+    }
+    return mapa
+  }
+
+  function notasPreEvolucoes(c, p) {
+    const lista = []
+    for (const id of antecessores(c).get(Number(p.speciesId)) || []) {
+      const esp = c.jogo.get(id)
+      const n = esp ? c.m.nota.notaDePokemon({ ...p, speciesId: id }, esp) : null
+      if (Number.isFinite(n)) lista.push({ speciesId: id, nota: Number(n) })
+    }
+    return lista
+  }
+
   const escalaDoNivel = (n) => ((2 * n) / 5 + 2) * n ** 3
   const pokemonBase = (pk) => ({ potencia: Math.max(1, Math.round(Number(pk.potencia) || 1)), quality: Number(pk.quality ?? pk.qualidade) || 1, shiny: !!pk.shiny, ivs: pk.ivs })
 
@@ -207,7 +234,8 @@
       pve: temIvs ? pveNv100(ctx, p) : null,
       efr: temIvs ? eficiencia(ctx, p) : null,
       tmElemental: p.tmElemental,
-      tmAoe: pk.tmAoe === true || pk.tmAoe === 1
+      tmAoe: pk.tmAoe === true || pk.tmAoe === 1,
+      preEvolucoes: temIvs && p.shiny ? notasPreEvolucoes(ctx, p) : null
     }
   }
 
@@ -218,7 +246,7 @@
 
   return {
     MODULOS, CATALOGOS, STATS, NIVEL_INDICADOR, NIVEL_REFERENCIA,
-    contexto, catalogoJogo, catalogoIndicador, aplicarOverrides, formasAlcancaveis, escalaDoNivel, pokemonBase, poderPadrao,
+    contexto, catalogoJogo, catalogoIndicador, aplicarOverrides, formasAlcancaveis, antecessores, notasPreEvolucoes, escalaDoNivel, pokemonBase, poderPadrao,
     melhorEm, pveNv100, eficiencia, normalizar, normalizarTexto, especieDe, entrada, prever
   }
 })
