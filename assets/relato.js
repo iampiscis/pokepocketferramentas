@@ -35,7 +35,7 @@
         <ul class="rl-lista">
           <li>Vem de <b>vendas reais</b> do Mercado</li>
           <li>Poucas vendas, <b>menos precisão</b></li>
-          <li><b>Bug no cálculo?</b> Mande o caso</li>
+          <li><b>Acha que é bug no cálculo?</b></li>
         </ul>
         <button type="button" class="rl-mandar">${ENVIAR}Mandar meu caso</button>
       </div>
