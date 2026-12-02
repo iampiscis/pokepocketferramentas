@@ -12,6 +12,9 @@ const IC = {
   sugerir: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>'),
   votacao: svg('<path d="M4 20.5h16"/><path d="M6.5 20.5v-6h4v6M10.5 20.5V9.5h4v11M14.5 20.5v-8h4v8"/>'),
   diamante: svg('<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>'),
+  pessoa: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/>'),
+  data: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  ferramenta: svg('<path d="M14.5 5.5a4 4 0 0 0-5 5L4 16v4h4l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/>'),
   fechar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 }
 
@@ -28,6 +31,15 @@ const el = (tag, props = {}, filhos = []) => {
   return e
 }
 const fmtN = new Intl.NumberFormat('pt-BR')
+const NOMES_PAG = { inicio: 'Início', calculadora: 'Calculadora', hunt: 'Onde caçar', nivel: 'Nível', tier: 'Tier PvP', posicionamento: 'Posicionamento', 'monte-seu-time': 'Monte seu time', farm: 'Top farm', shinies: 'Shinies', sorte: 'Sortudos & Azarados', jogadores: 'Jogadores' }
+const quandoFoi = (ms) => {
+  const dia = (d) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5)
+  const n = dia(new Date()) - dia(new Date(ms))
+  if (n <= 0) return 'hoje'
+  if (n === 1) return 'ontem'
+  if (n < 30) return `há ${n} dias`
+  return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')
+}
 const fmtData = (iso) => {
   const [, m, d] = String(iso).split('-')
   return d && m ? `${d}/${m}` : iso
@@ -36,7 +48,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=5`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=6`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -257,17 +269,35 @@ async function ranking() {
   } catch { return false }
   if (!itens.length) return false
   const lista = el('ol', { class: 'nv-lista' })
+  const resumo = el('div', { class: 'nv-vt-resumo' })
   const desenhar = () => {
+    const total = itens.reduce((t, s) => t + s.votos, 0)
+    const maior = Math.max(1, ...itens.map((s) => s.votos))
+    resumo.replaceChildren(
+      el('span', { html: IC.votacao }, [el('b', { text: `${itens.length} ${itens.length === 1 ? 'ideia' : 'ideias'}` }), ` · ${fmtN.format(total)} ${total === 1 ? 'voto' : 'votos'}`]),
+      el('span', { class: 'nv-vt-dica', text: 'A mais votada entra primeiro' })
+    )
     lista.replaceChildren(...itens.map((s, i) => {
       const bt = el('button', { type: 'button', class: `nv-voto${s.meuVoto ? ' meu' : ''}`, 'aria-pressed': String(!!s.meuVoto), 'aria-label': `${s.meuVoto ? 'Tirar voto' : 'Votar'}: ${s.titulo}, ${s.votos} ${s.votos === 1 ? 'voto' : 'votos'}` }, [
         el('span', { class: 'nv-voto-ic', 'aria-hidden': 'true' }),
-        el('b', { text: fmtN.format(s.votos) })
+        el('b', { text: fmtN.format(s.votos) }),
+        el('small', { text: s.meuVoto ? 'votado' : 'votar' })
       ])
       bt.addEventListener('click', () => votar(s, bt))
-      return el('li', { class: 'nv-item' }, [
+      const meta = [
+        el('span', { class: 'nv-meta-item', html: IC.pessoa }, s.autor ? [el('b', { text: s.autor })] : ['Anônima']),
+        s.em ? el('span', { class: 'nv-meta-item', title: `Sugerida em ${new Date(s.em).toLocaleDateString('pt-BR')}`, html: IC.data }, [quandoFoi(s.em)]) : null,
+        NOMES_PAG[s.pagina] ? el('span', { class: 'nv-meta-item nv-meta-pag', html: IC.ferramenta }, [NOMES_PAG[s.pagina]]) : null
+      ]
+      return el('li', { class: `nv-item${i < 3 && s.votos > 0 ? ` nv-top${i + 1}` : ''}${s.meuVoto ? ' meu' : ''}` }, [
         el('span', { class: 'nv-pos', text: String(i + 1) }),
-        el('div', { class: 'nv-item-txt' }, [el('b', { text: s.titulo }), s.texto ? el('p', { text: s.texto }) : null, el('span', { class: 'nv-autor' }, s.autor ? ['Sugestão de ', el('b', { text: s.autor })] : ['Sugestão anônima'])]),
-        bt
+        el('div', { class: 'nv-item-txt' }, [
+          el('b', { class: 'nv-item-tit', text: s.titulo }),
+          s.texto ? el('p', { text: s.texto }) : null,
+          el('div', { class: 'nv-meta' }, meta)
+        ]),
+        bt,
+        el('span', { class: 'nv-barra', 'aria-hidden': 'true' }, [el('i', { style: `width:${Math.round((s.votos / maior) * 100)}%` })])
       ])
     }))
   }
@@ -310,7 +340,9 @@ async function ranking() {
     bt.disabled = false
   }
   desenhar()
-  paineis.votacao.append(el('p', { class: 'nv-nota', text: 'Vote nas que você quer primeiro' }), lista, caixaTs, aviso)
+  const outra = el('button', { type: 'button', class: 'nv-vt-outra', html: IC.sugerir }, [el('span', {}, [el('b', { text: 'Tem outra ideia?' }), ` A melhor da semana ganha ${PREMIO.replace(' ', '\u00a0')}`])])
+  outra.addEventListener('click', () => mostrar('sugerir'))
+  paineis.votacao.append(resumo, lista, caixaTs, aviso, outra)
   abas.votacao.hidden = false
   return true
 }
