@@ -41,6 +41,7 @@ jobs:
             /shinies/
             /sorte/
             /jogadores/
+            /novidades/
           sparse-checkout-cone-mode: false
 
       - name: Gerar

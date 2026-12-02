@@ -2,7 +2,7 @@
 set -euo pipefail
 ORIGEM="$(cd "${1:?pasta do pokepocket}" && pwd)"
 DESTINO="$(cd "${2:-.}" && pwd)"
-PAGINAS="calculadora hunt nivel tier posicionamento monte-seu-time farm shinies sorte jogadores"
+PAGINAS="calculadora hunt nivel tier posicionamento monte-seu-time farm shinies sorte jogadores novidades"
 
 node "$ORIGEM/ferramentas/gerar-isolado.mjs" "$ORIGEM" "$DESTINO"
 
