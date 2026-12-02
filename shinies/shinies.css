@@ -198,3 +198,22 @@ html.embed .sh-rodape { display: none; }
 .sh-quando { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--apagado); white-space: nowrap; }
 .sh-quando svg { width: 14px; height: 14px; flex: none; }
 .sh-quando .sh-fav { margin-left: auto; }
+
+.sh-buscas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 601px) { .sh-grupos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sh-esp { position: relative; min-width: 0; }
+.sh-esp .ligado .campo { box-shadow: inset 0 0 0 1.5px rgba(255, 233, 163, 0.55); }
+.sh-esp-menu { right: 0; width: auto; max-height: 320px; }
+.sh-esp-op { height: 40px; padding: 0 12px 0 6px; }
+.sh-esp-pk { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.sh-esp-img { display: grid; flex: none; place-items: center; width: 32px; height: 32px; }
+.sh-esp-img img { max-width: 32px; max-height: 32px; image-rendering: pixelated; }
+.sh-grupo .sh-menu-caixa { justify-self: start; }
+.sh-grupo .sh-tipo { height: 36px; padding: 0 10px; }
+.sh-grupo .sh-tipo .sh-pilula-txt small { display: none; }
+.sh-grupo .sh-tipo-caixa .sh-menu { max-height: 300px; }
+@media (max-width: 600px) {
+  .sh-buscas { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .sh-grupo .sh-tipo-caixa .sh-menu { left: auto; right: 0; }
+  .sh-grupo .sh-tipo { height: 32px; }
+}

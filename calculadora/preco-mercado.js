@@ -145,7 +145,7 @@
     return tab[i] + (tab[i + 1] - tab[i]) * (f - i)
   }
 
-  function justoReferencia(b, x) {
+  function justoReferencia(b, x, pve = null) {
     const t = b?.cel?.[x.g]
     if (!t || x.nota == null) return null
     const lL = LN(Math.max(1, x.lv))
@@ -159,18 +159,23 @@
         const v = t[`${lb + i}|${nb + j}`]
         if (v == null) continue
         const d = (lb + i - fl) ** 2 + (nb + j - fnb) ** 2
-        if (!melhor || d < melhor.d) melhor = { d, v, l: (lb + i) * b.passoL, n: (nb + j) * b.passoN }
+        if (!melhor || d < melhor.d) melhor = { d, v: Array.isArray(v) ? v[0] : v, c: Array.isArray(v) ? v : null, l: (lb + i) * b.passoL, n: (nb + j) * b.passoN }
       }
     }
     if (!melhor) return null
     const c = b.curvas[x.sh ? 1 : 0]
-    const ajuste = c.kp * (lL - melhor.l) + curvaEm(c.fl, lL) - curvaEm(c.fl, melhor.l) + curvaEm(c.fn, x.nota) - curvaEm(c.fn, melhor.n)
+    let ajuste = c.kp * (lL - melhor.l) + curvaEm(c.fl, lL) - curvaEm(c.fl, melhor.l) + curvaEm(c.fn, x.nota) - curvaEm(c.fn, melhor.n)
+    if (melhor.c && pve > 0 && t.k != null && t.m !== 1) {
+      const lim = b.limitePve ?? 0.3
+      const dp = Math.max(-lim, Math.min(lim, LN(pve) + t.k - (melhor.c[2] + lL)))
+      ajuste += melhor.c[1] * dp
+    }
     return Math.exp(melhor.v + ajuste - b.bias[x.sh ? 1 : 0]) + (t.m ? b.pedra[x.sh ? 1 : 0] : 0)
   }
 
   function termoReferencia(b, x, p50, tm = {}) {
     if (!b || !x?.orb || !(p50 > 0)) return { f: 1, soma: 0, justo: null }
-    const justo = justoReferencia(b, x)
+    const justo = justoReferencia(b, x, tm.pve)
     const mega = b.cel?.[x.g]?.m === 1
     const w = b.pesos[mega ? 2 : x.sh ? 1 : 0][p50 < b.cortes[0] ? 0 : p50 < b.cortes[1] ? 1 : 2]
     const soma = mega ? 0 : (tm.z ? b.tm.z : 0) + (tm.a ? b.tm.a : 0)
@@ -242,7 +247,7 @@
     if (!x) return null
     const r0 = rotular(pub, preverLinha(pub, x), x)
     const f0 = Math.exp(gradeFinal(pub, x))
-    const tb = termoReferencia(pub.vzb, x, r0.p50 * f0, { z: !!pk.tmElemental, a: pk.tmAoe === true || pk.tmAoe === 1 })
+    const tb = termoReferencia(pub.vzb, x, r0.p50 * f0, { z: !!pk.tmElemental, a: pk.tmAoe === true || pk.tmAoe === 1, pve: Number(pk.pve) > 0 ? Number(pk.pve) : null })
     const f = f0 * tb.f
     const r = f === 1 && !tb.soma ? r0 : { ...r0, p10: r0.p10 * f + tb.soma, p20: r0.p20 * f + tb.soma, p50: r0.p50 * f + tb.soma, p80: r0.p80 * f + tb.soma, p90: r0.p90 * f + tb.soma }
     const arred = (v) => (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))

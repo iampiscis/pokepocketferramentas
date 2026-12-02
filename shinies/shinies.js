@@ -49,7 +49,10 @@ const ICO = {
   troca: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
   coracao: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
   coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.6 0-2.8.9-2.8 2.1 0 2.8 5.6 1.6 5.6 4.3 0 1.2-1.2 2.1-2.8 2.1-1.2 0-2.3-.6-2.7-1.5M12 6v1.8M12 16.2V18"/>',
-  gema: '<path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>'
+  gema: '<path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>',
+  especie: '<circle cx="6.5" cy="10" r="1.8"/><circle cx="10" cy="5.8" r="1.8"/><circle cx="14" cy="5.8" r="1.8"/><circle cx="17.5" cy="10" r="1.8"/><path d="M12 11c-3 0-5.5 4-5.5 6.2 0 1.6 1.2 2.6 2.7 2.6 1.1 0 1.8-.6 2.8-.6s1.7.6 2.8.6c1.5 0 2.7-1 2.7-2.6 0-2.2-2.5-6.2-5.5-6.2z"/>',
+  tipo: '<path d="M12 3.5c3.2 4.1 6 6.7 6 10.2a6 6 0 0 1-12 0c0-3.5 2.8-6.1 6-10.2z"/>',
+  forma: '<path d="M12 3.2 19.5 7.5v9L12 20.8 4.5 16.5v-9z"/><path d="M12 8.5v7M8.8 10.2l6.4 3.6M15.2 10.2l-6.4 3.6"/>'
 }
 
 function el(tag, attrs = {}, filhos = []) {
@@ -114,29 +117,28 @@ function sprite(l) {
   return img
 }
 
-const padrao = () => ({ lado: 'todos', ordem: 'recentes', busca: '', notaMin: '', nivelMin: '', nivelMax: '', scoreMin: '', scorePvpMin: '', primeiroDono: false })
+const padrao = () => ({ lado: 'todos', ordem: 'recentes', jogador: '', especie: '', especieNome: '', tipo: '', forma: '', notaMin: '', scoreMin: '', scorePvpMin: '', primeiroDono: false })
 let f = padrao()
-try { f = { ...f, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') } } catch {}
+try { const { busca, nivelMin, nivelMax, ...salvo } = JSON.parse(localStorage.getItem(CHAVE) || '{}'); f = { ...f, ...salvo } } catch {}
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(f)) } catch {} }
-const lerNivel = (v) => { const t = String(v ?? '').trim(); const n = Number(t); return t && Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null }
 const lerNota = (v) => { const t = String(v ?? '').trim().replace(',', '.'); const n = Number(t); return t && n > 0 && n <= 10 ? n : null }
 const lerScore = (v) => { const t = String(v ?? '').trim(); const n = Number(t); return t && Number.isFinite(n) && n > 0 && n <= 1000 ? n : null }
-const nAtivos = () => [f.busca.trim(), lerNota(f.notaMin), lerNivel(f.nivelMin) || lerNivel(f.nivelMax), lerScore(f.scoreMin), lerScore(f.scorePvpMin), f.primeiroDono].filter(Boolean).length
+const ehMega = (l) => /^Mega /.test(String(l.nome || ''))
+const nAtivos = () => [f.especie, f.tipo, f.forma, f.jogador.trim(), lerNota(f.notaMin), lerScore(f.scoreMin), lerScore(f.scorePvpMin), f.primeiroDono].filter(Boolean).length
 
 function filtrar(linhas) {
-  const busca = normalizar(f.busca)
+  const jogador = normalizar(f.jogador)
   const nota = lerNota(f.notaMin)
-  const nMin = lerNivel(f.nivelMin)
-  const nMax = lerNivel(f.nivelMax)
   const scMin = lerScore(f.scoreMin)
   const pvpMin = lerScore(f.scorePvpMin)
   return linhas.filter((l) => (!scMin || scoreDe(l, 'pvp') >= scMin)
     && (!pvpMin || scoreDe(l, 'pvpJogo') >= pvpMin)
     && (!f.primeiroDono || primeiroDono(l))
-    && (!busca || normalizar(l.nome).includes(busca) || normalizar(l.dono).includes(busca))
-    && (!nota || notaDe(l) >= nota)
-    && (!nMin || Number(l.nv) >= nMin)
-    && (!nMax || Number(l.nv) <= nMax))
+    && (!f.especie || Number(l.sp) === Number(f.especie))
+    && (!f.tipo || (l.tipos || []).includes(f.tipo))
+    && (!f.forma || (f.forma === 'mega') === ehMega(l))
+    && (!jogador || normalizar(l.dono).includes(jogador))
+    && (!nota || notaDe(l) >= nota))
 }
 const ladoOk = (l) => f.lado === 'todos' || (f.lado === 'venda' ? !!l.an : !l.an)
 function ordenar(linhas) {
@@ -369,26 +371,72 @@ function segmentado(opcoes, atual, aoEscolher, rotulo, contagens = null) {
   return s
 }
 
+function contar(chave) {
+  const m = new Map()
+  for (const l of dados?.linhas || []) for (const k of [].concat(chave(l))) if (k != null && k !== '') m.set(k, (m.get(k) || 0) + 1)
+  return m
+}
+function campoEspecie() {
+  const ns = new Map()
+  for (const l of dados?.linhas || []) if (ehNum(l.sp) && !ns.has(Number(l.sp))) ns.set(Number(l.sp), l)
+  const cont = contar((l) => (ehNum(l.sp) ? Number(l.sp) : null))
+  const todas = [...ns.entries()].map(([sp, l]) => ({ sp, nome: String(l.nome || ''), chave: normalizar(l.nome), l, n: cont.get(sp) || 0 })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome))
+  const inp = el('input', { class: 'campo', type: 'search', placeholder: 'Espécie', 'aria-label': 'Espécie', autocomplete: 'off', spellcheck: 'false', value: f.especie ? f.especieNome : '' })
+  const menu = el('div', { class: 'sh-menu sh-esp-menu', role: 'listbox', 'aria-label': 'Espécies', hidden: true })
+  const caixa = el('div', { class: 'sh-esp' }, [el('label', { class: `busca sh-busca${f.especie ? ' ligado' : ''}` }, [el('span', { class: 'busca-ico', 'aria-hidden': 'true' }, [ico('especie')]), inp]), menu])
+  const escolher = (x) => { f.especie = x ? String(x.sp) : ''; f.especieNome = x ? x.nome : ''; mudar() }
+  const mostrar = () => {
+    const q = normalizar(inp.value)
+    const r = (q ? [...todas.filter((x) => x.chave.startsWith(q)), ...todas.filter((x) => !x.chave.startsWith(q) && x.chave.includes(q))] : todas).slice(0, 40)
+    menu.replaceChildren(...(r.length ? r.map((x) => {
+      const b = el('button', { type: 'button', role: 'option', class: 'sh-menu-op sh-esp-op', 'aria-selected': String(String(x.sp) === String(f.especie)) }, [el('span', { class: 'sh-esp-pk' }, [el('span', { class: 'sh-esp-img' }, [sprite(x.l)]), el('span', { text: x.nome })]), el('span', { class: 'sh-menu-n', text: fmt.format(x.n) })])
+      b.onclick = () => escolher(x)
+      return b
+    }) : [el('span', { class: 'sh-menu-sec', text: 'Nenhuma espécie na lista' })]))
+    menu.hidden = false
+  }
+  const fora = (e) => { if (!caixa.contains(e.target)) { menu.hidden = true; document.removeEventListener('pointerdown', fora) } }
+  inp.addEventListener('focus', () => { mostrar(); document.addEventListener('pointerdown', fora) })
+  inp.addEventListener('input', () => { if (!inp.value.trim() && f.especie) return escolher(null); mostrar() })
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { menu.hidden = true; return }
+    if (e.key === 'Enter') { e.preventDefault(); menu.querySelector('.sh-esp-op')?.click(); return }
+    if (e.key === 'ArrowDown') { e.preventDefault(); menu.querySelector('.sh-esp-op')?.focus() }
+  })
+  menu.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const ops = [...menu.querySelectorAll('.sh-esp-op')]
+    const k = ops.indexOf(document.activeElement)
+    if (e.key === 'ArrowUp' && k <= 0) return inp.focus()
+    ops[Math.min(ops.length - 1, k + (e.key === 'ArrowDown' ? 1 : -1))]?.focus()
+  })
+  return caixa
+}
+
 function painel(visiveis) {
-  const busca = el('input', { class: 'campo', type: 'search', placeholder: 'Pokémon ou jogador', 'aria-label': 'Buscar pokémon ou jogador', autocomplete: 'off', spellcheck: 'false', value: f.busca })
+  const busca = el('input', { class: 'campo', type: 'search', placeholder: 'Jogador', 'aria-label': 'Buscar jogador', autocomplete: 'off', spellcheck: 'false', value: f.jogador })
   let t = null
-  busca.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.busca = busca.value; salvar(); limite = POR_PAGINA; reg.pag = 0; pintarLista(); pintarRodapePainel() }, 220) })
-  const nota = campo({ valor: f.notaMin, placeholder: '3,5', rotulo: 'Nota mínima', ler: lerNota, aoMudar: (v) => { f.notaMin = v; mudar() } })
-  const nivel = (ponta) => campo({ valor: f[`nivel${ponta}`], placeholder: ponta === 'Min' ? 'de' : 'até', rotulo: `Nível ${ponta === 'Min' ? 'mínimo' : 'máximo'}`, modo: 'numeric', ler: lerNivel, aoMudar: (v) => { f[`nivel${ponta}`] = v; mudar() } })
-  const score = (k, rot) => campo({ valor: f[k], placeholder: '800', rotulo: rot, modo: 'numeric', ler: lerScore, aoMudar: (v) => { f[k] = v; mudar() } })
-  const dono = segmentado([['todos', 'Todos'], ['primeiro', 'Só 1º dono']], f.primeiroDono ? 'primeiro' : 'todos', (k) => { f.primeiroDono = k === 'primeiro'; mudar() }, 'Dono do shiny')
+  busca.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.jogador = busca.value; salvar(); limite = POR_PAGINA; reg.pag = 0; pintarLista(); pintarRodapePainel() }, 220) })
+  const nota = campo({ valor: f.notaMin, placeholder: '3,5', rotulo: 'Nota final mínima', ler: lerNota, aoMudar: (v) => { f.notaMin = v; mudar() } })
+  const score = (k, rot) => campo({ valor: f[k], placeholder: '700', rotulo: rot, modo: 'numeric', ler: lerScore, aoMudar: (v) => { f[k] = v; mudar() } })
+  const tipos = contar((l) => l.tipos || [])
+  const tipo = menuPilula({ classe: 'sh-tipo', icone: 'tipo', titulo: 'Tipo', valor: f.tipo, ligado: !!f.tipo, itens: [{ k: '', nome: 'Todos', rot: 'Todos' }, ...Object.keys(NOME_TIPO).filter((k) => tipos.has(k) || k === f.tipo).map((k) => ({ k, nome: NOME_TIPO[k], n: tipos.get(k) || 0 }))], escolher: (k) => { f.tipo = k; mudar() } })
+  const forma = segmentado([['', 'Todas'], ['normal', 'Normal'], ['mega', 'Mega']], f.forma, (k) => { f.forma = k; mudar() }, 'Forma')
+  const dono = segmentado([['todos', 'Todos'], ['primeiro', 'Só 1º']], f.primeiroDono ? 'primeiro' : 'todos', (k) => { f.primeiroDono = k === 'primeiro'; mudar() }, 'Dono do shiny')
   const limpar = el('button', { type: 'button', class: 'sh-limpar', text: 'Limpar filtros', disabled: !nAtivos() })
   limpar.onclick = () => { f = { ...padrao(), lado: f.lado, ordem: f.ordem }; mudar() }
   const ver = el('button', { type: 'button', class: 'botao pequeno sh-ver', text: `Ver ${fmt.format(visiveis)}` })
   ver.onclick = () => { aberto = false; pintar() }
   return el('div', { class: 'sh-painel', id: 'sh-painel' }, [
-    el('label', { class: 'busca pos-busca sh-busca' }, [el('span', { class: 'busca-ico', 'aria-hidden': 'true' }, [ico('busca')]), busca]),
+    el('div', { class: 'sh-buscas' }, [campoEspecie(), el('label', { class: 'busca sh-busca' }, [el('span', { class: 'busca-ico', 'aria-hidden': 'true' }, [ico('jogadores')]), busca])]),
     el('div', { class: 'sh-grupos' }, [
-      grupo('estrela', 'Nota final mínima', el('div', { class: 'sh-campos' }, [nota, el('small', { text: 'de 0 a 10' })])),
-      grupo('nivel', 'Nível', el('div', { class: 'sh-campos' }, [nivel('Min'), el('span', { class: 'sh-ate', text: '–' }), nivel('Max')])),
-      grupo('pvp', 'Score PvP acima de', el('div', { class: 'sh-campos' }, [score('scoreMin', 'Score PvP mínimo'), el('small', { text: 'de 0 a 1.000' })])),
-      grupo('pvp', 'Score PvE acima de', el('div', { class: 'sh-campos' }, [score('scorePvpMin', 'Score PvE mínimo'), el('small', { text: 'de 0 a 1.000' })])),
-      grupo('dono', 'Dono', dono)
+      grupo('tipo', 'Tipo', tipo),
+      grupo('forma', 'Forma', forma),
+      grupo('estrela', 'Nota final mínima', el('div', { class: 'sh-campos' }, [nota])),
+      grupo('pvp', 'Score PvP mínimo', el('div', { class: 'sh-campos' }, [score('scoreMin', 'Score PvP mínimo')])),
+      grupo('nivel', 'Score PvE mínimo', el('div', { class: 'sh-campos' }, [score('scorePvpMin', 'Score PvE mínimo')])),
+      grupo('dono', '1º dono', dono)
     ]),
     el('div', { class: 'sh-painel-pe' }, [limpar, ver])
   ])
@@ -401,11 +449,13 @@ function chipsAtivos() {
     b.onclick = () => { limpar(); mudar() }
     itens.push(b)
   }
-  if (f.busca.trim()) chip(`“${f.busca.trim()}”`, () => { f.busca = '' }, 'busca')
+  if (f.especie) chip(f.especieNome || 'Espécie', () => { f.especie = ''; f.especieNome = '' }, 'especie')
+  if (f.tipo) chip(NOME_TIPO[f.tipo] || f.tipo, () => { f.tipo = '' }, 'tipo')
+  if (f.forma) chip(f.forma === 'mega' ? 'Mega' : 'Sem Mega', () => { f.forma = '' }, 'forma')
+  if (f.jogador.trim()) chip(f.jogador.trim(), () => { f.jogador = '' }, 'jogadores')
   if (lerNota(f.notaMin)) chip(`Nota final ≥ ${f.notaMin}`, () => { f.notaMin = '' }, 'estrela')
-  if (lerNivel(f.nivelMin) || lerNivel(f.nivelMax)) chip(lerNivel(f.nivelMin) && lerNivel(f.nivelMax) ? `Nv ${f.nivelMin}–${f.nivelMax}` : lerNivel(f.nivelMin) ? `Nv ≥ ${f.nivelMin}` : `Nv ≤ ${f.nivelMax}`, () => { f.nivelMin = ''; f.nivelMax = '' }, 'nivel')
   if (lerScore(f.scoreMin)) chip(`PvP ≥ ${f.scoreMin}`, () => { f.scoreMin = '' }, 'pvp')
-  if (lerScore(f.scorePvpMin)) chip(`PvE ≥ ${f.scorePvpMin}`, () => { f.scorePvpMin = '' }, 'pvp')
+  if (lerScore(f.scorePvpMin)) chip(`PvE ≥ ${f.scorePvpMin}`, () => { f.scorePvpMin = '' }, 'nivel')
   if (f.primeiroDono) chip('1º dono', () => { f.primeiroDono = false }, 'dono')
   return itens.length ? el('div', { class: 'sh-chips' }, itens) : null
 }
