@@ -200,7 +200,10 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     if (!alvo) return
     alvo.setAttribute('aria-label', 'Ferramentas')
     alvo.dataset.ferr = ''
-    alvo.replaceChildren(link(ITENS[0]), ...SECOES_FERR.flatMap(([, nome, pags]) => [novoEl('span', 'nav-sec', nome), ...doGrupo(pags).map((it) => link(it))]))
+    alvo.classList.add('nav-compacta')
+    const curto = { 'posicionamento/': 'Posições', 'shinies/': 'Shinies', 'sorte/': 'Sorte' }
+    const bloco = (it, n) => { const a = link(it); a.classList.add('nav-bloco'); a.dataset.n = n; if (curto[it.p]) a.lastChild.textContent = curto[it.p]; a.title = it.n; return a }
+    alvo.replaceChildren(link(ITENS[0]), ...SECOES_FERR.flatMap(([, nome, pags]) => { const its = doGrupo(pags); return [novoEl('span', 'nav-sec', nome), ...its.map((it) => bloco(it, its.length))] }))
   }
   montarTopo(document.querySelector('.topo .secoes'))
   montarPainel(document.querySelector('.painel-menu nav'))
@@ -297,4 +300,39 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     cor.addEventListener('blur', sai)
   }
   if (iso && location.hash === '#apoie') abrir()
+})()
+
+;(() => {
+  const fonte = RAIZ_PP
+  const ABAS = { '#novidades': 'novidades', '#sugerir': 'sugerir', '#votacao': 'votacao' }
+  const isolado = document.documentElement.dataset.isolado
+  const acoes = isolado && document.querySelector('.topo .acoes-topo')
+  if (acoes && !acoes.querySelector('.nv-botao')) {
+    const b = document.createElement('a')
+    b.className = 'nv-botao'
+    b.href = `${isolado}#novidades`
+    b.setAttribute('aria-label', 'Novidades e sugestões')
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="nv-botao-txt">Novidades</span>'
+    acoes.insertBefore(b, acoes.querySelector('.coracao') || acoes.firstChild)
+  }
+  let modulo = null
+  const abrir = async (aba) => {
+    modulo ??= import(`${fonte}assets/novidades.js?v=1`)
+    try { (await modulo).abrir(aba) } catch { modulo = null }
+  }
+  const abaDe = (href) => { try { return ABAS[new URL(href, location.href).hash] || null } catch { return null } }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href*="#"]')
+    const aba = a && abaDe(a.href)
+    if (!aba) return
+    e.preventDefault()
+    abrir(aba)
+  }, true)
+  if (ABAS[location.hash]) abrir(ABAS[location.hash])
+  fetch(`${fonte}assets/novidades.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    const v = j?.versoes?.[0]?.versao
+    let visto = null
+    try { visto = localStorage.getItem('pp-novidades-visto') } catch {}
+    if (v && v !== visto) document.querySelectorAll('a[href$="#novidades"]').forEach((a) => a.classList.add('nv-tem-novo'))
+  }).catch(() => {})
 })()

@@ -1,0 +1,198 @@
+{
+ "versoes": [
+  {
+   "versao": "1.16",
+   "data": "2026-12-02",
+   "titulo": "Sugestões e filtros",
+   "itens": [
+    "Janela de novidades com espaço para sugestões",
+    "Filtros de espécie, tipo e forma na lista de shinies",
+    "Hunt provável também no pódio do Top farm",
+    "Puxar pokémon de um jogador no Editar cálculo da Hunt",
+    "Preço de mercado revisado na calculadora"
+   ]
+  },
+  {
+   "versao": "1.15",
+   "data": "2026-12-01",
+   "titulo": "Sortudos e Azarados",
+   "itens": [
+    "Página Sortudos & Azarados com top 20 e pódio",
+    "Cenas animadas com o personagem dos 3 primeiros",
+    "Selos de sortudo e azarado no perfil do jogador",
+    "Todos os shinies do mês, com quem capturou e dono atual",
+    "Botão Abrir na calculadora com o pokémon já preenchido"
+   ]
+  },
+  {
+   "versao": "1.14",
+   "data": "2026-12-01",
+   "titulo": "Bônus de XP na Hunt",
+   "itens": [
+    "Bônus de XP em percentual, como o jogo mostra",
+    "Colar bônus do jogo por print ou texto",
+    "Bônus ativos marcados sozinhos a partir da print",
+    "Top 10 do posicionamento em duas linhas de cinco"
+   ]
+  },
+  {
+   "versao": "1.13",
+   "data": "2026-11-30",
+   "titulo": "Ferramentas no celular",
+   "itens": [
+    "Todas as ferramentas adaptadas a telas de celular",
+    "Compras e vendas de pokémon e itens no mesmo período",
+    "Ficha mostra há quanto tempo Gemas e Coins foram lidos",
+    "Trocas entre contas do mesmo dono ficam fora do preço"
+   ]
+  },
+  {
+   "versao": "1.12",
+   "data": "2026-11-29",
+   "titulo": "Página Jogadores",
+   "itens": [
+    "Busca por nick com compras, vendas e shinies capturados",
+    "Ficha de treinador com outfit, time e resumo de gemas e coins",
+    "Rankings de coins, gemas, negociações e shinies",
+    "Link do perfil com prévia própria"
+   ]
+  },
+  {
+   "versao": "1.11",
+   "data": "2026-11-29",
+   "titulo": "Onde caçar",
+   "itens": [
+    "Nova ferramenta Onde caçar com ritmo, captura, shiny e drops",
+    "Conta com bike, Z-Move, AoE e tipo do dia",
+    "Ligada à calculadora de Nível",
+    "Link curto com prévia do cálculo"
+   ]
+  },
+  {
+   "versao": "1.10",
+   "data": "2026-11-29",
+   "titulo": "Visual novo e leitor",
+   "itens": [
+    "Visual novo na calculadora e no Nível",
+    "Ficha de avaliação ao tocar no pokémon do posicionamento",
+    "Leitura de print acerta qualidade, refino e espécies de mesmo nome",
+    "Transição suave entre as páginas",
+    "Tier no início da temporada usa o top 500 do ranqueado"
+   ]
+  },
+  {
+   "versao": "1.9",
+   "data": "2026-11-28",
+   "titulo": "Calculadora mais clara",
+   "itens": [
+    "Gemas e coins no topo com selo da moeda que rende mais",
+    "Z-Move e AoE separados, com tipo e categoria automáticos",
+    "Velocidade fora do refino, como no jogo",
+    "Filtro por vários pokémon no posicionamento",
+    "Top farm e Shinies atualizados ao vivo"
+   ]
+  },
+  {
+   "versao": "1.8",
+   "data": "2026-11-27",
+   "titulo": "Top farm e Shinies 24h",
+   "itens": [
+    "Top farm com os 100 jogadores que mais farmam",
+    "XP/h, coins/h, hunt e pokémon de cada jogador",
+    "Pódio animado dos 3 primeiros",
+    "Página Shinies 24h com destaque dos novos",
+    "Ferramentas organizadas em seções"
+   ]
+  },
+  {
+   "versao": "1.7",
+   "data": "2026-11-27",
+   "titulo": "Posicionamento ampliado",
+   "itens": [
+    "Formações do top 200 abaixo das 10 melhores",
+    "Busca por jogador ou guild no posicionamento",
+    "Link de cada formação com prévia do time",
+    "Caixinha shiny na busca do Monte seu time",
+    "Botão Apoie com Gengar que Mega Evolui"
+   ]
+  },
+  {
+   "versao": "1.6",
+   "data": "2026-11-26",
+   "titulo": "Passivas e Monte seu time",
+   "itens": [
+    "Página de Passivas do PvP com animação no tabuleiro",
+    "Monte seu time com luta por rodadas e peças arrastáveis",
+    "Time inimigo editável e link copiável",
+    "Página inicial das ferramentas em carrossel"
+   ]
+  },
+  {
+   "versao": "1.5",
+   "data": "2026-11-26",
+   "titulo": "Posicionamento dos top",
+   "itens": [
+    "Tier PvP pelo uso real do top 100 e pela força",
+    "Posicionamento dos top com tabuleiro, alcance e tag da guild",
+    "Leitura de print do Mercado, do cartão de preço e da ficha",
+    "Ferramentas reunidas em um site próprio"
+   ]
+  },
+  {
+   "versao": "1.4",
+   "data": "2026-11-25",
+   "titulo": "Preço de mercado",
+   "itens": [
+    "Preço de mercado na calculadora, inclusive para shiny e mega",
+    "Preço em Coins para pokémon não shiny",
+    "Preço ao vivo, atualizado com a página aberta",
+    "IVs estimados quando a print não traz os números",
+    "Aviso quando a print não traz tudo"
+   ]
+  },
+  {
+   "versao": "1.3",
+   "data": "2026-11-22",
+   "titulo": "Calculadora de Nível",
+   "itens": [
+    "Calculadora de Nível no novo menu Ferramentas",
+    "Tier PvP em raias com ficha nova",
+    "Recorte Mestre+ atualizado de hora em hora",
+    "Calculadora e tier melhores no celular"
+   ]
+  },
+  {
+   "versao": "1.2",
+   "data": "2026-11-20",
+   "titulo": "Tier PvP shiny",
+   "itens": [
+    "Tier PvP só com shinies e cada forma separada",
+    "Meta diário pelas partidas do top 500 do ranqueado",
+    "Ficha de cada pokémon dentro do tier",
+    "Selo de tier na calculadora"
+   ]
+  },
+  {
+   "versao": "1.1",
+   "data": "2026-11-20",
+   "titulo": "Calculadora Pokémon online",
+   "itens": [
+    "Calculadora com dados do jogo atualizados todo dia",
+    "Leitura por print com mega, shiny, nível alto e Z-Move",
+    "Resultado fixo no topo da tela",
+    "Link curto com prévia ao compartilhar"
+   ]
+  },
+  {
+   "versao": "1.0",
+   "data": "2026-11-19",
+   "titulo": "Site no ar",
+   "itens": [
+    "Página do PokePocket com download e vídeo",
+    "Passo a passo visual de instalação",
+    "Seção de créditos e apoio",
+    "Contador de downloads"
+   ]
+  }
+ ]
+}

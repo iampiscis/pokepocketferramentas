@@ -208,7 +208,10 @@
     const mega = t?.m === 1
     const comPve = !mega && x.sh && tm.pve > 0 && t?.k != null && b.pesosPve
     const w = comPve ? b.pesosPve[faixa] : b.pesos[mega ? (x.sh && b.pesos.length > 3 ? 3 : 2) : x.sh ? 1 : 0][faixa]
-    const soma = mega ? 0 : (tm.z ? b.tm.z : 0) + (tm.a ? b.tm.a : 0)
+    const tz = tm.z ? 1 : 0
+    const ta = tm.a ? 1 : 0
+    const ff = b.tmFator
+    const soma = !ff ? (mega ? 0 : tz * b.tm.z + ta * b.tm.a) : !mega ? ff.n * (tz * b.tm.z + ta * b.tm.a) : !x.sh ? ff.mn * (tz * b.tm.z + ta * b.tm.a) : ff.ms * ((tz - ff.pz) * b.tm.z + (ta - ff.pa) * b.tm.a)
     if (!(justo > 0) || !(w > 0)) return { f: 1, soma, justo }
     const r = LN(p50 / justo)
     const c = Math.abs(r) > b.teto ? Math.sign(r) * b.teto - r : 0

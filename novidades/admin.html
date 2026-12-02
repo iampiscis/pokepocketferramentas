@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Sugestões recebidas</title>
+  <link rel="icon" href="../assets/icone.png" />
+  <link rel="stylesheet" href="../assets/ferramentas.css?v=20261202b" />
+  <link rel="stylesheet" href="../calculadora/calc.css?v=20261130a" />
+  <link rel="stylesheet" href="../assets/novidades.css?v=1" />
+  <style>
+    .adm { width: min(900px, calc(100% - 32px)); margin: 24px auto 60px; display: grid; align-content: start; gap: 16px; }
+    .adm h1 { font-family: var(--display, inherit); }
+    .adm h1 { margin: 0; font-size: 24px; color: #fff3df; }
+    .adm-chave { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+    .adm-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+    .adm-filtros button { padding: 8px 14px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 800; color: var(--suave); background: rgba(255, 233, 163, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.14); }
+    .adm-filtros button[aria-pressed="true"] { color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); box-shadow: none; }
+    .adm-lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .adm-item { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 233, 163, 0.03); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.08); }
+    .adm-item p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #fff3df; font-size: 15px; line-height: 1.45; }
+    .adm-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--apagado); }
+    .adm-meta b { color: var(--suave); }
+    .adm-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .adm-acoes input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 233, 163, 0.2); font: inherit; font-size: 14px; color: #fff3df; background: rgba(11, 6, 8, 0.6); }
+    .adm-acoes button { padding: 8px 12px; border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; color: var(--suave); background: rgba(255, 233, 163, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.14); }
+    .adm-acoes button.pub { color: #2a1a12; background: linear-gradient(180deg, #ffe9a3, #e2a93f); box-shadow: none; }
+    .adm-acoes button.apaga { color: var(--vermelho); }
+    .adm-acoes button.apaga.confirma { color: #fff; background: #b91c1c; box-shadow: none; }
+    .adm-acoes button:disabled { opacity: 0.5; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="ceu" aria-hidden="true"></div>
+  <main class="adm">
+    <h1>Sugestões recebidas</h1>
+    <form id="chave-form" class="nv-cartao adm-chave">
+      <label class="nv-campo"><span>Chave</span><input id="chave" type="password" autocomplete="current-password" required /></label>
+      <button class="botao pequeno" type="submit">Entrar</button>
+    </form>
+    <div id="area" hidden>
+      <div class="adm-filtros" role="group" aria-label="Filtrar">
+        <button type="button" data-estado="nova" aria-pressed="true">Novas</button>
+        <button type="button" data-estado="publicada" aria-pressed="false">Em votação</button>
+        <button type="button" data-estado="arquivada" aria-pressed="false">Arquivadas</button>
+        <button type="button" data-estado="todas" aria-pressed="false">Todas</button>
+        <button type="button" id="sair" aria-pressed="false">Sair</button>
+      </div>
+      <p id="status" class="nv-status" role="status" aria-live="polite"></p>
+      <ol id="lista" class="adm-lista"></ol>
+    </div>
+  </main>
+  <script type="module">
+    const API = 'https://pokepocket-sugestoes.piscis.workers.dev'
+    const CHAVE = 'pp-sugestoes-adm'
+    const $ = (id) => document.getElementById(id)
+    let chave = ''
+    let estado = 'nova'
+    try { chave = localStorage.getItem(CHAVE) || '' } catch {}
+    const status = (t, tipo = '') => { $('status').textContent = t; $('status').className = `nv-status${tipo ? ' ' + tipo : ''}` }
+    const chamar = async (caminho, corpo) => {
+      const r = await fetch(API + caminho, { method: corpo ? 'POST' : 'GET', headers: { authorization: `Bearer ${chave}`, ...(corpo ? { 'content-type': 'application/json' } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined })
+      if (r.status === 401) { sair(); throw new Error('chave errada') }
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.erro || `erro ${r.status}`)
+      return j
+    }
+    const quando = (ms) => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    const nomes = { nova: 'nova', publicada: 'em votação', arquivada: 'arquivada' }
+    function cartao(s) {
+      const li = document.createElement('li')
+      li.className = 'adm-item'
+      const p = document.createElement('p')
+      p.textContent = s.texto
+      const meta = document.createElement('div')
+      meta.className = 'adm-meta'
+      const campos = [['', quando(s.em)], ['Nick', s.nick], ['Veio de', s.pagina], ['', nomes[s.estado] || s.estado], s.estado === 'publicada' ? ['Votos', String(s.votos ?? 0)] : null, s.titulo ? ['Título', s.titulo] : null]
+      for (const c of campos) {
+        if (!c || !c[1]) continue
+        const sp = document.createElement('span')
+        if (c[0]) { const b = document.createElement('b'); b.textContent = c[0] + ': '; sp.append(b) }
+        sp.append(c[1])
+        meta.append(sp)
+      }
+      const acoes = document.createElement('div')
+      acoes.className = 'adm-acoes'
+      const botao = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', () => fn(b)); acoes.append(b); return b }
+      const agir = async (b, acao, extra = {}) => {
+        acoes.querySelectorAll('button').forEach((x) => { x.disabled = true })
+        try { await chamar('/admin/acao', { id: s.id, acao, ...extra }); status('Feito', 'ok'); carregar() } catch (e) { status(e.message, 'erro'); acoes.querySelectorAll('button').forEach((x) => { x.disabled = false }) }
+      }
+      if (s.estado !== 'publicada') {
+        const titulo = document.createElement('input')
+        titulo.maxLength = 80
+        titulo.placeholder = 'Título para votação'
+        titulo.value = s.titulo || s.texto.replace(/\s+/g, ' ').slice(0, 60)
+        acoes.append(titulo)
+        botao('Pôr em votação', 'pub', (b) => { const t = titulo.value.trim(); if (t.length < 3) { status('Título com 3 letras ou mais', 'erro'); titulo.focus(); return } agir(b, 'publicar', { titulo: t }) })
+      }
+      if (s.estado === 'nova') botao('Arquivar', '', (b) => agir(b, 'arquivar'))
+      if (s.estado !== 'nova') botao('Voltar para novas', '', (b) => agir(b, 'restaurar'))
+      botao('Apagar', 'apaga', (b) => { if (!b.classList.contains('confirma')) { b.classList.add('confirma'); b.textContent = 'Confirmar apagar'; setTimeout(() => { b.classList.remove('confirma'); b.textContent = 'Apagar' }, 4000); return } agir(b, 'apagar') })
+      li.append(p, meta, acoes)
+      return li
+    }
+    async function carregar() {
+      status('Carregando')
+      try {
+        const j = await chamar(`/admin/lista?estado=${estado}`)
+        const itens = j.itens || []
+        $('lista').replaceChildren(...itens.map(cartao))
+        status(itens.length ? `${itens.length} ${itens.length === 1 ? 'sugestão' : 'sugestões'}` : 'Nada aqui')
+      } catch (e) { status(e.message, 'erro') }
+    }
+    function sair() {
+      chave = ''
+      try { localStorage.removeItem(CHAVE) } catch {}
+      $('area').hidden = true
+      $('chave-form').hidden = false
+    }
+    function entrar() {
+      $('chave-form').hidden = true
+      $('area').hidden = false
+      carregar()
+    }
+    $('chave-form').addEventListener('submit', (e) => {
+      e.preventDefault()
+      chave = $('chave').value.trim()
+      if (!chave) return
+      try { localStorage.setItem(CHAVE, chave) } catch {}
+      $('chave').value = ''
+      entrar()
+    })
+    document.querySelectorAll('[data-estado]').forEach((b) => b.addEventListener('click', () => {
+      estado = b.dataset.estado
+      document.querySelectorAll('[data-estado]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      carregar()
+    }))
+    $('sair').addEventListener('click', sair)
+    if (chave) entrar()
+  </script>
+</body>
+</html>
