@@ -46,6 +46,19 @@
     .adm-rede button.confirma { color: #fff; background: #b91c1c; box-shadow: none; }
     .adm-pub { padding: 10px 12px; border-radius: 10px; background: rgba(11, 6, 8, 0.45); }
     .adm-pub b { display: block; margin-bottom: 2px; font-size: 12.5px; color: var(--suave); }
+    .adm-filtros[hidden] { display: none; }
+    .adm-abas { padding-bottom: 12px; border-bottom: 1px solid rgba(255, 233, 163, 0.1); }
+    .adm-abas #sair { margin-left: auto; }
+    .adm-links { display: grid; gap: 4px; font-size: 13.5px; }
+    .adm-links a { color: #7dd3fc; overflow-wrap: anywhere; }
+    .adm-ctx { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 12px; border-radius: 10px; background: rgba(11, 6, 8, 0.45); font-size: 13px; color: #fff3df; }
+    .adm-ctx b { color: var(--suave); }
+    .adm-prints { display: flex; flex-wrap: wrap; gap: 8px; }
+    .adm-prints button { width: 132px; height: 92px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: zoom-in; font: inherit; font-size: 12px; color: var(--apagado); background: rgba(11, 6, 8, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.14); }
+    .adm-prints img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .adm-zoom { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(5, 3, 4, 0.9); cursor: zoom-out; }
+    .adm-zoom[hidden] { display: none; }
+    .adm-zoom img { max-width: 100%; max-height: calc(100vh - 48px); border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 233, 163, 0.2); }
   </style>
 </head>
 <body>
@@ -57,23 +70,36 @@
       <button class="botao pequeno" type="submit">Entrar</button>
     </form>
     <div id="area" hidden>
-      <div class="adm-filtros" role="group" aria-label="Filtrar">
+      <div class="adm-filtros adm-abas" role="group" aria-label="Seção">
+        <button type="button" data-modo="sug" aria-pressed="true">Sugestões</button>
+        <button type="button" data-modo="rel" aria-pressed="false">Relatos de preço</button>
+        <button type="button" id="sair" aria-pressed="false">Sair</button>
+      </div>
+      <div id="f-sug" class="adm-filtros" role="group" aria-label="Filtrar sugestões">
         <button type="button" data-estado="nova" aria-pressed="true">Novas</button>
         <button type="button" data-estado="publicada" aria-pressed="false">Em votação</button>
         <button type="button" data-estado="arquivada" aria-pressed="false">Arquivadas</button>
         <button type="button" data-estado="todas" aria-pressed="false">Todas</button>
-        <button type="button" id="sair" aria-pressed="false">Sair</button>
+      </div>
+      <div id="f-rel" class="adm-filtros" role="group" aria-label="Filtrar relatos" hidden>
+        <button type="button" data-rel="novo" aria-pressed="true">Novos</button>
+        <button type="button" data-rel="resolvido" aria-pressed="false">Resolvidos</button>
+        <button type="button" data-rel="arquivado" aria-pressed="false">Arquivados</button>
       </div>
       <p id="status" class="nv-status" role="status" aria-live="polite"></p>
       <ol id="lista" class="adm-lista"></ol>
     </div>
   </main>
+  <div id="zoom" class="adm-zoom" hidden><img alt="Print do relato" /></div>
   <script type="module">
     const API = 'https://pokepocket-sugestoes.piscis.workers.dev'
     const CHAVE = 'pp-sugestoes-adm'
     const $ = (id) => document.getElementById(id)
     let chave = ''
     let estado = 'nova'
+    let modo = 'sug'
+    let estadoRel = 'novo'
+    let blobs = []
     try { chave = localStorage.getItem(CHAVE) || '' } catch {}
     const status = (t, tipo = '') => { $('status').textContent = t; $('status').className = `nv-status${tipo ? ' ' + tipo : ''}` }
     const chamar = async (caminho, corpo) => {
@@ -176,8 +202,93 @@
       li.append(p, meta, ...extra, ...(edita ? [edita] : []), acoes)
       return li
     }
+    const nomesRel = { novo: 'novo', resolvido: 'resolvido', arquivado: 'arquivado' }
+    const resumo = (v) => { const t = typeof v === 'object' ? JSON.stringify(v) : String(v); return t.length > 80 ? t.slice(0, 79) + '…' : t }
+    async function verPrint(id, i) {
+      const r = await fetch(`${API}/admin/relato-print?id=${id}&i=${i}`, { headers: { authorization: `Bearer ${chave}` } })
+      if (r.status === 401) { sair(); throw new Error('chave errada') }
+      if (!r.ok) throw new Error(`erro ${r.status}`)
+      const u = URL.createObjectURL(await r.blob())
+      blobs.push(u)
+      return u
+    }
+    function cartaoRelato(s) {
+      const li = document.createElement('li')
+      li.className = 'adm-item'
+      const meta = document.createElement('div')
+      meta.className = 'adm-meta'
+      for (const c of [['', quando(s.em)], ['Nick', s.nick], ['Veio de', s.pagina], ['', nomesRel[s.estado] || s.estado]]) {
+        if (!c[1]) continue
+        const sp = document.createElement('span')
+        if (c[0]) { const b = document.createElement('b'); b.textContent = c[0] + ': '; sp.append(b) }
+        sp.append(c[1])
+        meta.append(sp)
+      }
+      const p = document.createElement('p')
+      p.textContent = s.texto
+      const extra = []
+      const links = (s.links || []).filter((l) => /^https?:\/\//i.test(l))
+      if (links.length) {
+        const box = document.createElement('div')
+        box.className = 'adm-links'
+        for (const l of links) { const a = document.createElement('a'); a.href = l; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = l; box.append(a) }
+        extra.push(box)
+      }
+      if (s.contexto && typeof s.contexto === 'object') {
+        const pares = Object.entries(s.contexto).filter(([, v]) => v !== null && v !== undefined && v !== '').slice(0, 12)
+        if (pares.length) {
+          const box = document.createElement('div')
+          box.className = 'adm-ctx'
+          for (const [k, v] of pares) { const sp = document.createElement('span'); const b = document.createElement('b'); b.textContent = k + ': '; sp.append(b, resumo(v)); box.append(sp) }
+          extra.push(box)
+        }
+      }
+      if (s.nprints) {
+        const box = document.createElement('div')
+        box.className = 'adm-prints'
+        for (let i = 0; i < s.nprints; i++) {
+          const b = document.createElement('button')
+          b.type = 'button'
+          b.textContent = 'Carregando'
+          b.setAttribute('aria-label', `Abrir print ${i + 1}`)
+          box.append(b)
+          verPrint(s.id, i).then((u) => {
+            const img = document.createElement('img')
+            img.src = u
+            img.alt = `Print ${i + 1}`
+            b.replaceChildren(img)
+            b.addEventListener('click', () => { $('zoom').querySelector('img').src = u; $('zoom').hidden = false })
+          }).catch(() => { b.textContent = 'Falhou' })
+        }
+        extra.push(box)
+      }
+      const acoes = document.createElement('div')
+      acoes.className = 'adm-acoes'
+      const botao = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (cls) b.className = cls; b.addEventListener('click', () => fn(b)); acoes.append(b); return b }
+      const agir = async (acao) => {
+        acoes.querySelectorAll('button').forEach((x) => { x.disabled = true })
+        try { await chamar('/admin/relato-acao', { id: s.id, acao }); status('Feito', 'ok'); carregar() } catch (e) { status(e.message, 'erro'); acoes.querySelectorAll('button').forEach((x) => { x.disabled = false }) }
+      }
+      if (s.estado !== 'resolvido') botao('Resolver', 'pub', () => agir('resolver'))
+      if (s.estado !== 'arquivado') botao('Arquivar', '', () => agir('arquivar'))
+      if (s.estado !== 'novo') botao('Voltar para novos', '', () => agir('reabrir'))
+      botao('Apagar', 'apaga', (b) => { if (!b.classList.contains('confirma')) { b.classList.add('confirma'); b.textContent = 'Confirmar apagar'; setTimeout(() => { b.classList.remove('confirma'); b.textContent = 'Apagar' }, 4000); return } agir('apagar') })
+      li.append(meta, p, ...extra, acoes)
+      return li
+    }
     async function carregar() {
       status('Carregando')
+      blobs.forEach((u) => URL.revokeObjectURL(u))
+      blobs = []
+      if (modo === 'rel') {
+        try {
+          const j = await chamar(`/admin/relatos?estado=${estadoRel}`)
+          const itens = j.itens || []
+          $('lista').replaceChildren(...itens.map(cartaoRelato))
+          status(itens.length ? `${itens.length} ${itens.length === 1 ? 'relato' : 'relatos'}` : 'Nada aqui')
+        } catch (e) { status(e.message, 'erro') }
+        return
+      }
       try {
         const j = await chamar(`/admin/lista?estado=${estado}`)
         const itens = j.itens || []
@@ -209,6 +320,22 @@
       document.querySelectorAll('[data-estado]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
       carregar()
     }))
+    document.querySelectorAll('[data-rel]').forEach((b) => b.addEventListener('click', () => {
+      estadoRel = b.dataset.rel
+      document.querySelectorAll('[data-rel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      carregar()
+    }))
+    document.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
+      modo = b.dataset.modo
+      document.querySelectorAll('[data-modo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      $('f-sug').hidden = modo !== 'sug'
+      $('f-rel').hidden = modo !== 'rel'
+      $('lista').replaceChildren()
+      carregar()
+    }))
+    const fecharZoom = () => { $('zoom').hidden = true; $('zoom').querySelector('img').removeAttribute('src') }
+    $('zoom').addEventListener('click', fecharZoom)
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('zoom').hidden) fecharZoom() })
     $('sair').addEventListener('click', sair)
     if (chave) entrar()
   </script>

@@ -546,6 +546,7 @@ async function calcular() {
   $('detalhes').hidden = false
   st.ultimoPreco = [pkH, rh, pkS, rs]
   pintarPreco(seq, pkH, rh, pkS, rs)
+  if (!st.pokemonVisto) { st.pokemonVisto = true; dispatchEvent(new Event('pp-calc-pokemon')) }
 }
 
 function limparTudo() {
@@ -1548,6 +1549,46 @@ async function iniciar() {
   try { localStorage.removeItem('pokepocket-calc') } catch {}
   const doLink = location.hash.replace(/^#/, '')
   if (doLink) aplicarCodigo(doLink)
+}
+
+window.ppCalc = {
+  temPokemon: () => !!st.pokemonVisto,
+  link() {
+    if (!st.hoje) return ''
+    gravarEstado()
+    return location.href
+  },
+  async contexto() {
+    const s = st.res?.s
+    if (!st.sim || !s) return null
+    const pk = pkDe(st.sim)
+    const n = (v, d = 3) => (ehNum(v) ? Number(Number(v).toFixed(d)) : null)
+    const tres = (o) => (o && ehNum(o.justo) ? { rapido: n(o.rapido, 0), justo: n(o.justo, 0), esperar: n(o.esperar, 0) } : null)
+    let p = null
+    try { p = await comPrazo(precoDe(pk, s), 4000) } catch {}
+    const gem = tres(p?.gemas)
+    const coin = pk.shiny ? null : tres(p?.coins)
+    return {
+      especie: String(s.nome || '').slice(0, 40),
+      speciesId: pk.speciesId,
+      shiny: !!pk.shiny,
+      nivel: pk.level,
+      nota: n(s.nota),
+      potencia: pk.potencia,
+      qualidade: n(pk.quality),
+      zmove: pk.tmElemental || null,
+      refino: somaRefino(pk.refino),
+      scorePvp: n(s.score?.pvp, 0),
+      scorePve: n(s.score?.pve, 0),
+      moeda: gem && coin ? 'gemas e coins' : gem ? 'gemas' : null,
+      preco: gem || coin ? { gemas: gem, coins: coin } : null,
+      erroPreco: p?.erro ? String(p.erro).slice(0, 120) : null,
+      vendas: ehNum(p?.vendas) ? Number(p.vendas) : null,
+      confianca: n(p?.confianca, 0),
+      versaoModelo: p?.versaoModelo ? String(p.versaoModelo).slice(0, 40) : null,
+      simulando: !!st.hoje && JSON.stringify(pkDe(st.hoje)) !== JSON.stringify(pk)
+    }
+  }
 }
 
 ligarEventos()
