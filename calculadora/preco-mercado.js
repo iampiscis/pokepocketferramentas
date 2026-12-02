@@ -23,7 +23,8 @@
   }
 
   function linha(pub, pk, moeda) {
-    const sp = Number(pk?.speciesId)
+    const sp0 = Number(pk?.speciesId)
+    const sp = pub.alias?.[sp0] ?? sp0
     const esp = Number.isFinite(sp) ? pub.esp[sp] : null
     if (!esp) return null
     const sh = pk.shiny ? 1 : 0
