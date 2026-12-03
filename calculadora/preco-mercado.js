@@ -220,7 +220,7 @@
   }
 
   function termoReferencia(b, x, p50, tm = {}) {
-    if (!b || !x?.orb || !(p50 > 0)) return { f: 1, soma: 0, justo: null }
+    if (!b || !x?.orb || !(p50 > 0)) return { f: 1, justo: null }
     const faixa = p50 < b.cortes[0] ? 0 : p50 < b.cortes[1] ? 1 : 2
     const cel = celulaReferencia(b, x, tm.pve, faixa)
     const justo = cel ? cel.justo : null
@@ -228,15 +228,37 @@
     const mega = t?.m === 1
     const comPve = !mega && x.sh && tm.pve > 0 && t?.k != null && b.pesosPve
     const w = comPve ? b.pesosPve[faixa] : b.pesos[mega ? (x.sh && b.pesos.length > 3 ? 3 : 2) : x.sh ? 1 : 0][faixa]
-    const tz = tm.z ? 1 : 0
-    const ta = tm.a ? 1 : 0
-    const ff = b.tmFator
-    const soma = !ff ? (mega ? 0 : tz * b.tm.z + ta * b.tm.a) : !mega ? ff.n * (tz * b.tm.z + ta * b.tm.a) : !x.sh ? ff.mn * (tz * b.tm.z + ta * b.tm.a) : ff.ms * ((tz - ff.pz) * b.tm.z + (ta - ff.pa) * b.tm.a)
-    if (!(justo > 0) || !(w > 0)) return { f: 1, soma, justo }
+    if (!(justo > 0) || !(w > 0)) return { f: 1, justo }
     const r = LN(p50 / justo)
     const c = Math.abs(r) > b.teto ? Math.sign(r) * b.teto - r : 0
     const d = cel.peso * Math.max(-b.max, Math.min(b.max, c + w * (-r - c)))
-    return { f: Math.exp(d), soma, justo }
+    return { f: Math.exp(d), justo }
+  }
+
+  function itensConsumidos(b, x, tm = {}, cambio = 1) {
+    const ff = b?.tmFator
+    if (!ff || !b.tm || !x || !Number.isFinite(ff.k)) return { tm: 0, part: null }
+    const nativo = x.orb ? 1 : cambio > 0 ? cambio : 0
+    const custos = [0, ff.k * b.tm.z, ff.k * b.tm.a, ff.k * (b.tm.z + b.tm.a)]
+    return {
+      tm: nativo * custos[(tm.z ? 1 : 0) + (tm.a ? 2 : 0)],
+      part: x.orb && x.sh && x.attr?.mega && Array.isArray(ff.ms) ? { p: ff.ms, custos } : null
+    }
+  }
+
+  function semTm(y, part) {
+    if (!part || !(y > 0) || !(part.p[1] + part.p[2] + part.p[3] > 0)) return y
+    const alvo = LN(y)
+    let lo = 0
+    let hi = y
+    for (let i = 0; i < 60; i++) {
+      const m = (lo + hi) / 2
+      let s = 0
+      for (let k = 0; k < 4; k++) if (part.p[k] > 0) s += part.p[k] * LN(m + part.custos[k])
+      if (s > alvo) hi = m
+      else lo = m
+    }
+    return (lo + hi) / 2
   }
 
   function iguaisDasCelulas(cel, L, nota, passo) {
@@ -326,6 +348,18 @@
     return Number.isFinite(lmin) && LN(Math.max(1, lv)) < lmin ? Math.exp(lmin) : null
   }
 
+  const NIVEL_MEGA = { escopo: 'sh', passo: 0.2 }
+  function niveisAcima(x, lmax) {
+    const e = NIVEL_MEGA.escopo
+    if (!e || !x.attr?.mega || (e === 'sh' && !x.sh)) return []
+    const L0 = LN(Math.max(1, x.lv))
+    const fim = Number.isFinite(lmax) ? lmax : 9
+    const out = []
+    for (let k = Math.floor(L0 / NIVEL_MEGA.passo) + 1; k * NIVEL_MEGA.passo < fim; k++) out.push(Math.exp(k * NIVEL_MEGA.passo))
+    if (fim > L0) out.push(Math.exp(fim))
+    return out
+  }
+
   function bandaRotulo(p50, orb, sh) {
     if (orb) return sh ? 'sh' : p50 < 20 ? 'a' : p50 < 150 ? 'b' : 'c'
     return p50 < 1e8 ? 'a' : 'c'
@@ -340,36 +374,50 @@
     return { ...r, p10: Math.min(r.p10 * Math.exp(q[1]), p20), p20, p50, p80, p90: Math.max(r.p90 * Math.exp(q[1]), p80) }
   }
 
-  const FORMAS = { peso: 0.25, pesoFora: 1 }
+  const FORMAS = { eps: 0.23, peso: 0.25, pesoFora: 1 }
   const foraDaFaixa = (nota, faixa) => !Array.isArray(faixa) || !Number.isFinite(faixa[1]) || (nota != null && nota > faixa[1] + LOCAL_FAIXA.folga)
-  const fatorFormas = (p50, pre, fora = false) => (pre > p50 && p50 > 0 ? (pre / p50) ** (fora ? FORMAS.pesoFora : FORMAS.peso) : 1)
+  const antesDe = (q, s) => q !== s && q.depois.includes(s.sp)
 
-  function maiorPreEvolucao(pub, pk, moeda, x) {
-    if (!x.sh || !Array.isArray(pk.preEvolucoes)) return null
-    const fam = pub.esp[x.sp][0]
-    const formas = new Map()
-    for (const f of pk.preEvolucoes) {
-      const sp = pub.alias?.[f?.speciesId] ?? Number(f?.speciesId)
-      if (sp === x.sp || pub.esp[sp]?.[0] !== fam || f.nota == null || !Number.isFinite(Number(f.nota))) continue
-      if (!formas.has(sp) || Number(f.speciesId) === sp) formas.set(sp, Number(f.nota))
+  function regraFormas(nos, s, fora = false, eps = FORMAS.eps) {
+    if (!s.sh || !(s.m > 0)) return s.m
+    let alvo = 0
+    for (const q of nos) if (q.m > 0 && antesDe(q, s)) alvo = Math.max(alvo, q.m * (q.pw > 0 && s.pw > q.pw ? (s.pw / q.pw) ** eps : 1))
+    return alvo > s.m ? s.m * (alvo / s.m) ** (fora ? FORMAS.pesoFora : FORMAS.peso) : s.m
+  }
+
+  function nosDaFamilia(lista, sp, origem, canonica, familia) {
+    const fam = familia(sp)
+    const nos = new Map()
+    for (const f of lista) {
+      const c = canonica(Number(f?.speciesId))
+      if (c == null || familia(c) !== fam || f.nota == null || !Number.isFinite(Number(f.nota))) continue
+      const pref = Number(f.speciesId) === Number(origem) ? 2 : Number(f.speciesId) === c ? 1 : 0
+      if (nos.has(c) && nos.get(c).pref >= pref) continue
+      nos.set(c, { sp: c, pref, nota: Number(f.nota), pw: Number(f.poder) > 0 ? Number(f.poder) : 0, depois: (Array.isArray(f.depois) ? f.depois : []).map((d) => canonica(Number(d))).filter((d) => d != null) })
     }
-    let maior = null
-    for (const [sp, nota] of formas) {
-      const r = preverBruto(pub, { ...pk, speciesId: sp, nota, preEvolucoes: null }, moeda)
-      if (r && (maior == null || r.p50 > maior)) maior = r.p50
-    }
-    return maior
+    return nos.has(sp) ? [...nos.values()] : null
+  }
+
+  function fatorFormas(pub, pk, moeda, x, r) {
+    if (!x.sh || !Array.isArray(pk.formas) || !(r.p50 > 0)) return 1
+    const nos = nosDaFamilia(pk.formas, x.sp, pk.origem, (id) => (pub.esp[pub.alias?.[id] ?? id] ? pub.alias?.[id] ?? id : null), (id) => pub.esp[id]?.[0])
+    if (!nos || nos.length < 2) return 1
+    const s = nos.find((n) => n.sp === x.sp)
+    s.m = r.p50
+    s.sh = x.sh
+    for (const n of nos) if (antesDe(n, s)) n.m = preverBruto(pub, { ...pk, speciesId: n.sp, nota: n.nota, formas: null }, moeda)?.p50 ?? 0
+    return regraFormas(nos, s, foraDaFaixa(x.nota, pub.vlf?.[x.g])) / r.p50
   }
 
   function prever(pub, pk, moeda, semArred = false) {
     if (!pub || pub.formato !== 1 || !pk) return null
     const x = linha(pub, pk, moeda)
     if (!x) return null
-    let r = preverBruto(pub, pk, moeda, x)
-    const k = fatorFormas(r.p50, maiorPreEvolucao(pub, pk, moeda, x), foraDaFaixa(x.nota, pub.vlf?.[x.g]))
-    if (k !== 1) r = { ...r, p10: r.p10 * k, p20: r.p20 * k, p50: r.p50 * k, p80: r.p80 * k, p90: r.p90 * k }
+    const r = preverBruto(pub, pk, moeda, x)
+    const k = fatorFormas(pub, pk, moeda, x, r)
     const arred = (v) => semArred ? v : (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
-    return { p10: arred(r.p10), p20: arred(r.p20), p50: arred(r.p50), p80: arred(r.p80), p90: arred(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
+    const fim = (v) => arred(v * k + r.tm)
+    return { p10: fim(r.p10), p20: fim(r.p20), p50: fim(r.p50), p80: fim(r.p80), p90: fim(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
   }
 
   function preverBruto(pub, pk, moeda, x0 = null) {
@@ -381,16 +429,24 @@
       const rp = preverLinha(pub, visto(pub, { ...x, lv: piso }))
       if (rp.p50 < rl.p50) rl = rp
     }
+    const fv = pub.vis?.[`${x.sh}|1`]
+    for (const lv of niveisAcima(x, fv && fv[1] != null ? fv[1] + 5 : null)) {
+      const ra = preverLinha(pub, visto(pub, { ...x, lv }))
+      if (ra.p50 < rl.p50) rl = ra
+    }
     const r0 = rotular(pub, rl, x)
     const ig = pub.igp ? iguaisDasCelulas(pub.igu?.[`${x.g}|${x.orb}|${x.pot}`], LN(Math.max(1, x.lv)), x.nota, pub.igp) : null
     const kIg = ig && rl.p50 > 0 ? (ig.mediana / rl.p50) ** pub.igp.peso : 1
     const f0 = kIg * Math.exp(gradeFinal(pub, x))
     const fh = Math.exp(faixaFinal(pub, x, r0.p50 * f0))
-    const tb = termoReferencia(pub.vzb, x, r0.p50 * f0 * fh, { z: !!pk.tmElemental, a: pk.tmAoe === true || pk.tmAoe === 1, pve: Number(pk.pve) > 0 ? Number(pk.pve) : null })
-    const f = f0 * fh * tb.f
-    const kp = Math.exp(gradePerfil(pub, x, r0.p50 * f + tb.soma)) * acimaDoTeto(pub.vis?.[`${x.sh}|${x.attr?.mega ? 1 : 0}`], x.nota)
-    return f === 1 && !tb.soma && kp === 1 ? r0 : { ...r0, p10: (r0.p10 * f + tb.soma) * kp, p20: (r0.p20 * f + tb.soma) * kp, p50: (r0.p50 * f + tb.soma) * kp, p80: (r0.p80 * f + tb.soma) * kp, p90: (r0.p90 * f + tb.soma) * kp }
+    const tb = termoReferencia(pub.vzb, x, r0.p50 * f0 * fh, { pve: Number(pk.pve) > 0 ? Number(pk.pve) : null })
+    const it = itensConsumidos(pub.vzb, x, { z: !!pk.tmElemental, a: pk.tmAoe === true || pk.tmAoe === 1 }, pub.cambio)
+    const y = r0.p50 * f0 * fh * tb.f
+    const m0 = semTm(y, it.part)
+    const f = y > 0 ? (m0 / r0.p50) : f0 * fh * tb.f
+    const k = f * Math.exp(gradePerfil(pub, x, m0)) * acimaDoTeto(pub.vis?.[`${x.sh}|${x.attr?.mega ? 1 : 0}`], x.nota)
+    return { ...r0, p10: r0.p10 * k, p20: r0.p20 * k, p50: r0.p50 * k, p80: r0.p80 * k, p90: r0.p90 * k, tm: it.tm }
   }
 
-  return { FICHA_NO_PRECO, prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, notaLocal, LOCAL_FAIXA, FORMAS, fatorFormas, foraDaFaixa, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { FICHA_NO_PRECO, prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, NIVEL_MEGA, niveisAcima, notaLocal, LOCAL_FAIXA, FORMAS, foraDaFaixa, regraFormas, nosDaFamilia, itensConsumidos, semTm, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })

@@ -138,14 +138,23 @@
     return mapa
   }
 
-  function notasPreEvolucoes(c, p) {
-    const lista = []
-    for (const id of antecessores(c).get(Number(p.speciesId)) || []) {
-      const esp = c.jogo.get(id)
-      const n = esp ? c.m.nota.notaDePokemon({ ...p, speciesId: id }, esp) : null
-      if (Number.isFinite(n)) lista.push({ speciesId: id, nota: Number(n) })
+  function formasDaFamilia(c, p) {
+    const id = Number(p.speciesId)
+    const ids = new Set([id])
+    for (const r of [id, ...(antecessores(c).get(id) || [])]) {
+      const e = c.indicador.get(r)
+      if (e) for (const f of formasAlcancaveis(e, c.indicador, c.m)) ids.add(f.pokeId)
     }
-    return lista
+    const lista = []
+    for (const fid of ids) {
+      const jogo = c.jogo.get(fid)
+      const ind = c.indicador.get(fid)
+      const n = jogo ? c.m.nota.notaDePokemon({ ...p, speciesId: fid }, jogo) : null
+      if (!Number.isFinite(n) || !ind) continue
+      const poder = c.gi ? poderPadrao(c.gi, p, ind, NIVEL_REFERENCIA, false) : 0
+      lista.push({ speciesId: fid, nota: Number(n), poder: poder > 0 ? poder : 0, depois: formasAlcancaveis(ind, c.indicador, c.m).map((f) => f.pokeId).filter((x) => x !== fid) })
+    }
+    return lista.length > 1 ? lista : null
   }
 
   const escalaDoNivel = (n) => ((2 * n) / 5 + 2) * n ** 3
@@ -242,7 +251,8 @@
       efr: temIvs ? eficiencia(ctx, p) : null,
       tmElemental: p.tmElemental,
       tmAoe: pk.tmAoe === true || pk.tmAoe === 1,
-      preEvolucoes: temIvs && p.shiny ? notasPreEvolucoes(ctx, p).map((f) => ({ ...f, nota: f.nota + dif })) : null
+      formas: temIvs && p.shiny ? formasDaFamilia(ctx, p)?.map((f) => ({ ...f, nota: f.nota + dif })) ?? null : null,
+      origem: Number(pk.origem) > 0 ? Number(pk.origem) : null
     }
   }
 
@@ -253,7 +263,7 @@
 
   return {
     MODULOS, CATALOGOS, STATS, NIVEL_INDICADOR, NIVEL_REFERENCIA,
-    contexto, catalogoJogo, catalogoIndicador, aplicarOverrides, formasAlcancaveis, antecessores, notasPreEvolucoes, escalaDoNivel, pokemonBase, poderPadrao,
+    contexto, catalogoJogo, catalogoIndicador, aplicarOverrides, formasAlcancaveis, antecessores, formasDaFamilia, escalaDoNivel, pokemonBase, poderPadrao,
     melhorEm, pveNv100, eficiencia, normalizar, normalizarTexto, especieDe, entrada, prever
   }
 })

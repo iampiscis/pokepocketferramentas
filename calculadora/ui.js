@@ -855,7 +855,8 @@ function pintarStats() {
   )
 }
 
-function precoDe(pk, res) {
+function precoDe(pk0, res) {
+  const pk = st.hoje?.speciesId != null ? { ...pk0, origem: st.hoje.speciesId } : pk0
   const chave = JSON.stringify(pk)
   let p = st.precos.get(chave)
   if (!p) {
