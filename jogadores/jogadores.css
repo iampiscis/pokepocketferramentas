@@ -315,3 +315,13 @@
 .jg-rk.azarado.sorte-top { background: linear-gradient(135deg, rgba(116, 143, 252, 0.3), rgba(60, 62, 80, 0.3)); box-shadow: inset 0 0 0 1.5px #91a7ff, 0 0 16px rgba(145, 167, 255, 0.25); }
 .jg-rk.sortudo.sorte-top > b { color: #ffe066; }
 .jg-rk.azarado.sorte-top > b { color: #fff; }
+
+.jg-abre { border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.jg-abre:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+.jg-pk.jg-abre { width: calc(100% + 8px); margin: -4px; padding: 4px; border-radius: 10px; background: none; transition: background-color 0.15s ease-out; }
+.jg-pk.jg-abre:hover { background: rgba(255, 233, 163, 0.06); }
+.jg-time-pk.jg-abre { width: 100%; transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out; }
+.jg-time-pk.jg-abre:hover { background: rgba(255, 233, 163, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.5); }
+.jg-kpi-linha.jg-abre { max-width: 100%; margin: -2px -4px; padding: 2px 4px; border-radius: 6px; background: none; transition: background-color 0.15s ease-out; }
+.jg-kpi-linha.jg-abre:hover { background: rgba(255, 233, 163, 0.06); }
+.jg-kpi-linha.jg-abre:hover small:not(.rot) { color: #fff3df; }

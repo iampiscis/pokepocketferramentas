@@ -1,3 +1,5 @@
+import { abrirFicha } from '../posicionamento/ficha.js?v=20261203d'
+
 const SPRITES = '../calculadora/jogo/sprites-png/'
 const BOLA = '../assets/pokebola.svg'
 const fmt = new Intl.NumberFormat('pt-BR')
@@ -66,6 +68,29 @@ function guildTag(g) {
   return el('span', { class: 'pos-guild', style: `--g:${cor}`, title: g.nome ? `Guild ${g.nome}` : `Guild ${tag}` }, [esc, el('b', { text: tag })])
 }
 const normalizar = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+function abrirFichaFarm(j) {
+  const pk = j.pk
+  if (!pk || !ehNum(pk.speciesId)) return
+  const p = { speciesId: Number(pk.speciesId), nome: pk.nome, shiny: !!pk.shiny, looktype: pk.looktype }
+  const linhas = [
+    ['XP/h', ehNum(j.xph) ? curto(j.xph) : null],
+    ['Coins/h', ehNum(j.coinsh) ? `≈${curto(j.coinsh)}` : null],
+    ['Abates/h', ehNum(j.kph) ? fmt.format(Math.round(j.kph)) : null],
+    ['Hunt provável', ehNum(j.hunt) ? `Nv ${fmt.format(j.hunt)}` : null]
+  ]
+  abrirFicha({ p, j: { nick: j.nick }, alcance: null, tier: null, criar: el, spriteDe: sprite, parcial: { nv: pk.nivel, linhas, aviso: 'Ficha resumida: o top farm só mostra espécie e nível deste pokémon. IVs e refino não aparecem.' } })
+}
+function clicavel(no, j) {
+  if (!j.pk || !ehNum(j.pk.speciesId)) return no
+  no.classList.add('abre-ficha')
+  no.setAttribute('role', 'button')
+  no.setAttribute('tabindex', '0')
+  no.setAttribute('title', 'Ver ficha')
+  no.setAttribute('aria-label', `Ver ficha de ${j.pk.shiny ? 'Shiny ' : ''}${j.pk.nome} de ${j.nick}`)
+  no.onclick = () => abrirFichaFarm(j)
+  no.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFichaFarm(j) } }
+  return no
+}
 const indicador = (icone, texto, titulo) => el('li', { class: `ind ind-${icone}`, title: titulo || null }, [ico(icone), el('span', { text: texto })])
 
 let dados = null
@@ -104,10 +129,10 @@ function linha(j, i, maxXp) {
       el('span', { class: 'farm-nome' }, [el('strong', { class: 'pos-nick' }, [el('span', { text: j.nick })]), guildTag(j.guild)]),
       el('small', { class: 'farm-sub' }, ehNum(j.nivel) ? [el('span', { class: 'farm-longo', text: 'Treinador ' }), `Nv ${fmt.format(j.nivel)}`] : [])
     ]),
-    el('span', { class: 'farm-pk', title: pk ? '' : 'O pokémon que está farmando não aparece na vitrine nem no time de PvP do perfil' }, [
+    clicavel(el('span', { class: 'farm-pk', title: pk ? '' : 'O pokémon que está farmando não aparece na vitrine nem no time de PvP do perfil' }, [
       el('span', { class: 'farm-pk-img' }, [pk ? sprite(pk) : el('img', { class: 'bola', src: BOLA, alt: '' }), pk?.shiny ? el('i', { class: 'farm-shiny', 'aria-hidden': 'true', text: '✦' }) : null]),
       el('span', { class: 'farm-pk-txt' }, [el('b', { text: pk ? `${pk.shiny ? 'Shiny ' : ''}${pk.nome}` : 'Não exposto' }), el('small', { text: pk && ehNum(pk.nivel) ? `Nv ${fmt.format(pk.nivel)}` : 'não aparece no perfil' })])
-    ]),
+    ]), j),
     el('span', { class: `farm-num xp${ordem === 'xph' ? ' ativo' : ''}`, title: `${fmt.format(Math.round(j.xph))} XP por hora (medido${j.atrasados ? ', sem o boost dos atrasados' : ''})` }, [el('small', { text: 'XP/h' }), el('b', { text: curto(j.xph) }), el('i', { class: 'farm-barra', style: `--p:${Math.max(0.04, j.xph / maxXp)}` })]),
     el('span', { class: `farm-num coins${ordem === 'coinsh' ? ' ativo' : ''}`, title: ehNum(j.coinsh) ? `${fmt.format(Math.round(j.coinsh))} coins por hora (estimado pela hunt)` : 'Sem estimativa' }, [el('small', { text: 'Coins/h' }), el('b', { text: ehNum(j.coinsh) ? `≈${curto(j.coinsh)}` : '—' })]),
     el('span', { class: `farm-num abates${ordem === 'kph' ? ' ativo' : ''}`, title: `${fmt.format(Math.round(j.kph))} pokémon derrotados por hora (medido)` }, [el('small', { text: 'Abates/h' }), el('b', { text: fmt.format(Math.round(j.kph)) })]),
@@ -128,7 +153,7 @@ function podio(ord) {
     return el('div', { class: `farm-pod p${i + 1}` }, [
       i === 0 ? el('i', { class: 'pod-brilho', 'aria-hidden': 'true' }) : null,
       el('span', { class: 'pod-lugar', text: `${i + 1}º` }),
-      el('span', { class: 'pod-pk' }, [el('i', { class: 'pod-luz', 'aria-hidden': 'true' }), pk ? sprite(pk) : el('img', { class: 'bola', src: BOLA, alt: '' }), pk?.shiny ? el('i', { class: 'farm-shiny', 'aria-hidden': 'true', text: '✦' }) : null]),
+      clicavel(el('span', { class: 'pod-pk' }, [el('i', { class: 'pod-luz', 'aria-hidden': 'true' }), pk ? sprite(pk) : el('img', { class: 'bola', src: BOLA, alt: '' }), pk?.shiny ? el('i', { class: 'farm-shiny', 'aria-hidden': 'true', text: '✦' }) : null]), j),
       el('span', { class: 'pod-nome' }, [el('strong', { class: 'pos-nick' }, [el('span', { text: j.nick })]), guildTag(j.guild)]),
       el('small', { class: 'pod-pkn', text: pk ? `${pk.shiny ? 'Shiny ' : ''}${pk.nome}` : 'Pokémon não exposto' }),
       el('b', { class: 'pod-valor' }, [valor(j), el('small', { text: rot })]),

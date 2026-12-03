@@ -222,12 +222,13 @@ function tabelaEvolucao(m, pk, spriteDe) {
   ])
 }
 
-function corpoSemFicha(p, j, e, alcance, tier, spriteDe) {
+function corpoSemFicha(p, j, e, alcance, tier, spriteDe, parcial = null) {
+  const nv = ehNum(parcial?.nv) && Number(parcial.nv) > 0 ? Number(parcial.nv) : null
   const lado = el('aside', { class: 'pf-lado' }, [
     tier ? el('span', { class: 'pf-tier', style: `--t:${tier.cor}`, title: `Tier ${tier.t} no tier de hoje`, text: tier.t }) : null,
     anel(p, spriteDe),
-    el('h2', { class: 'pf-nome', id: 'pf-titulo', text: e?.nome || p.nome }),
-    el('p', { class: 'pf-nv' }, [el('span', { class: 'pf-dono', text: `de ${j.nick}` })]),
+    el('h2', { class: 'pf-nome', id: 'pf-titulo', text: p.nome || e?.nome }),
+    el('p', { class: 'pf-nv' }, [nv ? el('b', { text: `Nv ${fmt.format(nv)}` }) : null, j?.nick ? el('span', { class: 'pf-dono', text: `de ${j.nick}` }) : null]),
     el('p', { class: 'pf-id', text: `#${p.speciesId}${p.shiny ? ' · Shiny' : ''}` }),
     tipos(e?.tipos)
   ])
@@ -238,10 +239,27 @@ function corpoSemFicha(p, j, e, alcance, tier, spriteDe) {
       el('tbody', {}, STATS.map(([k, rot]) => el('tr', {}, [el('th', { scope: 'row', text: rot }), el('td', { class: 'pf-n', text: ehNum(e.base[k]) ? fmt.format(e.base[k]) : '—' })])))
     ])
   ]) : null
+  if (!parcial) {
+    return [lado, el('div', { class: 'pf-main' }, [
+      el('p', { class: 'pf-aba', text: 'Avaliação' }),
+      el('p', { class: 'pf-aviso', text: `Sem ficha: esse pokémon não está no time de PvP atual de ${j.nick}, então nível, IVs e refino não aparecem.` }),
+      el('div', { class: 'pf-tiles pf-tiles-2' }, [tileAlcance(alcance), tile(tier ? tier.t : '—', 'Tier', tier ? 'no tier de hoje' : 'fora do tier')]),
+      base
+    ])]
+  }
+  const nota = ehNum(parcial.nota) ? Number(parcial.nota) : null
+  const fxNota = nota != null ? faixaNota(nota) : null
+  const tiles = [
+    nota != null ? tile(fmt2.format(nota), 'Nota', fxNota?.[1] || '', { style: fxNota ? `--c:${fxNota[2]}` : null, class: 'pf-nota' }) : null,
+    ehNum(parcial.potencia) && Number(parcial.potencia) > 0 ? tile(`P${fmt.format(parcial.potencia)}`, 'Potência') : null,
+    ehNum(parcial.qualidade) ? tile(fmt2.format(parcial.qualidade), 'Qualidade') : null
+  ].filter(Boolean)
+  const extras = (parcial.linhas || []).filter(([, v]) => v != null && v !== '')
   return [lado, el('div', { class: 'pf-main' }, [
     el('p', { class: 'pf-aba', text: 'Avaliação' }),
-    el('p', { class: 'pf-aviso', text: `Sem ficha: esse pokémon não está no time de PvP atual de ${j.nick}, então nível, IVs e refino não aparecem.` }),
-    el('div', { class: 'pf-tiles pf-tiles-2' }, [tileAlcance(alcance), tile(tier ? tier.t : '—', 'Tier', tier ? 'no tier de hoje' : 'fora do tier')]),
+    el('p', { class: 'pf-aviso', text: parcial.aviso || 'Ficha resumida: o jogo só mostra estes dados deste pokémon. IVs e refino não aparecem.' }),
+    tiles.length ? el('div', { class: 'pf-tiles pf-tiles-res' }, tiles) : null,
+    extras.length ? el('dl', { class: 'pf-linha' }, extras.map(([r, v]) => el('div', {}, [el('dt', { text: r }), el('dd', { text: String(v) })]))) : null,
     base
   ])]
 }
@@ -251,7 +269,7 @@ function linkCalc(pk) {
 }
 
 let dlg = null
-export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone }) {
+export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone, parcial = null }) {
   el = criar
   ico = icone || null
   if (!p) return false
@@ -268,7 +286,7 @@ export async function abrirFicha({ p, j, alcance, tier, criar, spriteDe, icone }
   try {
     const m = motor || await carregarMotor()
     if (!p.f) {
-      caixa.replaceChildren(...corpoSemFicha(p, j, m.especie(p.speciesId), alcance, tier, spriteDe))
+      caixa.replaceChildren(...corpoSemFicha(p, j, m.especie(p.speciesId), alcance, tier, spriteDe, parcial))
       return true
     }
     const pk = { speciesId: p.speciesId, shiny: !!p.shiny, level: p.f.level, potencia: p.f.potencia, quality: p.f.quality, ivs: p.f.ivs, refino: p.f.refino, tmElemental: p.f.tmElemental, tmFisico: false, tmAoe: !!p.f.tmAoe }

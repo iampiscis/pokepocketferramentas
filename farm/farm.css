@@ -28,6 +28,14 @@
 .farm-pk-txt { display: grid; gap: 1px; min-width: 0; }
 .farm-pk-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 800; }
 .farm-pk-txt small { font-size: 11.5px; font-weight: 800; color: var(--apagado); }
+.abre-ficha { cursor: pointer; }
+.abre-ficha:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+.farm-pk.abre-ficha { border-radius: 10px; }
+.farm-pk-img { transition: background-color 0.15s ease; }
+.farm-pk.abre-ficha:hover .farm-pk-img { background: rgba(255, 233, 163, 0.13); }
+.farm-pk.abre-ficha:hover .farm-pk-txt b { color: #fff3df; }
+.pod-pk.abre-ficha { border-radius: 16px; }
+.pod-pk.abre-ficha:hover .pod-luz { filter: blur(2px) brightness(1.45); }
 
 .farm-num, .farm-hunt { position: relative; display: grid; gap: 1px; min-width: 0; }
 .farm-num small, .farm-hunt small { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--apagado); }

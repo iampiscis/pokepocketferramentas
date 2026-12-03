@@ -1,4 +1,4 @@
-import { abrirFicha } from '../posicionamento/ficha.js?v=20261201i'
+import { abrirFicha } from '../posicionamento/ficha.js?v=20261203d'
 
 const SPRITES = '../calculadora/jogo/sprites-png/'
 const BOLA = '../assets/pokebola.svg'
@@ -197,7 +197,7 @@ function cartao(l) {
     temFinal ? el('span', { class: 'sh-final', style: `color:${faixaNota(nf)?.[2] || 'inherit'}`, text: `› ${fmtNota.format(nf)}` }) : null
   ])
   const d = (rot, val, titulo) => el('span', { class: 'sh-d', title: titulo }, [el('small', { text: rot }), el('b', { text: val })])
-  const art = el('article', { class: `sh-cartao${ehNovo(l) ? ' sh-recente' : ''}${acabouDeChegar(l) ? ' sh-chegou' : ''}${l.ivs ? ' sh-abre' : ''}`, tabindex: l.ivs ? '0' : null, title: l.ivs ? 'Ver a ficha completa' : null }, [
+  const art = el('article', { class: `sh-cartao sh-abre${ehNovo(l) ? ' sh-recente' : ''}${acabouDeChegar(l) ? ' sh-chegou' : ''}`, role: 'button', tabindex: '0', title: 'Ver ficha' }, [
     el('div', { class: 'sh-topo' }, [
       el('span', { class: 'sh-arte' }, [sprite(l), el('i', { class: 'sh-brilho', 'aria-hidden': 'true', text: '✦' })]),
       el('div', { class: 'sh-id' }, [
@@ -215,21 +215,37 @@ function cartao(l) {
       el('span', { class: 'sh-lado' }, [lado])
     ])
   ])
-  if (l.ivs) {
-    art.onclick = () => abrirFichaShiny(l)
-    art.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFichaShiny(l) } }
-  }
+  art.onclick = () => abrirFichaShiny(l)
+  art.onkeydown = (e) => { if (e.target === art && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirFichaShiny(l) } }
   return art
 }
 
 const STATS_FICHA = ['hp', 'atk', 'def', 'spAtk', 'spDef', 'speed']
 async function abrirFichaShiny(l) {
   const porStat = (a) => Object.fromEntries(STATS_FICHA.map((k, i) => [k, Number(a?.[i]) || 0]))
-  const p = { speciesId: l.sp, nome: l.nome, shiny: true, looktype: l.look, f: { level: Number(l.nv) || 1, potencia: Number(l.p) || 1, quality: Number(l.q) || 1, ivs: porStat(l.ivs), refino: porStat(l.rf), tmElemental: l.tm || null, tmAoe: !!l.aoe, nota: l.nota, poder: l.pw } }
-  const ok = await abrirFicha({ p, j: { nick: l.dono || '?' }, alcance: null, tier: null, criar: el, spriteDe: (x) => sprite({ look: x.looktype, sp: x.speciesId }), icone: ico })
-  const secs = ok && document.querySelector('.pf-dlg .pf-secs')
-  const golpes = secs?.children?.[1]
-  if (!golpes) return
+  const comIvs = Array.isArray(l.ivs) && l.ivs.length > 0
+  const base = { speciesId: l.sp, nome: l.nome, shiny: true, looktype: l.look }
+  const p = comIvs ? { ...base, f: { level: Number(l.nv) || 1, potencia: Number(l.p) || 1, quality: Number(l.q) || 1, ivs: porStat(l.ivs), refino: porStat(l.rf), tmElemental: l.tm || null, tmAoe: !!l.aoe, nota: l.nota, poder: l.pw } } : base
+  const sc = scorePoder(l.fz?.pvp)
+  const scJogo = scorePoder(l.fz?.pvpJogo)
+  const como = l.fz?.mesma === false && l.fz?.nome ? ` como ${l.fz.nome}` : ''
+  const nf = Number(l.nf)
+  const temFinal = l.nf != null && Number.isFinite(nf) && !(Number(l.nota) >= nf - 0.0005)
+  const parcial = comIvs ? null : {
+    nv: l.nv,
+    potencia: l.p,
+    nota: l.nota,
+    qualidade: l.q,
+    linhas: [
+      ['Nota final', temFinal ? fmtNota.format(nf) : null],
+      ['Score PvP', sc != null ? `${fmt.format(sc)}${como}` : null],
+      ['Score PvE', scJogo != null ? `${fmt.format(scJogo)}${como}` : null],
+      ['Soma dos IVs', ehNum(l.iv) ? `${fmt.format(l.iv)}/192` : null]
+    ],
+    aviso: 'Ficha resumida: a lista de shinies não trouxe os IVs deste pokémon, então atributos e refino não aparecem.'
+  }
+  const ok = await abrirFicha({ p, j: { nick: l.dono || (comIvs ? '?' : '') }, alcance: null, tier: null, criar: el, spriteDe: (x) => sprite({ look: x.looktype, sp: x.speciesId }), icone: ico, parcial })
+  if (!ok) return
   const quem = l.cap === true ? l.dono : typeof l.cap === 'string' ? l.cap : null
   const quando = ehNum(l.em) ? new Date(Number(l.em)) : null
   const mercado = l.an ? `${fmt.format(l.an.preco)} ${l.an.moeda === 'orb' ? 'Gemas' : 'Coins'}` : 'Fora'
@@ -243,6 +259,12 @@ async function abrirFichaShiny(l) {
       item('Mercado', mercado)
     ])
   ])
+  if (!comIvs) {
+    document.querySelector('.pf-dlg .pf-main')?.append(captura)
+    return
+  }
+  const golpes = document.querySelector('.pf-dlg .pf-secs')?.children?.[1]
+  if (!golpes) return
   const col = el('div', { class: 'pf-col' })
   golpes.before(col)
   col.append(golpes, captura)

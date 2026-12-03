@@ -102,10 +102,10 @@ button.pos-casa:hover, button.pos-casa:focus-visible { outline: none; box-shadow
 }
 
 .pos-casa-bola { position: absolute; inset: 0; border-radius: inherit; background-repeat: no-repeat; pointer-events: none; }
-html.embed, html.embed body { background: transparent; }
-html.embed body { padding-top: 0; }
-html.embed .ceu, html.embed .topo, html.embed .abre, html.embed .final, html.embed .pos-usos { display: none; }
-html.embed .envolve.largo { padding: 0; }
+html.embed:not(:has(.jg-busca)), html.embed:not(:has(.jg-busca)) body { background: transparent; }
+html.embed:not(:has(.jg-busca)) body { padding-top: 0; }
+html.embed:not(:has(.jg-busca)) .ceu, html.embed:not(:has(.jg-busca)) .topo, html.embed:not(:has(.jg-busca)) .abre, html.embed:not(:has(.jg-busca)) .final, html.embed .pos-usos { display: none; }
+html.embed:not(:has(.jg-busca)) .envolve.largo { padding: 0; }
 html.embed .pos-corpo { margin-top: 0; }
 
 .pos-outros { margin-top: 6px; padding: 10px; border-radius: 16px; background: rgba(21, 11, 16, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.12); }
@@ -302,6 +302,11 @@ button.pos-uso:hover { box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.35); }
   .pf-tab th, .pf-tab td { padding: 7px 6px; }
 }
 .pf-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; color: #f1e4da; font-size: 14px; background: rgba(255, 233, 163, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.12); }
+.pf-dlg .pf-main > .pf-linha { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; border-radius: 14px; overflow: hidden; background: rgba(255, 233, 163, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 233, 163, 0.1); }
+.pf-dlg .pf-main > .pf-linha > div { flex: 1 1 140px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 6px; text-align: center; background: #1d1015; }
+.pf-dlg .pf-main > .pf-linha dt { color: #d8c8bd; font-size: 13px; font-weight: 700; }
+.pf-dlg .pf-main > .pf-linha dd { max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pf-tiles.pf-tiles-res { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); max-width: none; }
 .pf-tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 
 .pf-alc { gap: 6px; }

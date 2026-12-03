@@ -105,6 +105,63 @@ function lookDe(e, shiny, nome) {
   } catch { return null }
 }
 
+const PNGS = '../calculadora/jogo/sprites-png/'
+const BOLA = '../assets/pokebola.svg'
+let fichaMod = null
+const carregarFicha = () => (fichaMod ??= import('../posicionamento/ficha.js?v=20261203d').catch((err) => { fichaMod = null; throw err }))
+const dataHora = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const precoTxt = (v, m) => (v > 0 ? `${fmt.format(v)} ${m === 'o' ? 'Gemas' : 'Coins'}` : null)
+
+function spriteFicha(x) {
+  const img = el('img', { alt: '', decoding: 'async' })
+  const lt = x?.looktype ?? lookDe(x?.speciesId, !!x?.shiny, '')
+  const bola = () => { img.src = BOLA; img.className = 'bola' }
+  if (lt == null) bola()
+  else {
+    img.addEventListener('error', bola, { once: true })
+    img.src = `${PNGS}${lt}.png`
+  }
+  return img
+}
+
+async function verFicha({ e, nome, shiny, dono, parcial }) {
+  try {
+    await motor.carregar()
+    const esp = (Number(e) > 0 ? motor.especie(e) : null) || especiePorNome(nome)
+    const speciesId = esp?.speciesId ?? (Number(e) > 0 ? Number(e) : null)
+    if (!speciesId) return
+    const { abrirFicha } = await carregarFicha()
+    await abrirFicha({ p: { speciesId, nome: nome || esp?.nome, shiny: !!shiny, looktype: lookDe(speciesId, !!shiny, nome) }, j: { nick: dono }, alcance: null, tier: null, criar: el, spriteDe: spriteFicha, icone: null, parcial })
+  } catch {}
+}
+
+function fichaNegocio(x, aba, nick) {
+  const [t, e, nome, sh, nivel, pot, nota, moeda, preco, outro, q, iv, ref] = x
+  const compra = aba === 'c'
+  verFicha({
+    e, nome, shiny: !!sh, dono: compra ? nick : outro,
+    parcial: {
+      nv: nivel, potencia: pot, nota: nota >= 0 ? nota : null, qualidade: q > 0 ? q : null,
+      linhas: [['Preço', precoTxt(preco, moeda)], ['Vendedor', compra ? outro : nick], ['Comprador', compra ? nick : outro], ['Data', t ? dataHora(t) : null], ['IV', iv ? `${iv} de 192` : null], ['Refino', ref ? `+${ref}` : null]],
+      aviso: `Ficha resumida com os dados da ${compra ? 'compra' : 'venda'} no Mercado. IVs e refino por atributo não aparecem.`
+    }
+  })
+}
+
+function fichaShiny(x, nick) {
+  const [t, e, nome, nivel, pot, nota, q] = x
+  verFicha({
+    e, nome, shiny: true, dono: nick,
+    parcial: {
+      nv: nivel, potencia: pot, nota: nota >= 0 ? nota : null, qualidade: q > 0 ? q : null,
+      linhas: [['Capturado por', nick], ['Data', t ? dataHora(t) : null]],
+      aviso: 'Ficha resumida com os dados da captura. IVs e refino não aparecem.'
+    }
+  })
+}
+
+const abreFicha = (fn) => ({ title: 'Ver ficha', onclick: fn })
+
 const PREVIA = 'https://pokepocket.piscis.workers.dev'
 const b64url = (t) => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const comPrazo = (p, ms) => Promise.race([p, new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), ms))])
@@ -326,6 +383,7 @@ function ligar() {
   })
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !st.atual || e.defaultPrevented) return
+    if (document.querySelector('dialog[open]')) return
     if (e.target.closest?.('select')) return
     voltarAosDestaques()
   })
@@ -404,11 +462,13 @@ function pintarPerfil() {
   const mc = maior(j.c)
   const mv = maior(j.v)
   const kpi = (ic, rot, linhas) => el('div', { class: 'jg-kpi' }, [el('span', { class: 'jg-kpi-rot', html: `${svg(ic)}<span>${rot}</span>` }), ...linhas])
-  const linha = (m, n, { sinal = false, nome = '', shiny = false } = {}) => {
+  const linha = (m, n, { sinal = false, nome = '', shiny = false, item = null, aba = '' } = {}) => {
     const vazio = !n && !sinal
     const txt = vazio ? '—' : `${sinal ? (n > 0 ? '+' : n < 0 ? '−' : '') : ''}${curto(Math.abs(n))}`
     const cls = sinal && n ? (n > 0 ? ' pos' : ' neg') : ''
-    return el('span', { class: `jg-kpi-linha ${m === 'o' ? 'gema' : 'coin'}${cls}${vazio ? ' vazio' : ''}` }, [moedaIc(m), el('b', { text: txt }), nome ? el('small', { class: shiny ? 'shiny' : null, text: nome, title: shiny ? `${nome} shiny` : nome }) : null])
+    const filhos = [moedaIc(m), el('b', { text: txt }), nome ? el('small', { class: shiny ? 'shiny' : null, text: nome, title: item ? null : shiny ? `${nome} shiny` : nome }) : null]
+    if (item) return el('button', { type: 'button', class: `jg-kpi-linha jg-abre ${m === 'o' ? 'gema' : 'coin'}${cls}`, ...abreFicha(() => fichaNegocio(item, aba, j.n)) }, filhos)
+    return el('span', { class: `jg-kpi-linha ${m === 'o' ? 'gema' : 'coin'}${cls}${vazio ? ' vazio' : ''}` }, filhos)
   }
   const nomePk = (x) => (x ? x[2] : '')
   const maiorO = (lista) => lista.filter((x) => x[7] === 'o').sort((a, b) => b[8] - a[8])[0]
@@ -443,11 +503,11 @@ function pintarPerfil() {
       kpi(IC.compra, `Compras · ${fmt.format(j.c.length)}`, [linha('o', c.o), linha('g', c.g)]),
       kpi(IC.venda, `Vendas · ${fmt.format(j.v.length)}`, [linha('o', v.o), linha('g', v.g)]),
       kpi(IC.saldo, 'Saldo', [linha('o', v.o - c.o, { sinal: true }), linha('g', v.g - c.g, { sinal: true })]),
-      kpi(IC.maior, 'Maior compra', [linha('o', mco?.[8] || 0, { nome: nomePk(mco), shiny: !!mco?.[3] }), linha('g', mc?.[8] || 0, { nome: nomePk(mc), shiny: !!mc?.[3] })]),
-      kpi(IC.maior, 'Maior venda', [linha('o', mvo?.[8] || 0, { nome: nomePk(mvo), shiny: !!mvo?.[3] }), linha('g', mv?.[8] || 0, { nome: nomePk(mv), shiny: !!mv?.[3] })]),
+      kpi(IC.maior, 'Maior compra', [linha('o', mco?.[8] || 0, { nome: nomePk(mco), shiny: !!mco?.[3], item: mco, aba: 'c' }), linha('g', mc?.[8] || 0, { nome: nomePk(mc), shiny: !!mc?.[3], item: mc, aba: 'c' })]),
+      kpi(IC.maior, 'Maior venda', [linha('o', mvo?.[8] || 0, { nome: nomePk(mvo), shiny: !!mvo?.[3], item: mvo, aba: 'v' }), linha('g', mv?.[8] || 0, { nome: nomePk(mv), shiny: !!mv?.[3], item: mv, aba: 'v' })]),
       kpi(IC.shiny, 'Shinies capturados', [
         el('span', { class: 'jg-kpi-linha num' }, [el('b', { text: fmt.format(j.s.length) }), el('small', { text: st.indice?.shiniesDesde ? `desde ${new Date(st.indice.shiniesDesde).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : '' })]),
-        melhorShiny ? el('span', { class: 'jg-kpi-linha nota', style: `--c:${faixa(melhorShiny[5])[2]}`, title: `Maior nota entre os shinies capturados: ${melhorShiny[2]}` }, [el('small', { class: 'rot', text: 'Maior nota' }), el('b', { text: fmt3.format(melhorShiny[5]) }), el('small', { class: 'shiny', text: melhorShiny[2] })]) : el('span', { class: 'jg-kpi-linha vazio' }, [el('small', { text: 'Sem nota registrada' })])
+        melhorShiny ? el('button', { type: 'button', class: 'jg-kpi-linha jg-abre nota', style: `--c:${faixa(melhorShiny[5])[2]}`, title: `Ver ficha: ${melhorShiny[2]}, maior nota entre os shinies capturados`, onclick: () => fichaShiny(melhorShiny, j.n) }, [el('small', { class: 'rot', text: 'Maior nota' }), el('b', { text: fmt3.format(melhorShiny[5]) }), el('small', { class: 'shiny', text: melhorShiny[2] })]) : el('span', { class: 'jg-kpi-linha vazio' }, [el('small', { text: 'Sem nota registrada' })])
       ])
     ])
     ])]),
@@ -567,7 +627,7 @@ function fichaTreinador(t, nick = '') {
     if (i >= 0) chips.push(cartao(` ${rot === 'Sortudos' ? 'sortudo' : 'azarado'}${i < 3 ? ' sorte-top' : i < 10 ? ' sorte-10' : ''}`, ic, i + 1, rot, sub(d[lista][i]), `${rot}: #${i + 1} em ${desc} · ${sub(d[lista][i])}`))
   }
   return el('div', { class: 'jg-ficha' }, [
-    t.time?.length ? el('div', { class: 'jg-time', 'aria-label': 'Time' }, [el('span', { class: 'jg-ficha-rot', text: 'Time' }), el('div', { class: 'jg-time-pks' }, t.time.map(([e, sh, nv, nome]) => el('span', { class: 'jg-time-pk', title: `${sh ? 'Shiny ' : ''}${nome} · Nv ${fmt.format(nv)}` }, [sprite(e, !!sh, 60, nome), el('span', { class: 'jg-time-txt' }, [el('span', { class: sh ? 'shiny' : null, text: nome.replace(/^Mega /, '') }), el('small', { text: `${/^Mega /.test(nome) ? 'Mega · ' : ''}Nv ${fmt.format(nv)}` })])])))]) : null,
+    t.time?.length ? el('div', { class: 'jg-time', 'aria-label': 'Time' }, [el('span', { class: 'jg-ficha-rot', text: 'Time' }), el('div', { class: 'jg-time-pks' }, t.time.map(([e, sh, nv, nome]) => el('button', { type: 'button', class: 'jg-time-pk jg-abre', title: `Ver ficha: ${sh ? 'Shiny ' : ''}${nome} · Nv ${fmt.format(nv)}`, onclick: () => verFicha({ e, nome, shiny: !!sh, dono: nick, parcial: { nv } }) }, [sprite(e, !!sh, 60, nome), el('span', { class: 'jg-time-txt' }, [el('span', { class: sh ? 'shiny' : null, text: nome.replace(/^Mega /, '') }), el('small', { text: `${/^Mega /.test(nome) ? 'Mega · ' : ''}Nv ${fmt.format(nv)}` })])])))]) : null,
     el('div', { class: 'jg-rks' }, [el('span', { class: 'jg-ficha-rot', text: 'Rankings' }), chips.length ? el('div', { class: 'jg-rks-lista' }, chips) : el('span', { class: 'jg-ficha-nada', text: 'Fora dos tops acompanhados' })])
   ])
 }
@@ -620,6 +680,7 @@ function pintarLista() {
   const caixa = $('jg-lista')
   if (!caixa) return
   const shiny = st.aba === 's'
+  const aba = st.aba
   const cab = el('div', { class: 'jg-linha jg-cabec' }, (shiny ? ['Captura', 'Pokémon', 'Avaliação', 'Qualidade', '', ''] : ['Data', 'Pokémon', 'Avaliação', 'Qualidade e IV', 'Preço', st.aba === 'c' ? 'Vendedor' : 'Comprador']).map((t) => el('span', { text: t })))
   const linhas = lista.slice(0, st.mostrar).map((x) => {
     const [dia, hora] = quando(x[0])
@@ -627,7 +688,7 @@ function pintarLista() {
       const [, e, nome, nivel, pot, nota, q] = x
       return el('div', { class: 'jg-linha' }, [
         el('span', { class: 'jg-quando' }, [el('b', { text: dia }), el('small', { text: hora })]),
-        el('span', { class: 'jg-pk' }, [sprite(e, true, 40, nome), el('span', { class: 'jg-pk-txt' }, [el('b', { class: 'shiny', text: `${nome}` }), el('small', { text: `Nv ${fmt.format(nivel || 0)}${pot ? ` · P${pot}` : ''}` })])]),
+        el('button', { type: 'button', class: 'jg-pk jg-abre', ...abreFicha(() => fichaShiny(x, st.atual?.n || '')) }, [sprite(e, true, 40, nome), el('span', { class: 'jg-pk-txt' }, [el('b', { class: 'shiny', text: `${nome}` }), el('small', { text: `Nv ${fmt.format(nivel || 0)}${pot ? ` · P${pot}` : ''}` })])]),
         avaliacao(nota),
         atributos(q, 0),
         el('span'), el('span')
@@ -636,7 +697,7 @@ function pintarLista() {
     const [, e, nome, sh, nivel, pot, nota, moeda, preco, outro, q, iv, ref] = x
     return el('div', { class: 'jg-linha' }, [
       el('span', { class: 'jg-quando' }, [el('b', { text: dia }), el('small', { text: hora })]),
-      el('span', { class: 'jg-pk' }, [sprite(e, !!sh, 40, nome), el('span', { class: 'jg-pk-txt' }, [el('b', { class: sh ? 'shiny' : null, text: `${nome}` }), el('small', { text: `Nv ${fmt.format(nivel || 0)}${pot ? ` · P${pot}` : ''}${ref ? ` · +${ref}` : ''}` })])]),
+      el('button', { type: 'button', class: 'jg-pk jg-abre', ...abreFicha(() => fichaNegocio(x, aba, st.atual?.n || '')) }, [sprite(e, !!sh, 40, nome), el('span', { class: 'jg-pk-txt' }, [el('b', { class: sh ? 'shiny' : null, text: `${nome}` }), el('small', { text: `Nv ${fmt.format(nivel || 0)}${pot ? ` · P${pot}` : ''}${ref ? ` · +${ref}` : ''}` })])]),
       avaliacao(nota),
       atributos(q, iv),
       valor(preco, moeda),
