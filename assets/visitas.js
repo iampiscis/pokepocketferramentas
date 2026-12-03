@@ -12,6 +12,7 @@
   let atual = 0
   let alvo = 0
   let timer = 0
+  let lido = 0
 
   const pinta = (n) => {
     b.textContent = n.toLocaleString('pt-BR')
@@ -33,6 +34,8 @@
     if (!timer) anda()
   }
   const ler = async () => {
+    if (Date.now() - lido < 5000) return
+    lido = Date.now()
     try { const r = await fetch(API, { cache: 'no-store' }); if (r.ok) { const n = numero((await r.json()).total); if (n) return chega(n) } } catch {}
     try { const r = await fetch(`${GC}?t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { const j = await r.json(); chega(numero(j.count ?? j.count_unique)) } } catch {}
   }
