@@ -49,6 +49,16 @@
 
 
 
+
+
+
+
+
+
+import { isMegaPokeId, megasDaEspecie } from './megas.mjs';
+import { dexSpriteBaseOutland } from './outland-sprite-dex.mjs';
+
+
 export const BST_MAX_PASSIVA = 500;
 
 
@@ -71,11 +81,12 @@ export const GATILHO_CURA = 'cura';
 
 
 
+
 export const PASSIVAS = Object.freeze({
   rocky_helmet: Object.freeze({ id: 'rocky_helmet', nome: 'Rocky Helmet', tipo: 'ROCK', gatilho: GATILHO_INICIO, icone: '⛰️', devolve: 0.20 }),
   rain_dance: Object.freeze({ id: 'rain_dance', nome: 'Rain Dance', tipo: 'WATER', gatilho: GATILHO_INICIO, icone: '🌧️', dano: 0.20, recarga: -0.10 }),
   swarm: Object.freeze({ id: 'swarm', nome: 'Swarm', tipo: 'BUG', gatilho: GATILHO_INICIO, icone: '🐝', dano: 0.35, porInseto: 0.05, teto: 0.50 }),
-  intimidate: Object.freeze({ id: 'intimidate', nome: 'Intimidate', tipo: 'DRAGON', gatilho: GATILHO_INICIO, icone: '🐉', dano: -0.20 }),
+  intimidate: Object.freeze({ id: 'intimidate', nome: 'Intimidate', tipo: 'DRAGON', gatilho: GATILHO_INICIO, icone: '🐉', dano: -0.10 }),
   iron_defense: Object.freeze({ id: 'iron_defense', nome: 'Iron Defense', tipo: 'STEEL', gatilho: GATILHO_INICIO, icone: '🔩', defesa: 0.35 }),
   burn: Object.freeze({ id: 'burn', nome: 'Burn', tipo: 'FIRE', gatilho: GATILHO_CICLO, icone: '🔥', porSeg: 0.04, durMs: 5000 }),
   poison: Object.freeze({ id: 'poison', nome: 'Poison', tipo: 'POISON', gatilho: GATILHO_CICLO, icone: '☠️', porSeg: 0.015, durMs: 12_000 }),
@@ -515,9 +526,25 @@ export function bstDaEspecie(esp) {
 }
 
 
+
+
+
+
+
+export function ehOuTemMega(esp) {
+  if (!esp || typeof esp !== 'object') return false;
+  const id = Number(esp.pokeId);
+  if (isMegaPokeId(id) || /^Mega /.test(String(esp.name ?? ''))) return true;
+  return megasDaEspecie(dexSpriteBaseOutland(id, esp.name) ?? id).length > 0;
+}
+
+
+
+
+
 export const recebeDoAliado = (esp) => {
   const b = bstDaEspecie(esp);
-  return b != null && b <= BST_MAX_PASSIVA;
+  return b != null && b <= BST_MAX_PASSIVA && !ehOuTemMega(esp);
 };
 
 

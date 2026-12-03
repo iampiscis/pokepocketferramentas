@@ -1,6 +1,6 @@
 {
- "versaoJogo": "1.510.10",
- "atualizadoEm": "2026-12-02T16:51:30.348Z",
+ "versaoJogo": "1.512.1",
+ "atualizadoEm": "2026-12-03T18:15:52.257Z",
  "modulos": [
   "ajustes-especie-espelho.mjs",
   "bestiario.mjs",
@@ -59,7 +59,7 @@
   "ajustes-especie-espelho.mjs": "639c4bb582c693a2",
   "bestiario.mjs": "c9c83c9d51f8c138",
   "bicicletas.mjs": "ae991e0d07530a82",
-  "boost-atrasados.mjs": "d8cc05d617810cda",
+  "boost-atrasados.mjs": "cd91c3f84e14b64f",
   "captura-degrau.mjs": "995a9bee0f5a764f",
   "casas.mjs": "4591ef6b39625a34",
   "chocadeira.mjs": "cc7b94e4a0c30427",
@@ -97,7 +97,7 @@
   "pokedex.mjs": "8ec9bb62a2169916",
   "pokemon-nivel-treinador.mjs": "70228298bae3c044",
   "prey.mjs": "d714e9a0c68bca35",
-  "pvp-passivas.mjs": "4e345b52ade123b7",
+  "pvp-passivas.mjs": "a962c48d198ed0f2",
   "pvp-tabuleiro.mjs": "1f44416a9d88fdcb",
   "recompensa-hunt.mjs": "6122a7717391d0c2",
   "refino-stats.mjs": "4954f0192bd80c16",
