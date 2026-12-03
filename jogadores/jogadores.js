@@ -124,14 +124,34 @@ function spriteFicha(x) {
   return img
 }
 
-async function verFicha({ e, nome, shiny, dono, parcial }) {
+let posMemo = null
+const lerPosicionamento = () => (posMemo ??= lerJson('../posicionamento/posicionamento.json').then((d) => {
+  const m = new Map()
+  for (const j of [...(d.jogadores || []), ...(d.outros || [])]) {
+    const k = String(j.nick || '').toLowerCase()
+    m.set(k, [...(m.get(k) || []), ...(j.pks || []).filter((x) => x.f?.ivs)])
+  }
+  return m
+}).catch(() => { posMemo = null; return new Map() }))
+
+async function fichaDoPosicionamento(dono, speciesId, shiny, nv) {
+  const pks = (await lerPosicionamento()).get(String(dono || '').toLowerCase()) || []
+  const cand = pks.filter((x) => x.speciesId === speciesId && !!x.shiny === !!shiny && !(nv > 0 && x.f.level > nv))
+  if (!cand.length) return null
+  const x = cand.reduce((a, b) => (b.f.level > a.f.level ? b : a))
+  const { poder, nota, ...f } = x.f
+  return { ...x, f: { ...f, level: nv > 0 ? nv : f.level } }
+}
+
+async function verFicha({ e, nome, shiny, dono, parcial, completa = false }) {
   try {
     await motor.carregar()
     const esp = (Number(e) > 0 ? motor.especie(e) : null) || especiePorNome(nome)
     const speciesId = esp?.speciesId ?? (Number(e) > 0 ? Number(e) : null)
     if (!speciesId) return
-    const { abrirFicha } = await carregarFicha()
-    await abrirFicha({ p: { speciesId, nome: nome || esp?.nome, shiny: !!shiny, looktype: lookDe(speciesId, !!shiny, nome) }, j: { nick: dono }, alcance: null, tier: null, criar: el, spriteDe: spriteFicha, icone: null, parcial })
+    const [{ abrirFicha }, cheia] = await Promise.all([carregarFicha(), completa ? fichaDoPosicionamento(dono, speciesId, shiny, parcial?.nv) : null])
+    const p = cheia || { speciesId, nome: nome || esp?.nome, shiny: !!shiny, looktype: lookDe(speciesId, !!shiny, nome) }
+    await abrirFicha({ p, j: { nick: dono }, alcance: null, tier: null, criar: el, spriteDe: spriteFicha, icone: null, parcial })
   } catch {}
 }
 
@@ -627,7 +647,7 @@ function fichaTreinador(t, nick = '') {
     if (i >= 0) chips.push(cartao(` ${rot === 'Sortudos' ? 'sortudo' : 'azarado'}${i < 3 ? ' sorte-top' : i < 10 ? ' sorte-10' : ''}`, ic, i + 1, rot, sub(d[lista][i]), `${rot}: #${i + 1} em ${desc} · ${sub(d[lista][i])}`))
   }
   return el('div', { class: 'jg-ficha' }, [
-    t.time?.length ? el('div', { class: 'jg-time', 'aria-label': 'Time' }, [el('span', { class: 'jg-ficha-rot', text: 'Time' }), el('div', { class: 'jg-time-pks' }, t.time.map(([e, sh, nv, nome]) => el('button', { type: 'button', class: 'jg-time-pk jg-abre', title: `Ver ficha: ${sh ? 'Shiny ' : ''}${nome} · Nv ${fmt.format(nv)}`, onclick: () => verFicha({ e, nome, shiny: !!sh, dono: nick, parcial: { nv } }) }, [sprite(e, !!sh, 60, nome), el('span', { class: 'jg-time-txt' }, [el('span', { class: sh ? 'shiny' : null, text: nome.replace(/^Mega /, '') }), el('small', { text: `${/^Mega /.test(nome) ? 'Mega · ' : ''}Nv ${fmt.format(nv)}` })])])))]) : null,
+    t.time?.length ? el('div', { class: 'jg-time', 'aria-label': 'Time' }, [el('span', { class: 'jg-ficha-rot', text: 'Time' }), el('div', { class: 'jg-time-pks' }, t.time.map(([e, sh, nv, nome]) => el('button', { type: 'button', class: 'jg-time-pk jg-abre', title: `Ver ficha: ${sh ? 'Shiny ' : ''}${nome} · Nv ${fmt.format(nv)}`, onclick: () => verFicha({ e, nome, shiny: !!sh, dono: nick, parcial: { nv }, completa: true }) }, [sprite(e, !!sh, 60, nome), el('span', { class: 'jg-time-txt' }, [el('span', { class: sh ? 'shiny' : null, text: nome.replace(/^Mega /, '') }), el('small', { text: `${/^Mega /.test(nome) ? 'Mega · ' : ''}Nv ${fmt.format(nv)}` })])])))]) : null,
     el('div', { class: 'jg-rks' }, [el('span', { class: 'jg-ficha-rot', text: 'Rankings' }), chips.length ? el('div', { class: 'jg-rks-lista' }, chips) : el('span', { class: 'jg-ficha-nada', text: 'Fora dos tops acompanhados' })])
   ])
 }
