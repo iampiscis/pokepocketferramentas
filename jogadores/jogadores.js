@@ -136,11 +136,12 @@ const lerPosicionamento = () => (posMemo ??= lerJson('../posicionamento/posicion
 
 async function fichaDoPosicionamento(dono, speciesId, shiny, nv) {
   const pks = (await lerPosicionamento()).get(String(dono || '').toLowerCase()) || []
-  const cand = pks.filter((x) => x.speciesId === speciesId && !!x.shiny === !!shiny && !(nv > 0 && x.f.level > nv))
+  const cand = pks.filter((x) => x.speciesId === speciesId && !!x.shiny === !!shiny)
   if (!cand.length) return null
-  const x = cand.reduce((a, b) => (b.f.level > a.f.level ? b : a))
+  const perto = (x) => Math.abs(x.f.level - (nv || 0))
+  const x = cand.reduce((a, b) => (perto(b) < perto(a) ? b : a))
   const { poder, nota, ...f } = x.f
-  return { ...x, f: { ...f, level: nv > 0 ? nv : f.level } }
+  return { ...x, f: { ...f, level: Math.max(nv || 0, f.level) } }
 }
 
 async function verFicha({ e, nome, shiny, dono, parcial, completa = false }) {
