@@ -13,11 +13,11 @@ const DESC = {
   rocky_helmet: 'Devolve a quem bate nele {pct}% do dano de cada golpe (a Investida também), a luta toda.',
   rain_dance: '+{pct}% de dano e recarga {recarga}% mais rápida para ele e os aliados de BST até {bst}, a luta toda. Duas Rain Dance não somam.',
   swarm: '+{pct}% de dano, e mais {porInseto}% por outro pokémon do tipo Inseto no time (contados no começo), até +{teto}%, a luta toda.',
-  intimidate: 'Os inimigos causam {pct}% menos dano de golpe, a luta toda. Só vale se ele for o único pokémon do tipo Dragão do time (megas contam).',
+  intimidate: 'O time inteiro toma {pct}% menos dano dos ataques inimigos (golpe, Z-Move e Investida), a luta toda, mesmo depois de ele cair. Só vale se ele for o único pokémon do tipo Dragão do time (megas contam).',
   iron_defense: '+{pct}% de DEF e SP.DEF, a luta toda.',
   burn: 'O alvo perde {pct}% do HP máximo por segundo durante {seg} s ({total}% no total).',
   poison: 'O alvo perde {pct}% do HP máximo por segundo durante {seg} s ({total}% no total).',
-  freeze: 'Por {seg} s o alvo não ataca nem anda, as recargas dele param e ele toma {danoRecebido}% a mais de dano de golpe.',
+  freeze: 'Por {seg} s o alvo não ataca nem anda, as recargas dele param e ele toma {danoRecebido}% a mais de dano de golpe (o Z-Move não ganha esse bônus).',
   paralyze: 'Na hora, as recargas do alvo atrasam {atraso} s. Depois, por {seg} s, elas ficam {recarga}% mais lentas e cada ataque dele tem {falha}% de chance de falhar.',
   leech_seed: 'Drena {pct}% do HP máximo do alvo por segundo durante {seg} s e cura quem plantou no mesmo tanto, até {curaMax}% do HP máximo dele.',
   dig: 'Desvia do próximo golpe de {poder} de poder que ele receber, sem dano. O Z-Move não é desviado.',
@@ -33,11 +33,11 @@ const CURTO = {
   rocky_helmet: 'Devolve {pct}% do dano que recebe',
   rain_dance: '+{pct}% de dano e recarga {recarga}% mais rápida (BST até {bst})',
   swarm: '+{pct}% de dano, +{porInseto}% por Inseto (até {teto}%)',
-  intimidate: 'Inimigos causam {pct}% menos dano de golpe',
+  intimidate: 'O time toma {pct}% menos dano',
   iron_defense: '+{pct}% de DEF e SP.DEF',
   burn: '{pct}% do HP por segundo, {seg} s',
   poison: '{pct}% do HP por segundo, {seg} s',
-  freeze: 'Parado {seg} s e +{danoRecebido}% de dano recebido',
+  freeze: 'Parado {seg} s e +{danoRecebido}% de dano de golpe',
   paralyze: 'Recargas +{atraso} s, {recarga}% mais lentas, {falha}% de falha',
   leech_seed: 'Drena {pct}% por segundo e cura quem plantou',
   dig: 'Desvia do próximo golpe',
@@ -55,12 +55,12 @@ const GATILHO = {
   [P.GATILHO_CURA]: { curto: 'HP {gatilhoHp}%', longo: 'Quando ele ou um aliado de BST até {bst} cai a {gatilhoHp}% do HP.' }
 }
 const ALVO = {
-  rocky_helmet: 'Quem bate nele', rain_dance: 'Ele e os aliados de BST até {bst}', swarm: 'Ele mesmo', intimidate: 'Todos os inimigos',
+  rocky_helmet: 'Quem bate nele', rain_dance: 'Ele e os aliados de BST até {bst}', swarm: 'Ele mesmo', intimidate: 'O time inteiro',
   iron_defense: 'Ele mesmo', dig: 'Ele mesmo', charm: 'O inimigo mais longe', recover: 'O mais ferido do time (BST até {bst})'
 }
 const ALVO_CICLO = 'No começo, o inimigo mais perto em casas; no fim de cada ciclo, quem ele está atacando'
-const DOIS_LADOS = new Set(['rocky_helmet', 'dig'])
-const NO_INIMIGO = new Set(['rocky_helmet', 'intimidate', 'burn', 'poison', 'freeze', 'paralyze', 'leech_seed', 'confusion', 'fear', 'rock_smash', 'whirlwind', 'assurance', 'charm'])
+const DOIS_LADOS = new Set(['rocky_helmet', 'dig', 'intimidate'])
+const NO_INIMIGO = new Set(['rocky_helmet', 'burn', 'poison', 'freeze', 'paralyze', 'leech_seed', 'confusion', 'fear', 'rock_smash', 'whirlwind', 'assurance', 'charm'])
 
 const SOM_PASSIVA = { rocky_helmet: 'pedra', rain_dance: 'chuva', swarm: 'inseto', intimidate: 'rugido', iron_defense: 'metal', burn: 'fogo', poison: 'veneno', freeze: 'gelo', paralyze: 'raio', leech_seed: 'planta', dig: 'terra', confusion: 'psi', fear: 'fantasma', rock_smash: 'soco', whirlwind: 'vento', assurance: 'sombra', charm: 'fada', recover: 'cura' }
 let somMod = null
@@ -646,9 +646,10 @@ const CENAS = {
     await c.legenda('Começa a luta intimidando.')
     await c.espera(700); c.onda(C, COR.dragao); await c.espera(450)
     for (const p of Object.values(E)) { c.aura(p, COR.dragao); c.status(p, '🐉'); c.texto(p, `−${pct(x.n.pct)} dano`, 'deb') }
-    await c.legenda(`Inimigos: −${pct(x.n.pct)} de dano.`)
+    await c.legenda(`O time toma −${pct(x.n.pct)} de dano.`)
     await c.espera(1600)
-    await c.golpe(E.E1, C, '✦', 480, { cor: '#ffb3ba' }); c.texto(C, `dano de golpe −${pct(x.n.pct)}`, 'nada')
+    await c.golpe(E.E1, C, '✦', 480, { cor: '#ffb3ba' }); c.texto(C, `dano −${pct(x.n.pct)}`, 'nada')
+    await c.legenda('Golpe, Z-Move e Investida. Mesmo depois de ele cair.')
     await c.espera(1200)
     await c.legenda('Só se for o único Dragão do time.')
     await c.espera(2200)
@@ -678,6 +679,7 @@ const CENAS = {
     await c.espera(1400)
     await c.legenda(`Toma +${pct(x.n.danoRecebido)} de dano.`)
     await c.golpe(A1, E1, '✦', 460, { cor: '#ffe9a3' }); c.texto(E1, `+${pct(x.n.danoRecebido)} dano`, 'deb'); c.vida(E1, E1.hp - 14)
+    await c.legenda('O Z-Move não ganha esse bônus.')
     await c.espera(1100); c.marca(E1, 'gelo', false); c.status(E1, ''); c.particulas(E1, COR.gelo, 8, 'explode')
     await c.legenda('Repete a cada ciclo.')
     await c.espera(1800)
@@ -1014,7 +1016,7 @@ function analisar(T) {
     if (fora.length) alertas.push({ id: 'rain_dance', estado: 'aviso', titulo: 'Fora da Rain Dance', detalhe: `${nomes(fora)} (BST acima de ${P.BST_MAX_PASSIVA})` })
   }
   const intim = tem('intimidate')
-  if (intim.length) alertas.push(dragoes.length > 1 ? { id: 'intimidate', estado: 'off', titulo: 'Intimidate desligado', detalhe: `${dragoes.length} Dragões no time (megas contam)` } : { id: 'intimidate', estado: 'ok', titulo: 'Intimidate ativo', detalhe: `O outro lado causa ${intim[0].x.n.pct}% menos dano` })
+  if (intim.length) alertas.push(dragoes.length > 1 ? { id: 'intimidate', estado: 'off', titulo: 'Intimidate desligado', detalhe: `${dragoes.length} Dragões no time (megas contam)` } : { id: 'intimidate', estado: 'ok', titulo: 'Intimidate ativo', detalhe: `Seu time toma ${intim[0].x.n.pct}% menos dano` })
   for (const m of tem('swarm')) {
     const n = insetos.filter((o) => o !== m).length
     alertas.push({ id: 'swarm', estado: 'ok', titulo: `Swarm +${Math.min(num(m.x.n.teto), num(m.x.n.pct) + n * num(m.x.n.porInseto))}%`, detalhe: `${m.e?.nome} · ${n} outro${n === 1 ? '' : 's'} Inseto${n === 1 ? '' : 's'}` })
@@ -1408,7 +1410,7 @@ async function cenaTime(c) {
   }
   const dano = (alvo, v, de = null) => {
     if (!alvo.vivo) return
-    const d = Math.round(v * alvo.defesa * (alvo.ef.gelo ? 1.2 : 1) * (alvo.ef.quebrado ? 1.2 : 1))
+    const d = Math.round(v * alvo.defesa * (alvo.ef.gelo ? 1 + P.PASSIVAS.freeze.danoRecebido : 1) * (alvo.ef.quebrado ? 1.2 : 1))
     c.texto(alvo.pc, `−${d}%`)
     c.vida(alvo.pc, alvo.pc.hp - d)
     if (de && alvo.id === 'rocky_helmet' && de.vivo) { const r = Math.max(1, Math.round(d * 0.2)); setTimeout(() => { if (!de.vivo) return; c.texto(de.pc, `−${r}%`, 'refl'); c.vida(de.pc, de.pc.hp - r); if (de.pc.hp <= 0) caiu(de) }, c.ms(250)) }
@@ -1425,7 +1427,7 @@ async function cenaTime(c) {
     if (u.id === 'iron_defense') { c.marca(u.pc, 'escudo'); c.texto(u.pc, `+${pct(u.m.x.n.pct)} DEF`, 'buff') }
     if (u.id === 'rocky_helmet') c.aura(u.pc, COR.pedra)
     if (u.id === 'intimidate') {
-      if (lados[u.m.lado].intimOk) { c.onda(u.pc, COR.dragao); som('rugido', { forca: 0.6 }); for (const e of (u.time ? eles : nos)) { e.mult *= 0.8; c.texto(e.pc, '−20% dano', 'deb') } }
+      if (lados[u.m.lado].intimOk) { c.onda(u.pc, COR.dragao); som('rugido', { forca: 0.6 }); for (const e of (u.time ? eles : nos)) { e.mult *= 1 + P.PASSIVAS.intimidate.dano; c.texto(e.pc, `−${Math.round(-P.PASSIVAS.intimidate.dano * 100)}% dano`, 'deb') } }
       else c.texto(u.pc, 'desligado', 'nada')
     }
   }
