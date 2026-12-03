@@ -938,17 +938,30 @@ function ligarBusca() {
 }
 
 function montarCiclo() {
-  const desde = new Date(P.PASSIVAS_DESDE_MS)
-  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(desde)
-  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(desde)
-  const ja = P.passivasNoAr()
-  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
-  const fora = P.CAMPEONATOS_SEM_PASSIVA.filter((d) => d >= hoje).map((d) => d.slice(8, 10) + '/' + d.slice(5, 7))
-  $('pas-quando').replaceChildren(
-    el('li', {}, [el('b', { text: ja ? 'Já valem' : `A partir de ${dia}, ${hora}` }), ja ? ' no Ranqueado, nos torneios e no Ginásio' : ' no Ranqueado, nos torneios e no Ginásio (horário de Brasília)']),
-    el('li', {}, [el('b', { text: 'Já valem' }), ' no Amistoso e no Treinamento']),
-    ...fora.map((d) => el('li', {}, [el('b', { text: 'Fora' }), ` do Mundial de ${d}, que fica no formato antigo`]))
-  )
+  const alvo = $('pas-quando')
+  if (!alvo) return
+  const valem = (texto) => el('li', {}, [el('b', { text: 'Já valem' }), texto])
+  try {
+    const ms = Number(P.PASSIVAS_DESDE_MS)
+    const desde = Number.isFinite(ms) && ms > 0 ? new Date(ms) : null
+    const ja = typeof P.passivasNoAr === 'function' ? !!P.passivasNoAr() : !desde || Date.now() >= ms
+    const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+    const campeonatos = Array.isArray(P.CAMPEONATOS_SEM_PASSIVA) ? P.CAMPEONATOS_SEM_PASSIVA : []
+    const fora = campeonatos.filter((d) => typeof d === 'string' && d >= hoje).map((d) => d.slice(8, 10) + '/' + d.slice(5, 7))
+    let inicio = valem(' no Ranqueado, nos torneios e no Ginásio')
+    if (!ja && desde) {
+      const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(desde)
+      const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(desde)
+      inicio = el('li', {}, [el('b', { text: `A partir de ${dia}, ${hora}` }), ' no Ranqueado, nos torneios e no Ginásio (horário de Brasília)'])
+    }
+    alvo.replaceChildren(
+      inicio,
+      valem(' no Amistoso e no Treinamento'),
+      ...fora.map((d) => el('li', {}, [el('b', { text: 'Fora' }), ` do Mundial de ${d}, que fica no formato antigo`]))
+    )
+  } catch {
+    alvo.replaceChildren(valem(' no Ranqueado, nos torneios, no Ginásio, no Amistoso e no Treinamento'))
+  }
 }
 
 function ligar() {
