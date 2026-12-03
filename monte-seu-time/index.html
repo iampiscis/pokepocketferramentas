@@ -219,19 +219,9 @@
         document.querySelectorAll('[data-estrelas]').forEach((el) => { el.textContent = txt; el.hidden = false });
         document.querySelectorAll('.estrela').forEach((a) => a.setAttribute('aria-label', `Favoritar no GitHub, ${txt} ${n === 1 ? 'estrela' : 'estrelas'}`));
       })();
-      (async () => {
-        const el = document.getElementById('visitas');
-        if (!el) return;
-        let c = guarda('pp-visitas', 60000);
-        if (!c) { try { const r = await fetch(`https://pokepocket.goatcounter.com/counter/TOTAL.json?t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { const j = await r.json(); const n = Number(String(j.count ?? j.count_unique ?? '').replace(/\D/g, '')); c = { v: n > 0 ? n.toLocaleString('pt-BR') : '' }; salva('pp-visitas', c.v) } } catch {} }
-        const v = c && c.v;
-        if (!v || !/[1-9]/.test(v)) return;
-        el.querySelector('b').textContent = v;
-        el.querySelector('span').textContent = v === '1' ? 'visitante' : 'visitantes';
-        el.hidden = false;
-      })();
     })();
   </script>
   <script>if (!document.documentElement.classList.contains('embed')) { const g = document.createElement('script'); g.async = true; g.src = 'https://gc.zgo.at/count.js'; g.dataset.goatcounter = 'https://pokepocket.goatcounter.com/count'; document.body.append(g) }</script>
+  <script src="../assets/visitas.js?v=20261203a" defer></script>
 </body>
 </html>
