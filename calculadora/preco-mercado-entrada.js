@@ -8,7 +8,7 @@
   const MODULOS = {
     gi: 'ginasios.mjs', ramificadas: 'evolucoes-ramificadas.mjs', evolucoes: 'evolucoes-cruzadas.mjs', megas: 'megas.mjs',
     outland: 'outland.mjs', planilhas: 'golpes-planilhas.mjs', especiais: 'golpes-especiais.mjs', baseOutland: 'herdar-base-outland.mjs',
-    golpesOrre: 'herdar-golpes-orre.mjs', ajustes: 'ajustes-especie-espelho.mjs', teto: 'teto-captura.mjs', linhagem: 'linhagem-nota.mjs',
+    ajustes: 'ajustes-especie-espelho.mjs', teto: 'teto-captura.mjs', linhagem: 'linhagem-nota.mjs',
     nota: 'nota-pokemon.mjs'
   }
   const CATALOGOS = ['creatures', 'creatures-novos', 'creatures-outland-novos', 'creatures-formas', 'creatures-audit-overrides']
@@ -48,7 +48,7 @@
       m.especiais.injetarGolpesEspeciais(c)
       especies.set(c.pokeId, c)
     }
-    m.golpesOrre.herdarGolpesOrre(lista)
+    m.golpesOrre?.herdarGolpesOrre?.(lista)
     for (const mega of m.megas.criarEspeciesMega(lista)) especies.set(mega.pokeId, mega)
     const todas = [...especies.values()]
     m.teto.aplicarTetoDeCaptura(todas, (id) => especies.get(id))
@@ -76,7 +76,7 @@
       }
       especies.set(c.pokeId, c)
     }
-    m.golpesOrre.herdarGolpesOrre(lista)
+    m.golpesOrre?.herdarGolpesOrre?.(lista)
     m.evolucoes.aplicarEvolucoesEntreGeracoes(lista)
     m.ramificadas.alinharNivelPadraoRamificado(lista)
     m.evolucoes.corrigirNiveisDeEvolucao(lista)
