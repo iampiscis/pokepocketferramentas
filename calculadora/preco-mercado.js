@@ -416,8 +416,17 @@
     const r = preverBruto(pub, pk, moeda, x)
     const k = fatorFormas(pub, pk, moeda, x, r)
     const arred = (v) => semArred ? v : (moeda === 'orb' ? Math.max(1, Math.round(v)) : Math.max(1, Math.round(v / 1000) * 1000))
-    const fim = (v) => arred(v * k + r.tm)
-    return { p10: fim(r.p10), p20: fim(r.p20), p50: fim(r.p50), p80: fim(r.p80), p90: fim(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo }
+    const mb = fatorBriao(x, pk.briao, r.p50 * k + r.tm)
+    const fim = (v) => arred((v * k + r.tm) * mb)
+    return { p10: fim(r.p10), p20: fim(r.p20), p50: fim(r.p50), p80: fim(r.p80), p90: fim(r.p90), confianca: r.confianca, vizinhos: Math.round(r.neff * 10) / 10, grupo: r.grupo, briao: mb !== 1 }
+  }
+
+  const MISTURA_BRIAO = { peso: 0.5, max: 3 }
+  function fatorBriao(x, briao, p50) {
+    const b = Number(briao)
+    if (!x.orb || !x.sh || !(b > 0) || !(p50 > 0)) return 1
+    const r = Math.max(-LN(MISTURA_BRIAO.max), Math.min(LN(MISTURA_BRIAO.max), LN(b / p50)))
+    return Math.exp(MISTURA_BRIAO.peso * r)
   }
 
   function preverBruto(pub, pk, moeda, x0 = null) {
@@ -448,5 +457,5 @@
     return { ...r0, p10: r0.p10 * k, p20: r0.p20 * k, p50: r0.p50 * k, p80: r0.p80 * k, p90: r0.p90 * k, tm: it.tm }
   }
 
-  return { FICHA_NO_PRECO, prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, NIVEL_MEGA, niveisAcima, notaLocal, LOCAL_FAIXA, FORMAS, foraDaFaixa, regraFormas, nosDaFamilia, itensConsumidos, semTm, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
+  return { FICHA_NO_PRECO, MISTURA_BRIAO, fatorBriao, prever, visto, acimaDoTeto, TETO_NOTA, nivelPiso, NIVEL_MEGA, niveisAcima, notaLocal, LOCAL_FAIXA, FORMAS, foraDaFaixa, regraFormas, nosDaFamilia, itensConsumidos, semTm, preverLinha, gradeFinal, faixaFinal, gradePerfil, iguaisDasCelulas, justoReferencia, termoReferencia, linha, atributos, faixaNivel, faixaNeff, bandaRotulo, rotular, FORMATO: 1 }
 })

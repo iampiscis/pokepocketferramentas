@@ -252,7 +252,8 @@
       tmElemental: p.tmElemental,
       tmAoe: pk.tmAoe === true || pk.tmAoe === 1,
       formas: temIvs && p.shiny ? formasDaFamilia(ctx, p)?.map((f) => ({ ...f, nota: f.nota + dif })) ?? null : null,
-      origem: Number(pk.origem) > 0 ? Number(pk.origem) : null
+      origem: Number(pk.origem) > 0 ? Number(pk.origem) : null,
+      briao: Number(pk.briao) > 0 ? Number(pk.briao) : null
     }
   }
 
