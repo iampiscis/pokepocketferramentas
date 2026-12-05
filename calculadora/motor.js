@@ -423,6 +423,40 @@ export async function atualizarModeloPreco() {
 }
 export const precoConferidoEm = () => conferidoPrecoEm
 
+const BRIAO = { espera: 20000 }
+let briaoWorker = null
+let briaoSeq = 0
+const briaoPendentes = new Map()
+function precoBriao(pk) {
+  if (typeof Worker !== 'function') return Promise.resolve(null)
+  try {
+    if (!briaoWorker) {
+      briaoWorker = new Worker(new URL('briao-precos.js', BASE))
+      briaoWorker.onmessage = (ev) => {
+        const ok = briaoPendentes.get(ev.data?.id)
+        if (ok) ok(Number(ev.data.justo) > 0 ? Number(ev.data.justo) : null)
+      }
+      briaoWorker.onerror = () => {
+        for (const ok of briaoPendentes.values()) ok(null)
+        briaoWorker = null
+      }
+    }
+  } catch {
+    return Promise.resolve(null)
+  }
+  const id = ++briaoSeq
+  return new Promise((ok) => {
+    const fim = (v) => {
+      briaoPendentes.delete(id)
+      clearTimeout(t)
+      ok(v)
+    }
+    const t = setTimeout(() => fim(null), BRIAO.espera)
+    briaoPendentes.set(id, fim)
+    briaoWorker.postMessage({ id, pk })
+  })
+}
+
 export async function preco(pk) {
   try {
     modeloPreco ??= carregarModeloPreco().then((pub) => {
@@ -436,7 +470,9 @@ export async function preco(pk) {
     const c = exigirCarregado()
     if (!E.especieDe(c, pk)) return { erro: 'espécie desconhecida' }
     const faixa = (r) => (r ? { rapido: r.p20, justo: r.p50, esperar: r.p80, confianca: r.confianca } : null)
-    const g = E.prever(globalThis.PrecoMercadoPublico, pub, c, pk, 'orb')
+    const ent = pk.shiny ? E.entrada(c, pk) : null
+    const briao = ent?.ivs ? await precoBriao({ speciesId: ent.speciesId, level: ent.level, potencia: ent.potencia, quality: ent.quality, nota: ent.nota, shiny: true, ivs: ent.ivs, refino: pk.refino && typeof pk.refino === 'object' ? pk.refino : null, tmElemental: ent.tmElemental || null, tmAoe: ent.tmAoe }) : null
+    const g = E.prever(globalThis.PrecoMercadoPublico, pub, c, briao ? { ...pk, briao } : pk, 'orb')
     const o = E.prever(globalThis.PrecoMercadoPublico, pub, c, pk, 'gold')
     return {
       gemas: faixa(g),
