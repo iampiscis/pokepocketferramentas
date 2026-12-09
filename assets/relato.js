@@ -157,7 +157,7 @@
   })
   const iniciar = async () => {
     await sprites
-    if (document.documentElement.dataset.isolado && ler('pp-convite-sugestao') !== new Date().toLocaleDateString('sv')) await new Promise((ok) => setTimeout(ok, 2400))
+    if (document.documentElement.dataset.isolado && ler('pp-anuncio-epicsaga') !== new Date().toLocaleDateString('sv')) await new Promise((ok) => setTimeout(ok, 2400))
     await esperarPokemon()
     await new Promise((ok) => setTimeout(ok, 2000))
     await semOutroDialogo()

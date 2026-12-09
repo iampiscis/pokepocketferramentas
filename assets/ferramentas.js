@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   }
   let modulo = null
   const abrir = async (aba) => {
-    modulo ??= import(`${fonte}assets/novidades.js?v=10`)
+    modulo ??= import(`${fonte}assets/novidades.js?v=11`)
     try { (await modulo).abrir(aba) } catch { modulo = null }
   }
   const abaDe = (href) => { try { return ABAS[new URL(href, location.href).hash] || null } catch { return null } }
@@ -319,12 +319,11 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   if (ABAS[location.hash]) abrir(ABAS[location.hash])
   const hoje = () => new Date().toLocaleDateString('sv')
   const lerLs = (k) => { try { return localStorage.getItem(k) } catch { return null } }
-  const enviouHoje = () => { try { return (JSON.parse(lerLs('pp-sugestoes-envios')) || []).some((t) => Date.now() - t < 864e5) } catch { return false } }
-  if (isolado && !ABAS[location.hash] && lerLs('pp-convite-sugestao') !== hoje() && !enviouHoje()) {
+  if (isolado && !ABAS[location.hash] && lerLs('pp-anuncio-epicsaga') !== hoje()) {
     const tentar = async () => {
       if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(tentar, 4000); return }
-      try { localStorage.setItem('pp-convite-sugestao', hoje()) } catch {}
-      modulo ??= import(`${fonte}assets/novidades.js?v=10`)
+      try { localStorage.setItem('pp-anuncio-epicsaga', hoje()) } catch {}
+      modulo ??= import(`${fonte}assets/novidades.js?v=11`)
       try { (await modulo).convite() } catch { modulo = null }
     }
     setTimeout(tentar, 2500)

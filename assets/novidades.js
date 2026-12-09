@@ -55,7 +55,7 @@ const ler = (k) => { try { return localStorage.getItem(k) } catch { return null 
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
 if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=9`, 'data-novidades': true }))
+  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=10`, 'data-novidades': true }))
 }
 
 let pop = null
@@ -134,12 +134,11 @@ async function versoes() {
       lista.querySelectorAll('.nv-versao[hidden]').forEach((li) => { li.hidden = false })
       mais.remove()
     })
-    const convite = el('a', { class: 'nv-convite', href: '#sugerir' }, [
-      el('span', { class: 'nv-convite-gema', html: GEMA }),
-      el('span', { class: 'nv-convite-txt' }, [el('b', { text: `Ganhe ${PREMIO.replace(' ', '\u00a0')}` }), el('small', { text: 'Pela melhor ideia da semana' })]),
+    const convite = el('a', { class: 'nv-convite nv-epic', href: EPIC.url, target: '_blank', rel: 'noopener' }, [
+      el('img', { class: 'nv-epic-logo', src: `${BASE}epicsaga/logo.png`, alt: '', width: '160', height: '100' }),
+      el('span', { class: 'nv-convite-txt' }, [el('b', { text: 'EpicSaga: pré-registro do beta' }), el('small', { text: `${epicQuando()} · grátis, no navegador` })]),
       el('span', { class: 'nv-convite-seta', html: svg('<path d="m9 6 6 6-6 6"/>') })
     ])
-    convite.addEventListener('click', (e) => { e.preventDefault(); mostrar('sugerir') })
     p.replaceChildren(convite, lista, mais)
     if (vs[0]?.versao) {
       gravar(CHAVE_VISTO, vs[0].versao)
@@ -377,42 +376,51 @@ async function ranking() {
 }
 
 let cv = null
-const GEMA = `<svg class="nv-cv-gema" viewBox="0 0 120 100" aria-hidden="true">
-  <defs>
-    <linearGradient id="nv-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f7ff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
-    <linearGradient id="nv-g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
-    <linearGradient id="nv-g3" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-  </defs>
-  <path d="M30 12h60l22 26H8z" fill="url(#nv-g1)"/>
-  <path d="M8 38h104L60 94z" fill="url(#nv-g2)"/>
-  <path d="M60 38 44 12h32zM8 38l22-26 14 26zM112 38 90 12 76 38z" fill="#fff" opacity=".35"/>
-  <path d="M60 38 44 38 60 94zM76 38 60 94l52-56z" fill="url(#nv-g3)" opacity=".75"/>
-  <path d="M8 38h104M30 12l14 26 16-26 16 26 14-26M44 38l16 56 16-56" fill="none" stroke="#0b3a6e" stroke-opacity=".35" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M30 12h60l22 26L60 94 8 38z" fill="none" stroke="#e0f7ff" stroke-width="2.5" stroke-linejoin="round"/>
-</svg>`
+const EPIC = { url: 'https://epicsaga.io/pre-registro', abre: Date.parse('2026-12-11T16:00:00-03:00') }
+const epicQuando = () => (Date.now() < EPIC.abre ? 'Beta abre sexta, 11/12, às 16h' : 'Beta aberto')
+const IC_EPIC = {
+  heroi: svg('<path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 12 2 2 4-4"/>'),
+  brilho: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.4 2.6L16 12l-2.6 1.4L12 16l-1.4-2.6L8 12l2.6-1.4z"/>'),
+  data: IC.data
+}
 
 export function convite() {
   if (!cv) {
-    cv = el('dialog', { class: 'nv-cv', 'aria-labelledby': 'nv-cv-tit' })
+    cv = el('dialog', { class: 'nv-cv nv-epic-cv', 'aria-labelledby': 'nv-cv-tit' })
     const fechar = el('button', { type: 'button', class: 'apoie-fechar nv-fechar', 'aria-label': 'Fechar', html: IC.fechar })
-    const ir = el('button', { type: 'button', class: 'botao nv-cv-ir', html: IC.sugerir }, [el('span', { text: 'Dar minha ideia' })])
+    const ir = el('a', { class: 'botao nv-cv-ir', href: EPIC.url, target: '_blank', rel: 'noopener' }, [el('span', { text: 'Fazer meu pré-registro' }), el('span', { class: 'nv-epic-seta', html: svg('<path d="M7 17 17 7M9 7h8v8"/>') })])
     const depois = el('button', { type: 'button', class: 'nv-cv-depois', text: 'Agora não' })
-    const brilhos = [[14, 22, 0], [82, 14, 0.9], [88, 62, 1.7], [10, 70, 2.4]].map(([x, y, d]) => el('i', { style: `left:${x}%;top:${y}%;animation-delay:${d}s` }))
+    const palco = el('div', { class: 'nv-epic-palco' }, [el('img', { class: 'nv-epic-logo-cena', src: `${BASE}epicsaga/logo.png`, alt: 'EpicSaga', width: '160', height: '100' })])
+    const cenaEl = el('div', { class: 'nv-epic-cena' })
+    palco.prepend(cenaEl)
+    let para = null
+    cv.addEventListener('close', () => { para?.(); para = null })
+    cv._cena = () => {
+      if (para) return
+      if (!document.querySelector('link[data-epic-cena]')) document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}epicsaga/cena.css?v=1`, 'data-epic-cena': true }))
+      import(`${BASE}epicsaga/cena.js?v=1`).then((m) => { if (cv.open && !para) para = m.cena(cenaEl) }).catch(() => {})
+    }
+    const item = (ic, txt) => el('li', {}, [el('span', { class: 'nv-epic-ic', html: ic }), el('span', {}, txt)])
     cv.append(
       fechar,
-      el('div', { class: 'nv-cv-palco', 'aria-hidden': 'true' }, [el('span', { class: 'nv-cv-luz' }), el('span', { class: 'nv-cv-raios' }), el('div', { class: 'nv-cv-gema-caixa', html: GEMA }), ...brilhos, el('b', { class: 'nv-cv-selo', text: PREMIO })]),
+      palco,
       el('div', { class: 'nv-cv-corpo' }, [
-        el('span', { class: 'nv-cv-rot', text: 'Sugestão da semana' }),
-        el('h2', { id: 'nv-cv-tit', text: `Sua ideia pode valer ${PREMIO}` }),
-        el('p', { text: 'Toda semana a melhor sugestão para o site ganha o prêmio. Leva 1 minuto.' }),
+        el('span', { class: 'nv-cv-rot', text: 'Novo jogo · pré-registro aberto' }),
+        el('h2', { id: 'nv-cv-tit', text: 'Conheça o EpicSaga' }),
+        el('p', { text: 'Um jogo idle muito parecido com o que você já joga, na Grécia antiga, com os heróis do Epic Ballad.' }),
+        el('ul', { class: 'nv-epic-itens' }, [
+          item(IC_EPIC.heroi, ['Recrute heróis e capture ', el('b', { text: 'ecos' }), ' nas caçadas']),
+          item(IC_EPIC.brilho, ['Formas brilhantes: a ', el('b', { class: 'nv-epic-prima', text: 'Prima' }), ', 1 em 24.000']),
+          item(IC_EPIC.data, [el('b', { text: epicQuando() }), ' · grátis, no navegador'])
+        ]),
         el('div', { class: 'nv-cv-acoes' }, [ir, depois])
       ])
     )
     fechar.addEventListener('click', () => cv.close())
     depois.addEventListener('click', () => cv.close())
-    ir.addEventListener('click', () => { cv.close(); abrir('sugerir') })
+    ir.addEventListener('click', () => cv.close())
     cv.addEventListener('click', (e) => { if (e.target === cv) cv.close() })
     document.body.append(cv)
   }
-  if (!cv.open) cv.showModal()
+  if (!cv.open) { cv.showModal(); cv._cena() }
 }
