@@ -101,6 +101,15 @@ async function prima(caixa, src, ligado) {
   luz.style.maskImage = mascara
 }
 
+let preparo = null
+/** Baixa e decodifica toda a arte da cena e já calcula as bordas da Prima. */
+export function prepara() {
+  return preparo ||= Promise.all([
+    ...Object.values(ARTE).map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}) }),
+    contorno(ARTE.heroi, 4), contorno(ARTE.olhaCima, 4)
+  ])
+}
+
 const MOLDE = `
   <div class="ep-chao"></div>
   <div class="ep-luz-baixo"></div>
@@ -213,12 +222,21 @@ export function cena(raiz) {
   const roda = async () => {
     if (reduz) return final()
     setTimeout(pisca, 1400)
-    for (;;) {
+    for (let volta = 0; ; volta++) {
       reinicia()
-      await espera(250, sinal)
-      palco.className = 'ep-palco chega'
-      diz('Um inimigo caiu nas fendas do Selo')
-      await espera(1500, sinal)
+      if (volta) {
+        await espera(250, sinal)
+        palco.className = 'ep-palco chega'
+      } else {
+        palco.style.transition = 'none'
+        palco.className = 'ep-palco'
+        void palco.offsetWidth
+        palco.style.transition = ''
+        msg.textContent = 'Um inimigo caiu nas fendas do Selo'
+        msg.className = 'ep-msg on'
+      }
+      if (volta) diz('Um inimigo caiu nas fendas do Selo')
+      await espera(volta ? 1500 : 1300, sinal)
       selo.hidden = false
       diz('O selo voa...')
       await voa(720)

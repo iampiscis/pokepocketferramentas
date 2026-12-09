@@ -54,9 +54,15 @@ const fmtData = (iso) => {
 const ler = (k) => { try { return localStorage.getItem(k) } catch { return null } }
 const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 
-if (!document.querySelector('link[data-novidades]')) {
-  document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}novidades.css?v=10`, 'data-novidades': true }))
+const folha = (href, marca) => {
+  const ja = document.querySelector(`link[${marca}]`)
+  if (ja) return ja._pronto || Promise.resolve()
+  const l = el('link', { rel: 'stylesheet', href, [marca]: true })
+  l._pronto = new Promise((ok) => { l.onload = ok; l.onerror = ok })
+  document.head.append(l)
+  return l._pronto
 }
+const cssNovidades = folha(`${BASE}novidades.css?v=11`, 'data-novidades')
 
 let pop = null
 let abas = {}
@@ -384,7 +390,19 @@ const IC_EPIC = {
   data: IC.data
 }
 
-export function convite() {
+let cenaPronta = null
+/** Carrega folhas, módulo e imagens da cena antes de abrir, para o anúncio não piscar sem estilo nem arte. */
+export function prepararConvite() {
+  return cenaPronta ||= Promise.all([
+    cssNovidades,
+    folha(`${BASE}epicsaga/cena.css?v=2`, 'data-epic-cena'),
+    import(`${BASE}epicsaga/cena.js?v=2`).then(async (m) => { await m.prepara(); return m }),
+    new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `${BASE}epicsaga/logo.png` })
+  ]).then((r) => r[2])
+}
+
+export async function convite() {
+  const m = await prepararConvite().catch(() => null)
   if (!cv) {
     cv = el('dialog', { class: 'nv-cv nv-epic-cv', 'aria-labelledby': 'nv-cv-tit' })
     const fechar = el('button', { type: 'button', class: 'apoie-fechar nv-fechar', 'aria-label': 'Fechar', html: IC.fechar })
@@ -395,11 +413,7 @@ export function convite() {
     palco.prepend(cenaEl)
     let para = null
     cv.addEventListener('close', () => { para?.(); para = null })
-    cv._cena = () => {
-      if (para) return
-      if (!document.querySelector('link[data-epic-cena]')) document.head.append(el('link', { rel: 'stylesheet', href: `${BASE}epicsaga/cena.css?v=1`, 'data-epic-cena': true }))
-      import(`${BASE}epicsaga/cena.js?v=1`).then((m) => { if (cv.open && !para) para = m.cena(cenaEl) }).catch(() => {})
-    }
+    cv._cena = (m) => { if (!para && cv.open) para = m.cena(cenaEl) }
     const item = (ic, txt) => el('li', {}, [el('span', { class: 'nv-epic-ic', html: ic }), el('span', {}, txt)])
     cv.append(
       fechar,
@@ -422,5 +436,5 @@ export function convite() {
     cv.addEventListener('click', (e) => { if (e.target === cv) cv.close() })
     document.body.append(cv)
   }
-  if (!cv.open) { cv.showModal(); cv._cena() }
+  if (!cv.open) { cv.showModal(); if (m) cv._cena(m) }
 }

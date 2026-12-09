@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   }
   let modulo = null
   const abrir = async (aba) => {
-    modulo ??= import(`${fonte}assets/novidades.js?v=11`)
+    modulo ??= import(`${fonte}assets/novidades.js?v=12`)
     try { (await modulo).abrir(aba) } catch { modulo = null }
   }
   const abaDe = (href) => { try { return ABAS[new URL(href, location.href).hash] || null } catch { return null } }
@@ -320,13 +320,14 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
   const hoje = () => new Date().toLocaleDateString('sv')
   const lerLs = (k) => { try { return localStorage.getItem(k) } catch { return null } }
   if (isolado && !ABAS[location.hash] && lerLs('pp-anuncio-epicsaga') !== hoje()) {
+    modulo ??= import(`${fonte}assets/novidades.js?v=12`)
+    modulo.then((m) => m.prepararConvite?.()).catch(() => {})
     const tentar = async () => {
       if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(tentar, 4000); return }
       try { localStorage.setItem('pp-anuncio-epicsaga', hoje()) } catch {}
-      modulo ??= import(`${fonte}assets/novidades.js?v=11`)
-      try { (await modulo).convite() } catch { modulo = null }
+      try { await (await modulo).convite() } catch { modulo = null }
     }
-    setTimeout(tentar, 2500)
+    setTimeout(tentar, 1200)
   }
   fetch(`${fonte}assets/novidades.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     const v = j?.versoes?.[0]?.versao
