@@ -317,14 +317,15 @@ document.addEventListener('DOMContentLoaded', () => { for (const c of document.q
     abrir(aba)
   }, true)
   if (ABAS[location.hash]) abrir(ABAS[location.hash])
-  const hoje = () => new Date().toLocaleDateString('sv')
+  const INTERVALO_ANUNCIO = 4 * 36e5
+  const anuncioVencido = () => !(Date.now() - (Number(lerLs('pp-anuncio-epicsaga')) || 0) < INTERVALO_ANUNCIO)
   const lerLs = (k) => { try { return localStorage.getItem(k) } catch { return null } }
-  if (isolado && !ABAS[location.hash] && lerLs('pp-anuncio-epicsaga') !== hoje()) {
+  if (isolado && !ABAS[location.hash] && anuncioVencido()) {
     modulo ??= import(`${fonte}assets/novidades.js?v=12`)
     modulo.then((m) => m.prepararConvite?.()).catch(() => {})
     const tentar = async () => {
       if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(tentar, 4000); return }
-      try { localStorage.setItem('pp-anuncio-epicsaga', hoje()) } catch {}
+      try { localStorage.setItem('pp-anuncio-epicsaga', String(Date.now())) } catch {}
       try { await (await modulo).convite() } catch { modulo = null }
     }
     setTimeout(tentar, 1200)
