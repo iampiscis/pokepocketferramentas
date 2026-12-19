@@ -1,0 +1,1 @@
+export const FOLGA_NIVEL_POKEMON=5;export function nivelMinimoTreinador(r){return Math.max(1,Math.floor(Number(r)||1)-5)}export function podeUsarPokemon(r,e){return e?e.starter?!0:(e.level??0)<=(r??0)+5:!1}

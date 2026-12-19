@@ -1,0 +1,48 @@
+name: Atualizar prévias com dados ao vivo
+
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: previas
+  cancel-in-progress: false
+
+jobs:
+  previas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: iampiscis/pokepocket-fonte
+          ssh-key: ${{ secrets.POKEPOCKET_SSH }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Gerar prévias de Jogadores e Shinies
+        run: node ferramentas/previa-paginas.mjs previa-jogadores.png previa-shinies.png
+
+      - name: Publicar no código
+        run: |
+          git add assets/previa-jogadores.png assets/previa-shinies.png jogadores/index.html shinies/index.html
+          if git diff --cached --quiet; then echo "nada mudou"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: prévias de Jogadores e Shinies $(date -u +%Y-%m-%dT%H:%M)"
+          for t in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 10
+          done
+
+      - name: Gerar as páginas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gerar.yml --repo "$GITHUB_REPOSITORY"
