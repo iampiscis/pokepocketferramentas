@@ -1,6 +1,6 @@
 {
- "versaoJogo": "1.570.10",
- "atualizadoEm": "2026-12-19T20:12:17.818Z",
+ "versaoJogo": "1.572.14",
+ "atualizadoEm": "2026-12-22T15:29:39.111Z",
  "modulos": [
   "ajustes-especie-espelho.mjs",
   "bestiario.mjs",
@@ -100,7 +100,7 @@
   "pity-shiny.mjs": "87c93bb0094eb4d2",
   "pokedex.mjs": "8ec9bb62a2169916",
   "pokemon-nivel-treinador.mjs": "70228298bae3c044",
-  "prey.mjs": "803511e1b85768e9",
+  "prey.mjs": "fd94ce118be679ba",
   "pvp-passivas.mjs": "b2bd8ab01f185882",
   "pvp-tabuleiro.mjs": "1f44416a9d88fdcb",
   "recompensa-hunt.mjs": "6122a7717391d0c2",
