@@ -1,6 +1,6 @@
 {
- "versaoJogo": "1.595.11",
- "atualizadoEm": "2026-12-29T03:16:44.458Z",
+ "versaoJogo": "1.595.14",
+ "atualizadoEm": "2026-12-29T05:47:25.298Z",
  "modulos": [
   "ajustes-especie-espelho.mjs",
   "alcances-pvp.mjs",
@@ -107,7 +107,7 @@
   "pvp-tabuleiro.mjs": "473319f9cda38f12",
   "recompensa-hunt.mjs": "6122a7717391d0c2",
   "refino-stats.mjs": "4954f0192bd80c16",
-  "sell-value.mjs": "5bdc6504aecc4f06",
+  "sell-value.mjs": "e2e5072fe9a76685",
   "spawns-filtro.mjs": "e849e1c637ba3e81",
   "sprite-jogo.mjs": "4943eb6f54fc6038",
   "sprites-anim.json": "e3eb999f3c08e42a",
