@@ -41,6 +41,7 @@ jobs:
             /shinies/
             /sorte/
             /jogadores/
+            /depositos/
             /novidades/
           sparse-checkout-cone-mode: false
 
