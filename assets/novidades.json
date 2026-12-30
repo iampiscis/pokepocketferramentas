@@ -1,6 +1,17 @@
 {
  "versoes": [
   {
+   "versao": "1.17",
+   "data": "2026-12-30",
+   "titulo": "Depósitos e saques",
+   "itens": [
+    "Página Depósitos e saques com todas as Gemas que entram e saem do jogo",
+    "Filtros por período, datas, tipo e nick, com ordenação e páginas",
+    "Link do nick abre a ficha do jogador",
+    "Depósitos e saques na ficha de cada jogador"
+   ]
+  },
+  {
    "versao": "1.16",
    "data": "2026-12-02",
    "titulo": "Sugestões e filtros",
