@@ -60,3 +60,5 @@ button.ds-th:hover, button.ds-th.on { color: #fff3df; }
   .ds-jg .ds-val.saq { grid-column: 3; justify-self: end; }
   .ds-jg .ds-val.saldo { grid-column: 3; grid-row: 1; justify-self: end; }
 }
+.ds-vezes b { font-family: var(--display); font-weight: 400; font-size: 20px; }
+.ds-vezes small { color: var(--apagado); }
